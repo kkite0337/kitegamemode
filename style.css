@@ -2916,15 +2916,14 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .calendar-cell.has-schedule {
-  background: #d97706;
   color: #fff;
   font-weight: 800;
 }
 
 .calendar-cell.has-schedule:hover,
 .calendar-cell.has-schedule:focus-visible {
-  background: #b45309;
-  filter: none;
+  filter: brightness(0.92);
+  outline: none;
 }
 
 .calendar-cell.is-selected {
@@ -3089,7 +3088,7 @@ body:has(.shared-page:not([hidden])) {
   display: grid;
   grid-template-columns: 2.4em minmax(0, 1fr);
   gap: 8px;
-  align-items: baseline;
+  align-items: start;
 }
 
 .schedule-entry__day {
@@ -3099,6 +3098,22 @@ body:has(.shared-page:not([hidden])) {
   color: #b45309;
   line-height: 1.4;
   white-space: nowrap;
+}
+
+.schedule-entry__title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.schedule-entry__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #5c574e;
 }
 
 .schedule-entry__title {

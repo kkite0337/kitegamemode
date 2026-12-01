@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" href="assets/favicon-48.png" sizes="48x48">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=334">
+  <link rel="stylesheet" href="style.css?v=335">
 </head>
 <body>
   <main class="app">
@@ -508,6 +508,15 @@
             </div>
 
             <div class="memo-field">
+              <span class="memo-label">분류</span>
+              <button class="category-trigger" type="button" id="scheduleCategoryBtn">
+                <span class="category-dot is-empty" id="scheduleCategoryDot"></span>
+                <span id="scheduleCategoryLabel">분류 선택</span>
+              </button>
+              <div class="category-panel" id="scheduleCategoryPanel" hidden></div>
+            </div>
+
+            <div class="memo-field">
               <label class="memo-label" for="scheduleTitleInput">일정</label>
               <input
                 id="scheduleTitleInput"
@@ -967,8 +976,8 @@
   <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="accounts.js?v=334"></script>
-  <script src="firebase-config.js?v=334"></script>
-  <script src="script.js?v=334"></script>
+  <script src="accounts.js?v=335"></script>
+  <script src="firebase-config.js?v=335"></script>
+  <script src="script.js?v=335"></script>
 </body>
 </html>

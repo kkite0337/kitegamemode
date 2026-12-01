@@ -82,6 +82,12 @@ const CATEGORIES = [
   { id: "trend", label: "동향", color: "#a855f7", soft: "#9a78ad" },
 ];
 
+const SCHEDULE_CATEGORIES = [
+  { id: "event", label: "일정", color: "#f97316", soft: "#c98a4e" },
+  { id: "check", label: "확인", color: "#22c55e", soft: "#7a9e72" },
+  { id: "deadline", label: "마감기한", color: "#3b82f6", soft: "#6f8fb5" },
+];
+
 const loginPage = document.getElementById("loginPage");
 const homePage = document.getElementById("homePage");
 const sharedPage = document.getElementById("sharedPage");
@@ -169,6 +175,10 @@ const scheduleMonthPickerPanel = document.getElementById(
   "scheduleMonthPickerPanel",
 );
 const scheduleDayPickerPanel = document.getElementById("scheduleDayPickerPanel");
+const scheduleCategoryBtn = document.getElementById("scheduleCategoryBtn");
+const scheduleCategoryDot = document.getElementById("scheduleCategoryDot");
+const scheduleCategoryLabel = document.getElementById("scheduleCategoryLabel");
+const scheduleCategoryPanel = document.getElementById("scheduleCategoryPanel");
 const economyActions = document.getElementById("economyActions");
 const languageActions = document.getElementById("languageActions");
 const routineActions = document.getElementById("routineActions");
@@ -310,6 +320,7 @@ let scheduleViewMonth = new Date().getMonth();
 let selectedScheduleDateKey = null;
 let scheduleFormDate = todayDate();
 let editingScheduleEntryId = null;
+let selectedScheduleCategory = "";
 let scheduleTodoEditMode = false;
 let scheduleTodoDraft = null;
 let selectedDateKey = null;
@@ -4686,6 +4697,18 @@ function scheduleEntriesForDay(year, monthIndex, day) {
   return loadScheduleEntries().filter((entry) => entry.date === key);
 }
 
+function scheduleCategoryById(id) {
+  return SCHEDULE_CATEGORIES.find((item) => item.id === id) || null;
+}
+
+function primaryScheduleCategory(dayEntries) {
+  const latest = dayEntries[dayEntries.length - 1];
+  return (
+    scheduleCategoryById(latest?.category) ||
+    SCHEDULE_CATEGORIES[0]
+  );
+}
+
 function closeSchedulePickers() {
   if (!scheduleYearPickerPanel) {
     return;
@@ -4693,6 +4716,55 @@ function closeSchedulePickers() {
   scheduleYearPickerPanel.hidden = true;
   scheduleMonthPickerPanel.hidden = true;
   scheduleDayPickerPanel.hidden = true;
+  if (scheduleCategoryPanel) {
+    scheduleCategoryPanel.hidden = true;
+  }
+}
+
+function syncScheduleCategoryButton() {
+  if (!scheduleCategoryDot || !scheduleCategoryLabel) {
+    return;
+  }
+  const category = scheduleCategoryById(selectedScheduleCategory);
+  if (!category) {
+    scheduleCategoryDot.classList.add("is-empty");
+    scheduleCategoryDot.style.background = "";
+    scheduleCategoryLabel.textContent = "분류 선택";
+    return;
+  }
+  scheduleCategoryDot.classList.remove("is-empty");
+  scheduleCategoryDot.style.background = category.color;
+  scheduleCategoryLabel.textContent = category.label;
+}
+
+function renderScheduleCategoryPanel() {
+  if (!scheduleCategoryPanel) {
+    return;
+  }
+  scheduleCategoryPanel.replaceChildren();
+  SCHEDULE_CATEGORIES.forEach((category) => {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "category-option";
+    if (category.id === selectedScheduleCategory) {
+      option.classList.add("is-selected");
+    }
+
+    const dot = document.createElement("span");
+    dot.className = "category-dot";
+    dot.style.background = category.color;
+
+    const label = document.createElement("span");
+    label.textContent = category.label;
+
+    option.append(dot, label);
+    option.addEventListener("click", () => {
+      selectedScheduleCategory = category.id;
+      syncScheduleCategoryButton();
+      closeSchedulePickers();
+    });
+    scheduleCategoryPanel.appendChild(option);
+  });
 }
 
 function syncScheduleDateButtons() {
@@ -4811,6 +4883,7 @@ function toggleSchedulePicker(panel, render) {
 function getScheduleFormValues() {
   return {
     date: dateKey(scheduleFormDate),
+    category: selectedScheduleCategory,
     title: String(scheduleTitleInput?.value || "").trim(),
     detail: String(scheduleDetailInput?.value || "").trim(),
   };
@@ -4821,9 +4894,11 @@ function fillScheduleForm(values = null) {
   if (selectedScheduleDateKey && !values?.date) {
     scheduleFormDate = parseDateKey(selectedScheduleDateKey);
   }
+  selectedScheduleCategory = values?.category || "";
   scheduleTitleInput.value = values?.title || "";
   scheduleDetailInput.value = values?.detail || "";
   syncScheduleDateButtons();
+  syncScheduleCategoryButton();
   closeSchedulePickers();
 }
 
@@ -4877,12 +4952,14 @@ function renderScheduleEditList() {
     const title = entry.title || "제목 없음";
     const preview =
       title.length > 28 ? `${title.slice(0, 28)}…` : title;
+    const category = scheduleCategoryById(entry.category);
+    const categoryLabel = category ? category.label : "미분류";
     const detail = entry.detail
       ? entry.detail.length > 36
         ? `${entry.detail.slice(0, 36)}…`
         : entry.detail
       : "상세 없음";
-    loadBtn.innerHTML = `<strong>${dayNumber}일. ${preview}</strong><span>${detail}</span>`;
+    loadBtn.innerHTML = `<strong>${dayNumber}일. [${categoryLabel}] ${preview}</strong><span>${detail}</span>`;
     loadBtn.addEventListener("click", () => {
       closeScheduleEditSheet();
       openScheduleForm(entry, entry.id);
@@ -4935,6 +5012,11 @@ function closeScheduleForm() {
 
 function saveScheduleEntry() {
   const values = getScheduleFormValues();
+  if (!values.category || !scheduleCategoryById(values.category)) {
+    showToast("분류를 선택해 주세요");
+    scheduleCategoryBtn?.focus();
+    return;
+  }
   if (!values.title) {
     showToast("일정 제목을 입력해 주세요");
     scheduleTitleInput.focus();
@@ -5034,6 +5116,7 @@ function renderScheduleDayDetail() {
   monthEntries.forEach((entry) => {
     const entryDate = parseDateKey(entry.date);
     const dayNumber = entryDate.getDate();
+    const category = scheduleCategoryById(entry.category);
     const item = document.createElement("article");
     item.className = "schedule-entry";
 
@@ -5044,11 +5127,27 @@ function renderScheduleDayDetail() {
     day.className = "schedule-entry__day";
     day.textContent = `${dayNumber}일`;
 
+    const titleWrap = document.createElement("div");
+    titleWrap.className = "schedule-entry__title-wrap";
+
+    if (category) {
+      const badge = document.createElement("span");
+      badge.className = "schedule-entry__badge";
+      const dot = document.createElement("span");
+      dot.className = "category-dot";
+      dot.style.background = category.color;
+      const label = document.createElement("span");
+      label.textContent = category.label;
+      badge.append(dot, label);
+      titleWrap.appendChild(badge);
+    }
+
     const title = document.createElement("p");
     title.className = "schedule-entry__title";
     title.textContent = entry.title || "제목 없음";
+    titleWrap.appendChild(title);
 
-    heading.append(day, title);
+    heading.append(day, titleWrap);
     item.appendChild(heading);
 
     if (entry.detail) {
@@ -5101,8 +5200,12 @@ function renderScheduleCalendar() {
       scheduleViewMonth,
       day,
     );
-    if (dayEntries.length) {
+    const category = dayEntries.length
+      ? primaryScheduleCategory(dayEntries)
+      : null;
+    if (category) {
       cell.classList.add("has-memo", "has-schedule");
+      cell.style.background = category.soft;
     } else if (sameDay(date, today)) {
       cell.classList.add("is-today");
     }
@@ -6420,11 +6523,18 @@ if (scheduleDayPickerBtn) {
     toggleSchedulePicker(scheduleDayPickerPanel, renderScheduleDayPanel),
   );
 }
+if (scheduleCategoryBtn) {
+  scheduleCategoryBtn.addEventListener("click", () =>
+    toggleSchedulePicker(scheduleCategoryPanel, renderScheduleCategoryPanel),
+  );
+}
 if (scheduleFormView) {
   scheduleFormView.addEventListener("click", (event) => {
     if (
       !event.target.closest(".date-picker") &&
-      !event.target.closest(".picker-panel")
+      !event.target.closest(".picker-panel") &&
+      !event.target.closest(".category-trigger") &&
+      !event.target.closest(".category-panel")
     ) {
       closeSchedulePickers();
     }
