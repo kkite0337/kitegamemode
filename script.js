@@ -349,9 +349,12 @@ let sharedBoard = { pages: [] };
 let sharedActivePageId = "";
 let sharedViewMemberId = "";
 let sharedBoardApplyingRemote = false;
-let organizeDbRef = null;
-let organizeSyncReady = false;
-let organizeApplyingRemote = false;
+let personalDbRef = null;
+let personalSyncReady = false;
+let personalApplyingRemote = false;
+let personalPushTimer = 0;
+let personalLastPushedAt = 0;
+let personalLastPushedBy = "";
 let sharedTitleEditing = false;
 const sharedQuoteViewIndex = {};
 const sharedQuoteFormMode = {};
@@ -434,9 +437,26 @@ function readJson(key, fallback) {
   }
 }
 
+const PERSONAL_SYNC_STORAGE_KEYS = new Set([
+  DRAFTS_KEY,
+  MEMOS_KEY,
+  LANGUAGE_ENTRIES_KEY,
+  LANGUAGE_DRAFTS_KEY,
+  SCHEDULE_ENTRIES_KEY,
+  SCHEDULE_TODOS_KEY,
+  ORGANIZE_PAGES_KEY,
+  ROUTINE_WEEK_KEY,
+  ROUTINE_ITEMS_KEY,
+  ECONOMY_MONTH_MEMO_KEY,
+  LANGUAGE_MONTH_MEMO_KEY,
+]);
+
 function writeJson(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    if (!personalApplyingRemote && PERSONAL_SYNC_STORAGE_KEYS.has(key)) {
+      queuePersonalHomePush();
+    }
     return true;
   } catch {
     showToast("저장 공간이 부족하거나 저장에 실패했습니다");
@@ -2840,27 +2860,228 @@ function loadOrganizeState() {
 
 function saveOrganizeStateLocal(state) {
   const normalized = normalizeOrganizeState(state);
-  return writeJson(ORGANIZE_PAGES_KEY, normalized);
+  try {
+    localStorage.setItem(ORGANIZE_PAGES_KEY, JSON.stringify(normalized));
+    if (!personalApplyingRemote) {
+      queuePersonalHomePush();
+    }
+    return true;
+  } catch {
+    showToast("저장 공간이 부족하거나 저장에 실패했습니다");
+    return false;
+  }
 }
 
-function organizeRemotePath(accountId = currentAccount?.id) {
+function personalAccountSlug(accountId = currentAccount?.id) {
   const id = String(accountId || "kite")
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9_-]+/g, "-");
+  return id || "kite";
+}
+
+function personalHomeRemotePath(accountId = currentAccount?.id) {
   // Keep under shared/* so existing Firebase rules already allow sync.
-  return `kitegamemode/shared/personal/${id || "kite"}/organize`;
+  return `kitegamemode/shared/personal/${personalAccountSlug(accountId)}/home`;
 }
 
-function stopOrganizeSync() {
-  if (organizeDbRef) {
-    organizeDbRef.off();
+function personalOrganizeLegacyPath(accountId = currentAccount?.id) {
+  return `kitegamemode/shared/personal/${personalAccountSlug(accountId)}/organize`;
+}
+
+function collectPersonalHomeState() {
+  const organize = loadOrganizeState();
+  if (organizeLoadedPageId) {
+    const index = organize.pages.findIndex((page) => page.id === organizeLoadedPageId);
+    if (index >= 0) {
+      organize.pages[index] = emptyOrganizePage({
+        ...organize.pages[index],
+        ...collectOrganizeFieldsFromDom(),
+        updatedAt: Date.now(),
+      });
+    }
   }
-  organizeDbRef = null;
-  organizeSyncReady = false;
+
+  const routineWeek = loadRoutineWeekState();
+  if (routineMemoInput && routineMemoLoadedWeek) {
+    const weeks = { ...routineWeek.weeks };
+    const bucket = normalizeWeekBucket(weeks[routineMemoLoadedWeek]);
+    bucket.memo = String(routineMemoInput.value || "");
+    weeks[routineMemoLoadedWeek] = bucket;
+    routineWeek.weeks = weeks;
+  }
+
+  const economyMonthMemos = { ...readStoredObject(ECONOMY_MONTH_MEMO_KEY) };
+  if (economyMonthMemoInput && economyMemoLoadedMonth) {
+    economyMonthMemos[economyMemoLoadedMonth] = String(
+      economyMonthMemoInput.value || "",
+    );
+  }
+
+  const languageMonthMemos = { ...readStoredObject(LANGUAGE_MONTH_MEMO_KEY) };
+  if (langMonthMemoInput && langMemoLoadedMonth) {
+    languageMonthMemos[langMemoLoadedMonth] = String(langMonthMemoInput.value || "");
+  }
+
+  const scheduleTodos = { ...loadScheduleTodoMap() };
+  if (scheduleTodoLoadedMonth && scheduleTodoEditMode && scheduleTodoDraft) {
+    syncScheduleTodoDraftFromDom();
+    scheduleTodos[scheduleTodoLoadedMonth] = normalizeScheduleTodoBucket(
+      scheduleTodoDraft,
+    );
+  }
+
+  return {
+    scheduleEntries: loadScheduleEntries(),
+    scheduleTodos,
+    organize,
+    routineWeek,
+    routineItems: readStoredObject(ROUTINE_ITEMS_KEY),
+    economyMemos: loadMemos(),
+    economyDrafts: loadDrafts(),
+    economyMonthMemos,
+    languageEntries: loadLanguageEntries(),
+    languageDrafts: readJson(LANGUAGE_DRAFTS_KEY, []),
+    languageMonthMemos,
+  };
 }
 
-function initOrganizeDatabase() {
+function personalHomeDataFingerprint(state) {
+  try {
+    return JSON.stringify(state || {});
+  } catch {
+    return "";
+  }
+}
+
+function writePersonalStorageKey(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function applyPersonalHomeState(payload) {
+  const next = normalizePersonalHomePayload(payload);
+  personalApplyingRemote = true;
+  try {
+    writePersonalStorageKey(SCHEDULE_ENTRIES_KEY, next.scheduleEntries);
+    writePersonalStorageKey(SCHEDULE_TODOS_KEY, next.scheduleTodos);
+    writePersonalStorageKey(ORGANIZE_PAGES_KEY, next.organize);
+    writePersonalStorageKey(ROUTINE_WEEK_KEY, next.routineWeek);
+    writePersonalStorageKey(ROUTINE_ITEMS_KEY, next.routineItems);
+    writePersonalStorageKey(MEMOS_KEY, next.economyMemos);
+    writePersonalStorageKey(DRAFTS_KEY, next.economyDrafts);
+    writePersonalStorageKey(ECONOMY_MONTH_MEMO_KEY, next.economyMonthMemos);
+    writePersonalStorageKey(LANGUAGE_ENTRIES_KEY, next.languageEntries);
+    writePersonalStorageKey(LANGUAGE_DRAFTS_KEY, next.languageDrafts);
+    writePersonalStorageKey(LANGUAGE_MONTH_MEMO_KEY, next.languageMonthMemos);
+
+    organizeActivePageId = next.organize.activePageId || "";
+    organizeLoadedPageId = "";
+    routineMemoLoadedWeek = "";
+    economyMemoLoadedMonth = "";
+    langMemoLoadedMonth = "";
+    scheduleTodoLoadedMonth = "";
+    routineItemsConfig = null;
+    loadRoutineItemsConfig();
+    refreshPersonalUiFromStorage();
+  } finally {
+    personalApplyingRemote = false;
+  }
+}
+
+function personalHomeArray(value) {
+  if (Array.isArray(value)) {
+    return value;
+  }
+  if (value && typeof value === "object") {
+    return Object.keys(value)
+      .sort((a, b) => Number(a) - Number(b))
+      .map((key) => value[key]);
+  }
+  return [];
+}
+
+function personalHomeObject(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+
+function normalizePersonalHomePayload(raw) {
+  const source = raw && typeof raw === "object" ? raw : {};
+  // Older organize-only payloads accidentally written to /home.
+  const organizeSource =
+    source.organize ||
+    (Array.isArray(source.pages) || personalHomeArray(source.pages).length
+      ? source
+      : null);
+
+  return {
+    scheduleEntries: personalHomeArray(source.scheduleEntries).filter(
+      (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
+    ),
+    scheduleTodos: personalHomeObject(source.scheduleTodos),
+    organize: normalizeOrganizeState(organizeSource),
+    routineWeek: {
+      activeWeekKey:
+        typeof source.routineWeek?.activeWeekKey === "string"
+          ? source.routineWeek.activeWeekKey
+          : "",
+      weeks: normalizeRoutineWeekMap(source.routineWeek?.weeks),
+    },
+    routineItems: personalHomeObject(source.routineItems),
+    economyMemos: personalHomeArray(source.economyMemos).filter(
+      (memo) => memo && typeof memo === "object" && typeof memo.id === "string",
+    ),
+    economyDrafts: personalHomeArray(source.economyDrafts),
+    economyMonthMemos: personalHomeObject(source.economyMonthMemos),
+    languageEntries: personalHomeArray(source.languageEntries).filter(
+      (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
+    ),
+    languageDrafts: personalHomeArray(source.languageDrafts),
+    languageMonthMemos: personalHomeObject(source.languageMonthMemos),
+  };
+}
+
+function refreshPersonalUiFromStorage() {
+  if (!currentAccount || currentAccount.role !== "personal") {
+    return;
+  }
+  if (activeSection === "schedule") {
+    renderScheduleCalendar();
+    renderScheduleTodoList();
+    return;
+  }
+  if (activeSection === "organize") {
+    renderOrganizeBoard();
+    return;
+  }
+  if (activeSection === "routine") {
+    renderRoutineBoard();
+    return;
+  }
+  if (activeSection === "economy") {
+    renderCalendar();
+    return;
+  }
+  if (activeSection === "language") {
+    renderLanguageCalendar();
+  }
+}
+
+function stopPersonalHomeSync() {
+  window.clearTimeout(personalPushTimer);
+  personalPushTimer = 0;
+  if (personalDbRef) {
+    personalDbRef.off();
+  }
+  personalDbRef = null;
+  personalSyncReady = false;
+}
+
+function initPersonalHomeDatabase() {
   if (!isFirebaseConfigured() || !currentAccount?.id) {
     return false;
   }
@@ -2868,7 +3089,7 @@ function initOrganizeDatabase() {
     if (!firebase.apps.length) {
       firebase.initializeApp(FIREBASE_CONFIG);
     }
-    organizeDbRef = firebase.database().ref(organizeRemotePath());
+    personalDbRef = firebase.database().ref(personalHomeRemotePath());
     return true;
   } catch (error) {
     console.error(error);
@@ -2876,69 +3097,139 @@ function initOrganizeDatabase() {
   }
 }
 
-function applyOrganizeStateFromRemote(payload) {
-  organizeApplyingRemote = true;
-  const state = normalizeOrganizeState(payload);
-  saveOrganizeStateLocal(state);
-  organizeActivePageId = state.activePageId || "";
-  organizeLoadedPageId = "";
-  if (activeSection === "organize") {
-    renderOrganizeBoard();
+function queuePersonalHomePush() {
+  if (!personalSyncReady || personalApplyingRemote || !personalDbRef) {
+    return;
   }
-  organizeApplyingRemote = false;
+  window.clearTimeout(personalPushTimer);
+  personalPushTimer = window.setTimeout(() => {
+    personalPushTimer = 0;
+    pushPersonalHomeState({ silent: true });
+  }, 350);
 }
 
-function pushOrganizeState(state = loadOrganizeState(), { silent = true } = {}) {
-  const normalized = normalizeOrganizeState(state);
-  saveOrganizeStateLocal(normalized);
+function flushPersonalHomePushNow() {
+  window.clearTimeout(personalPushTimer);
+  personalPushTimer = 0;
+  return pushPersonalHomeState({ silent: true });
+}
 
-  if (!organizeDbRef || !organizeSyncReady || organizeApplyingRemote) {
-    return Promise.resolve(normalized);
+function pushPersonalHomeState({ silent = true } = {}) {
+  const data = collectPersonalHomeState();
+  if (!personalDbRef || !personalSyncReady || personalApplyingRemote) {
+    return Promise.resolve(data);
   }
 
-  const payload = {
-    ...normalized,
-    updatedBy: currentAccount?.id || "",
-    updatedAt: Date.now(),
-  };
+  const updatedAt = Date.now();
+  const updatedBy = currentAccount?.id || "";
+  personalLastPushedAt = updatedAt;
+  personalLastPushedBy = updatedBy;
 
-  return organizeDbRef
-    .set(payload)
+  return personalDbRef
+    .set({
+      ...data,
+      updatedAt,
+      updatedBy,
+    })
     .then(() => {
       if (!silent) {
         showToast("동기화했습니다");
       }
-      return normalized;
+      return data;
     })
     .catch((error) => {
       console.error(error);
       if (!silent) {
-        showToast("정리 동기화에 실패했습니다");
+        showToast("동기화에 실패했습니다");
       }
-      return normalized;
+      return data;
     });
 }
 
-function startOrganizeSync() {
-  stopOrganizeSync();
-  if (!initOrganizeDatabase()) {
+function migrateLegacyOrganizeIntoLocal() {
+  if (!isFirebaseConfigured() || !currentAccount?.id) {
+    return Promise.resolve(false);
+  }
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(FIREBASE_CONFIG);
+    }
+    const legacyRef = firebase.database().ref(personalOrganizeLegacyPath());
+    return legacyRef
+      .once("value")
+      .then((snapshot) => {
+        const value = snapshot.val();
+        if (!value) {
+          return false;
+        }
+        const local = loadOrganizeState();
+        if (local.pages.length) {
+          return false;
+        }
+        const migrated = normalizeOrganizeState(value);
+        if (!migrated.pages.length) {
+          return false;
+        }
+        personalApplyingRemote = true;
+        try {
+          writePersonalStorageKey(ORGANIZE_PAGES_KEY, migrated);
+          organizeActivePageId = migrated.activePageId || "";
+          organizeLoadedPageId = "";
+        } finally {
+          personalApplyingRemote = false;
+        }
+        return true;
+      })
+      .catch((error) => {
+        console.error(error);
+        return false;
+      });
+  } catch (error) {
+    console.error(error);
+    return Promise.resolve(false);
+  }
+}
+
+function startPersonalHomeSync() {
+  stopPersonalHomeSync();
+  if (!initPersonalHomeDatabase()) {
     return;
   }
 
-  organizeSyncReady = true;
-  organizeDbRef.on(
+  // Wait for the first remote snapshot before pushing local edits.
+  personalSyncReady = false;
+  personalDbRef.on(
     "value",
     (snapshot) => {
       const value = snapshot.val();
       if (value == null) {
-        pushOrganizeState(loadOrganizeState(), { silent: true });
+        migrateLegacyOrganizeIntoLocal().finally(() => {
+          personalSyncReady = true;
+          pushPersonalHomeState({ silent: true });
+        });
         return;
       }
-      applyOrganizeStateFromRemote(value);
+
+      const remoteMetaAt = Number(value.updatedAt) || 0;
+      if (
+        remoteMetaAt &&
+        remoteMetaAt === personalLastPushedAt &&
+        String(value.updatedBy || "") === String(personalLastPushedBy || "")
+      ) {
+        personalSyncReady = true;
+        return;
+      }
+
+      const remoteData = normalizePersonalHomePayload(value);
+      const localData = collectPersonalHomeState();
+      if (personalHomeDataFingerprint(remoteData) !== personalHomeDataFingerprint(localData)) {
+        applyPersonalHomeState(remoteData);
+      }
+      personalSyncReady = true;
     },
     (error) => {
       console.error(error);
-      organizeSyncReady = false;
+      personalSyncReady = false;
     },
   );
 }
@@ -2946,7 +3237,6 @@ function startOrganizeSync() {
 function saveOrganizeState(state) {
   const normalized = normalizeOrganizeState(state);
   saveOrganizeStateLocal(normalized);
-  pushOrganizeState(normalized, { silent: true });
   return true;
 }
 
@@ -5690,7 +5980,7 @@ function enterHome(account, { section } = {}) {
   organizeLoadedPageId = "";
   ensureRoutineWeek({ followCurrentWeek: true, notify: false });
   snapHomeCalendarsToCurrentMonth();
-  startOrganizeSync();
+  startPersonalHomeSync();
   const nextSection =
     section || sessionStorage.getItem(SECTION_KEY) || "schedule";
   setActiveSection(nextSection);
@@ -5703,7 +5993,8 @@ function logout() {
   flushScheduleTodos();
   flushEconomyMonthMemo();
   flushLanguageMonthMemo();
-  stopOrganizeSync();
+  flushPersonalHomePushNow();
+  stopPersonalHomeSync();
   currentAccount = null;
   stopSharedBoardSync();
   setSharedTitleEditing(false);
@@ -6785,6 +7076,19 @@ if (routineDefaultsSaveBtn) {
     saveRoutineDefaultsFromEditor();
   });
 }
+[
+  organizePlanInput,
+  organizeImproveInput,
+  organizeMemoInput,
+  routineMemoInput,
+  economyMonthMemoInput,
+  langMonthMemoInput,
+].forEach((input) => {
+  input?.addEventListener("input", () => {
+    queuePersonalHomePush();
+  });
+});
+
 pdfBtn.addEventListener("click", () => {
   downloadMonthPdf();
 });
