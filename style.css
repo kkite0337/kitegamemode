@@ -2342,6 +2342,11 @@ body:has(.shared-page:not([hidden])) {
   min-height: 160px;
 }
 
+.side-panel__box--month-memo {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
 .routine-memo-input {
   width: 100%;
   flex: 1;
