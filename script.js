@@ -190,7 +190,10 @@ const organizePagePrev = document.getElementById("organizePagePrev");
 const organizePageNext = document.getElementById("organizePageNext");
 const organizeMain = document.getElementById("organizeMain");
 const organizePlanInput = document.getElementById("organizePlanInput");
+const organizeImproveTitleInput = document.getElementById("organizeImproveTitleInput");
 const organizeImproveInput = document.getElementById("organizeImproveInput");
+const organizeImproveEditBtn = document.getElementById("organizeImproveEditBtn");
+const organizeImproveSaveBtn = document.getElementById("organizeImproveSaveBtn");
 const organizeMemoCount = document.getElementById("organizeMemoCount");
 const organizeMemoList = document.getElementById("organizeMemoList");
 const organizeMemoEmpty = document.getElementById("organizeMemoEmpty");
@@ -335,6 +338,7 @@ let routineWeekTimer = 0;
 let routineViewMonday = null;
 let organizeActivePageId = "";
 let organizeLoadedPageId = "";
+let organizeImproveTitleEditMode = false;
 let organizeMemoEditMode = false;
 let organizeMemoDraft = null;
 let routineMemoLoadedWeek = "";
@@ -2859,6 +2863,31 @@ function normalizeOrganizeMemo(raw) {
   return normalizeScheduleTodoBucket(raw);
 }
 
+function emptyOrganizeImprove() {
+  return { title: "", body: "" };
+}
+
+function normalizeOrganizeImprove(raw) {
+  if (typeof raw === "string") {
+    return { title: "", body: memoPlainText(raw) };
+  }
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    // Mistaken checklist shape from the brief TODO conversion.
+    if (Array.isArray(raw.items)) {
+      const body = raw.items
+        .map((item) => (item && typeof item.label === "string" ? item.label.trim() : ""))
+        .filter(Boolean)
+        .join("\n");
+      return { title: "", body };
+    }
+    return {
+      title: typeof raw.title === "string" ? raw.title.trim() : "",
+      body: typeof raw.body === "string" ? memoPlainText(raw.body) : "",
+    };
+  }
+  return emptyOrganizeImprove();
+}
+
 function emptyOrganizePage(overrides = {}) {
   const now = Date.now();
   return {
@@ -2868,7 +2897,7 @@ function emptyOrganizePage(overrides = {}) {
         ? overrides.title.trim()
         : "제목 없음",
     plan: typeof overrides.plan === "string" ? overrides.plan : "",
-    improve: typeof overrides.improve === "string" ? overrides.improve : "",
+    improve: normalizeOrganizeImprove(overrides.improve),
     memo: normalizeOrganizeMemo(overrides.memo),
     createdAt: Number(overrides.createdAt) || now,
     updatedAt: Number(overrides.updatedAt) || now,
@@ -3026,6 +3055,7 @@ function applyPersonalHomeState(payload) {
 
     organizeActivePageId = next.organize.activePageId || "";
     organizeLoadedPageId = "";
+    organizeImproveTitleEditMode = false;
     organizeMemoEditMode = false;
     organizeMemoDraft = null;
     routineMemoLoadedWeek = "";
@@ -3318,17 +3348,54 @@ function currentOrganizeMemoBucket() {
   return getOrganizePageMemoBucket();
 }
 
+function collectOrganizeImproveFromDom() {
+  return {
+    title: organizeImproveTitleInput
+      ? String(organizeImproveTitleInput.value || "").trim()
+      : "",
+    body: organizeImproveInput ? memoPlainText(organizeImproveInput.value) : "",
+  };
+}
+
 function collectOrganizeFieldsFromDom() {
   if (organizeMemoEditMode && organizeMemoDraft) {
     syncOrganizeMemoDraftFromDom();
   }
   return {
     plan: organizePlanInput ? memoPlainText(organizePlanInput.value) : "",
-    improve: organizeImproveInput
-      ? memoPlainText(organizeImproveInput.value)
-      : "",
+    improve: collectOrganizeImproveFromDom(),
     memo: cloneScheduleTodoBucket(currentOrganizeMemoBucket()),
   };
+}
+
+function setOrganizeImproveTitleEditable(enabled) {
+  organizeImproveTitleEditMode = Boolean(enabled);
+  if (!organizeImproveTitleInput) {
+    return;
+  }
+  organizeImproveTitleInput.readOnly = !organizeImproveTitleEditMode;
+  organizeImproveTitleInput.classList.toggle("is-editing", organizeImproveTitleEditMode);
+  organizeImproveEditBtn?.classList.toggle("is-active", organizeImproveTitleEditMode);
+}
+
+function enterOrganizeImproveTitleEditMode() {
+  if (!organizeLoadedPageId) {
+    showToast("먼저 + 버튼으로 페이지를 만들어 주세요");
+    return;
+  }
+  setOrganizeImproveTitleEditable(true);
+  organizeImproveTitleInput?.focus();
+  organizeImproveTitleInput?.select();
+}
+
+function saveOrganizeImproveTitle() {
+  if (!organizeLoadedPageId) {
+    showToast("먼저 + 버튼으로 페이지를 만들어 주세요");
+    return;
+  }
+  flushOrganizeMemos();
+  setOrganizeImproveTitleEditable(false);
+  showToast("제목을 저장했습니다");
 }
 
 function flushOrganizeMemos() {
@@ -3418,7 +3485,16 @@ function setOrganizeFieldsEnabled(enabled) {
       input.value = "";
     }
   });
+  if (organizeImproveTitleInput) {
+    organizeImproveTitleInput.disabled = !enabled;
+    if (!enabled) {
+      organizeImproveTitleInput.value = "";
+    }
+  }
+  setOrganizeImproveTitleEditable(false);
   [
+    organizeImproveEditBtn,
+    organizeImproveSaveBtn,
     organizeMemoAddBtn,
     organizeMemoEditBtn,
     organizeMemoSaveBtn,
@@ -3565,12 +3641,17 @@ function renderOrganizeBoard() {
     organizeMemoEditMode = false;
     organizeMemoDraft = null;
     updateOrganizeMemoEditButtons();
+    setOrganizeImproveTitleEditable(false);
     if (organizePlanInput) {
       organizePlanInput.value = memoPlainText(page.plan);
       organizePlanInput.readOnly = false;
     }
+    const improve = normalizeOrganizeImprove(page.improve);
+    if (organizeImproveTitleInput) {
+      organizeImproveTitleInput.value = improve.title;
+    }
     if (organizeImproveInput) {
-      organizeImproveInput.value = memoPlainText(page.improve);
+      organizeImproveInput.value = memoPlainText(improve.body);
       organizeImproveInput.readOnly = false;
     }
     organizeLoadedPageId = page.id;
@@ -3676,9 +3757,7 @@ function saveOrganizeMemoFromEditor() {
   state.pages[index] = emptyOrganizePage({
     ...state.pages[index],
     plan: organizePlanInput ? memoPlainText(organizePlanInput.value) : state.pages[index].plan,
-    improve: organizeImproveInput
-      ? memoPlainText(organizeImproveInput.value)
-      : state.pages[index].improve,
+    improve: collectOrganizeImproveFromDom(),
     memo: { items: nextItems, checked: nextChecked },
     updatedAt: Date.now(),
   });
@@ -6515,6 +6594,7 @@ function enterHome(account, { section } = {}) {
   routineViewMonday = null;
   organizeActivePageId = "";
   organizeLoadedPageId = "";
+  organizeImproveTitleEditMode = false;
   organizeMemoEditMode = false;
   organizeMemoDraft = null;
   ensureRoutineWeek({ followCurrentWeek: true, notify: false });
@@ -7605,6 +7685,12 @@ if (routineDefaultsSaveBtn) {
   input?.addEventListener("blur", () => {
     flushMemoAutosaveNow();
   });
+});
+organizeImproveEditBtn?.addEventListener("click", () => {
+  enterOrganizeImproveTitleEditMode();
+});
+organizeImproveSaveBtn?.addEventListener("click", () => {
+  saveOrganizeImproveTitle();
 });
 organizeMemoAddBtn?.addEventListener("click", () => {
   addOrganizeMemoItem();

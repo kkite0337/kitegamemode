@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <script>
     (() => {
-      const BUILD = "20260301-357";
+      const BUILD = "20260301-358";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -43,7 +43,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-357">
+  <link rel="stylesheet" href="style.css?v=20260301-358">
 </head>
 <body>
   <main class="app">
@@ -590,7 +590,20 @@
               <div class="side-panel__box side-panel__box--memo organize-memo-box" id="organizeImproveBox">
                 <div class="side-box-head">
                   <h2 class="side-box-title">개선점</h2>
+                  <div class="side-box-actions">
+                    <button class="btn-text" type="button" id="organizeImproveEditBtn">수정</button>
+                    <button class="btn-text is-strong" type="button" id="organizeImproveSaveBtn">저장</button>
+                  </div>
                 </div>
+                <input
+                  id="organizeImproveTitleInput"
+                  class="organize-improve-title"
+                  type="text"
+                  maxlength="40"
+                  placeholder="제목을 입력하세요"
+                  readonly
+                  aria-label="개선점 제목"
+                >
                 <textarea
                   id="organizeImproveInput"
                   class="routine-memo-input organize-memo-input"
@@ -987,8 +1000,8 @@
   <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="accounts.js?v=20260301-357"></script>
-  <script src="firebase-config.js?v=20260301-357"></script>
-  <script src="script.js?v=20260301-357"></script>
+  <script src="accounts.js?v=20260301-358"></script>
+  <script src="firebase-config.js?v=20260301-358"></script>
+  <script src="script.js?v=20260301-358"></script>
 </body>
 </html>

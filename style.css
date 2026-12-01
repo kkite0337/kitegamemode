@@ -1435,6 +1435,34 @@ body:has(.shared-page:not([hidden])) {
   overflow-y: auto;
 }
 
+.organize-improve-title {
+  width: 100%;
+  border: 1px solid #e7dfd0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  color: #222;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.organize-improve-title:focus {
+  outline: 2px solid #d97706;
+  outline-offset: 1px;
+}
+
+.organize-improve-title[readonly] {
+  background: #faf8f4;
+  color: #5c574e;
+  cursor: default;
+}
+
+.organize-improve-title.is-editing {
+  background: #fff;
+}
+
 .organize-memo-input {
   flex: 1;
   min-height: 140px;
