@@ -347,7 +347,42 @@ function readJson(key, fallback) {
 }
 
 function writeJson(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    showToast("저장 공간이 부족하거나 저장에 실패했습니다");
+    return false;
+  }
+}
+
+function readStoredObject(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) {
+      return {};
+    }
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    return parsed;
+  } catch {
+    return {};
+  }
+}
+
+function readStoredArray(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) {
+      return [];
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
 }
 
 function loadDrafts() {
@@ -359,11 +394,21 @@ function saveDrafts(drafts) {
 }
 
 function loadMemos() {
-  return readJson(MEMOS_KEY, []);
+  return readStoredArray(MEMOS_KEY).filter(
+    (memo) => memo && typeof memo === "object" && typeof memo.id === "string",
+  );
 }
 
 function saveMemos(memos) {
-  writeJson(MEMOS_KEY, memos);
+  if (!Array.isArray(memos)) {
+    return false;
+  }
+  // Always rewrite from the latest full list, but never replace stored history
+  // with a non-array / invalid payload if something went wrong upstream.
+  const sanitized = memos.filter(
+    (memo) => memo && typeof memo === "object" && typeof memo.id === "string",
+  );
+  return writeJson(MEMOS_KEY, sanitized);
 }
 
 function showToast(message) {
@@ -1852,12 +1897,18 @@ function setActiveSection(section) {
     tab.classList.toggle("is-active", tab.dataset.section === activeSection);
   });
 
-  if (activeSection !== "economy" && !memoView.hidden) {
-    closeMemoForm();
+  if (activeSection !== "economy") {
+    flushEconomyMonthMemo();
+    if (!memoView.hidden) {
+      closeMemoForm();
+    }
   }
 
-  if (activeSection !== "language" && langFormView && !langFormView.hidden) {
-    closeLangForm();
+  if (activeSection !== "language") {
+    flushLanguageMonthMemo();
+    if (langFormView && !langFormView.hidden) {
+      closeLangForm();
+    }
   }
 
   if (activeSection !== "routine") {
@@ -2593,11 +2644,7 @@ function monthMemoKey(year, monthIndex) {
 }
 
 function loadMonthMemoMap(storageKey) {
-  const raw = readJson(storageKey, {});
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return {};
-  }
-  return raw;
+  return readStoredObject(storageKey);
 }
 
 function getMonthMemo(storageKey, year, monthIndex) {
@@ -2607,9 +2654,10 @@ function getMonthMemo(storageKey, year, monthIndex) {
 }
 
 function saveMonthMemo(storageKey, year, monthIndex, text) {
-  const map = loadMonthMemoMap(storageKey);
+  // Merge into the latest stored map so one month never wipes another.
+  const map = { ...readStoredObject(storageKey) };
   map[monthMemoKey(year, monthIndex)] = String(text || "");
-  writeJson(storageKey, map);
+  return writeJson(storageKey, map);
 }
 
 function getEconomyMonthMemo(year = viewYear, monthIndex = viewMonth) {
@@ -2617,7 +2665,7 @@ function getEconomyMonthMemo(year = viewYear, monthIndex = viewMonth) {
 }
 
 function saveEconomyMonthMemo(text, year = viewYear, monthIndex = viewMonth) {
-  saveMonthMemo(ECONOMY_MONTH_MEMO_KEY, year, monthIndex, text);
+  return saveMonthMemo(ECONOMY_MONTH_MEMO_KEY, year, monthIndex, text);
 }
 
 function getLanguageMonthMemo(year = langViewYear, monthIndex = langViewMonth) {
@@ -2625,7 +2673,53 @@ function getLanguageMonthMemo(year = langViewYear, monthIndex = langViewMonth) {
 }
 
 function saveLanguageMonthMemo(text, year = langViewYear, monthIndex = langViewMonth) {
-  saveMonthMemo(LANGUAGE_MONTH_MEMO_KEY, year, monthIndex, text);
+  return saveMonthMemo(LANGUAGE_MONTH_MEMO_KEY, year, monthIndex, text);
+}
+
+function parseMonthMemoLoadedKey(loadedKey) {
+  if (typeof loadedKey !== "string" || !loadedKey) {
+    return null;
+  }
+  const [yearText, monthText] = loadedKey.split("-");
+  const year = Number(yearText);
+  const monthIndex = Number(monthText) - 1;
+  if (!Number.isFinite(year) || !Number.isFinite(monthIndex)) {
+    return null;
+  }
+  if (monthIndex < 0 || monthIndex > 11) {
+    return null;
+  }
+  return { year, monthIndex };
+}
+
+function flushEconomyMonthMemo() {
+  if (!economyMonthMemoInput || !economyMemoLoadedMonth) {
+    return;
+  }
+  const loaded = parseMonthMemoLoadedKey(economyMemoLoadedMonth);
+  if (!loaded) {
+    return;
+  }
+  saveEconomyMonthMemo(
+    economyMonthMemoInput.value,
+    loaded.year,
+    loaded.monthIndex,
+  );
+}
+
+function flushLanguageMonthMemo() {
+  if (!langMonthMemoInput || !langMemoLoadedMonth) {
+    return;
+  }
+  const loaded = parseMonthMemoLoadedKey(langMemoLoadedMonth);
+  if (!loaded) {
+    return;
+  }
+  saveLanguageMonthMemo(
+    langMonthMemoInput.value,
+    loaded.year,
+    loaded.monthIndex,
+  );
 }
 
 function renderEconomyMonthMemo() {
@@ -2635,6 +2729,9 @@ function renderEconomyMonthMemo() {
   const key = monthMemoKey(viewYear, viewMonth);
   if (economyMemoLoadedMonth === key) {
     return;
+  }
+  if (economyMemoLoadedMonth) {
+    flushEconomyMonthMemo();
   }
   economyMonthMemoInput.value = getEconomyMonthMemo(viewYear, viewMonth);
   economyMemoLoadedMonth = key;
@@ -2648,6 +2745,9 @@ function renderLanguageMonthMemo() {
   const key = monthMemoKey(langViewYear, langViewMonth);
   if (langMemoLoadedMonth === key) {
     return;
+  }
+  if (langMemoLoadedMonth) {
+    flushLanguageMonthMemo();
   }
   langMonthMemoInput.value = getLanguageMonthMemo(langViewYear, langViewMonth);
   langMemoLoadedMonth = key;
@@ -3419,12 +3519,19 @@ function renderAchievePanel() {
 }
 
 function loadLanguageEntries() {
-  const entries = readJson(LANGUAGE_ENTRIES_KEY, []);
-  return Array.isArray(entries) ? entries : [];
+  return readStoredArray(LANGUAGE_ENTRIES_KEY).filter(
+    (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
+  );
 }
 
 function saveLanguageEntries(entries) {
-  writeJson(LANGUAGE_ENTRIES_KEY, entries);
+  if (!Array.isArray(entries)) {
+    return false;
+  }
+  const sanitized = entries.filter(
+    (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
+  );
+  return writeJson(LANGUAGE_ENTRIES_KEY, sanitized);
 }
 
 function languageEntriesForDay(year, monthIndex, day) {
@@ -3536,10 +3643,12 @@ function renderLanguageCalendar() {
 }
 
 function shiftLanguageMonth(delta) {
+  flushLanguageMonthMemo();
   const next = new Date(langViewYear, langViewMonth + delta, 1);
   langViewYear = next.getFullYear();
   langViewMonth = next.getMonth();
   selectedLangDateKey = null;
+  langMemoLoadedMonth = "";
   renderLanguageCalendar();
 }
 
@@ -3855,11 +3964,25 @@ function renderCalendar() {
 }
 
 function shiftMonth(delta) {
+  flushEconomyMonthMemo();
   const next = new Date(viewYear, viewMonth + delta, 1);
   viewYear = next.getFullYear();
   viewMonth = next.getMonth();
   selectedDateKey = null;
+  economyMemoLoadedMonth = "";
   renderCalendar();
+}
+
+function snapHomeCalendarsToCurrentMonth() {
+  const now = todayDate();
+  viewYear = now.getFullYear();
+  viewMonth = now.getMonth();
+  langViewYear = now.getFullYear();
+  langViewMonth = now.getMonth();
+  selectedDateKey = null;
+  selectedLangDateKey = null;
+  economyMemoLoadedMonth = "";
+  langMemoLoadedMonth = "";
 }
 
 function closeAllPickers() {
@@ -4190,9 +4313,10 @@ function enterHome(account, { section } = {}) {
   closeMemoForm();
   closeDraftSheet();
   closeRoutineSheet();
-  // Login always opens on the current week; past weeks stay stored and browsable.
+  // Login opens the current week/month; older records stay stored and browsable.
   routineViewMonday = null;
   ensureRoutineWeek({ followCurrentWeek: true, notify: false });
+  snapHomeCalendarsToCurrentMonth();
   const nextSection =
     section || sessionStorage.getItem(SECTION_KEY) || "routine";
   setActiveSection(nextSection);
