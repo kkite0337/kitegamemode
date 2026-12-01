@@ -1755,6 +1755,7 @@ body:has(.shared-page:not([hidden])) {
   font-weight: 700;
   cursor: pointer;
   padding: 4px 0;
+  white-space: nowrap;
 }
 
 .btn-text:hover,

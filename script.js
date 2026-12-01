@@ -88,9 +88,7 @@ const loginForm = document.getElementById("loginForm");
 const loginId = document.getElementById("loginId");
 const loginPassword = document.getElementById("loginPassword");
 const loginError = document.getElementById("loginError");
-const homeLabel = document.getElementById("homeLabel");
 const logoutBtn = document.getElementById("logoutBtn");
-const sharedLabel = document.getElementById("sharedLabel");
 const sharedLogoutBtn = document.getElementById("sharedLogoutBtn");
 const sharedSyncStatus = document.getElementById("sharedSyncStatus");
 const sharedSetupHint = document.getElementById("sharedSetupHint");
@@ -1915,7 +1913,6 @@ function removeSharedTodo(memberId, todoId) {
 function enterShared(account) {
   currentAccount = account;
   sessionStorage.setItem(SESSION_KEY, account.key);
-  sharedLabel.textContent = account.id;
   loginError.hidden = true;
   loginForm.reset();
   setSharedTitleEditing(false);
@@ -5143,7 +5140,6 @@ function enterHome(account, { section } = {}) {
 
   currentAccount = account;
   sessionStorage.setItem(SESSION_KEY, account.key);
-  homeLabel.textContent = account.id;
   loginError.hidden = true;
   loginForm.reset();
   closeMemoForm();
