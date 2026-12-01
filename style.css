@@ -2281,6 +2281,17 @@ body:has(.shared-page:not([hidden])) {
   flex-direction: row;
 }
 
+.home-main--calendar-left .home-right {
+  align-items: flex-start;
+}
+
+.home-main--calendar-left .calendar,
+.home-main--calendar-left .schedule-month-list {
+  width: 100%;
+  max-width: 360px;
+  align-self: flex-start;
+}
+
 .schedule-todo-empty {
   margin: 8px 0 0;
   text-align: center;
@@ -2620,8 +2631,54 @@ body:has(.shared-page:not([hidden])) {
   }
 
   .calendar,
-  .day-detail {
+  .day-detail,
+  .schedule-month-list {
     max-width: none;
+  }
+
+  .home-main--calendar-left .home-right {
+    align-items: stretch;
+  }
+
+  .home-main--calendar-left .calendar,
+  .home-main--calendar-left .schedule-month-list {
+    max-width: none;
+    align-self: stretch;
+  }
+
+  /* 일정: 캘린더 → 월별 일정 → 투두 */
+  #scheduleView .home-right {
+    order: 1;
+  }
+
+  #scheduleView .side-panel {
+    order: 2;
+  }
+
+  /* 경제/언어: 달성률 → 통계/공부시간 → 캘린더 → 메모 */
+  #calendarView .side-panel,
+  #languageView .side-panel {
+    display: contents;
+  }
+
+  #calendarView #achieveBox,
+  #languageView #langAchieveBox {
+    order: 1;
+  }
+
+  #calendarView #chartBox,
+  #languageView #langStudyBox {
+    order: 2;
+  }
+
+  #calendarView .home-right,
+  #languageView .home-right {
+    order: 3;
+  }
+
+  #calendarView #economyMonthMemoBox,
+  #languageView #langMonthMemoBox {
+    order: 4;
   }
 }
 
@@ -2863,7 +2920,6 @@ body:has(.shared-page:not([hidden])) {
 .schedule-month-list {
   width: 100%;
   max-width: 360px;
-  align-self: stretch;
 }
 
 .schedule-entry {
