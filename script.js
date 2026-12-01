@@ -83,9 +83,9 @@ const CATEGORIES = [
 ];
 
 const SCHEDULE_CATEGORIES = [
-  { id: "event", label: "일정", color: "#f97316", soft: "#c98a4e" },
-  { id: "check", label: "확인", color: "#22c55e", soft: "#7a9e72" },
-  { id: "deadline", label: "마감기한", color: "#3b82f6", soft: "#6f8fb5" },
+  { id: "event", label: "일정", color: "#f97316", soft: "#c4a07a" },
+  { id: "check", label: "확인", color: "#22c55e", soft: "#8aa482" },
+  { id: "deadline", label: "마감기한", color: "#3b82f6", soft: "#879bb3" },
 ];
 
 const loginPage = document.getElementById("loginPage");
@@ -5186,7 +5186,7 @@ function renderScheduleCalendar() {
       : null;
     if (category) {
       cell.classList.add("has-memo", "has-schedule");
-      cell.style.background = category.color;
+      cell.style.background = category.soft;
     } else if (sameDay(date, today)) {
       cell.classList.add("is-today");
     }
