@@ -83,9 +83,9 @@ const CATEGORIES = [
 ];
 
 const SCHEDULE_CATEGORIES = [
-  { id: "event", label: "일정", color: "#f97316", soft: "#c4a07a" },
-  { id: "check", label: "확인", color: "#22c55e", soft: "#8aa482" },
-  { id: "deadline", label: "마감기한", color: "#3b82f6", soft: "#879bb3" },
+  { id: "event", label: "일정", color: "#f97316", soft: "#c4a07a", ink: "#9a7348" },
+  { id: "check", label: "확인", color: "#22c55e", soft: "#8aa482", ink: "#6a8563" },
+  { id: "deadline", label: "마감기한", color: "#3b82f6", soft: "#879bb3", ink: "#687e96" },
 ];
 
 const loginPage = document.getElementById("loginPage");
@@ -5125,7 +5125,7 @@ function renderScheduleDayDetail() {
     day.className = "schedule-entry__day";
     day.textContent = `${dayNumber}일`;
     if (category) {
-      day.style.color = category.soft;
+      day.style.color = category.ink || category.soft;
     }
 
     const title = document.createElement("p");
