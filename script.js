@@ -5114,6 +5114,7 @@ function renderScheduleDayDetail() {
   monthEntries.forEach((entry) => {
     const entryDate = parseDateKey(entry.date);
     const dayNumber = entryDate.getDate();
+    const category = scheduleCategoryById(entry.category);
     const item = document.createElement("article");
     item.className = "schedule-entry";
 
@@ -5123,6 +5124,9 @@ function renderScheduleDayDetail() {
     const day = document.createElement("p");
     day.className = "schedule-entry__day";
     day.textContent = `${dayNumber}일`;
+    if (category) {
+      day.style.color = category.color;
+    }
 
     const title = document.createElement("p");
     title.className = "schedule-entry__title";
