@@ -83,9 +83,9 @@ const CATEGORIES = [
 ];
 
 const SCHEDULE_CATEGORIES = [
-  { id: "event", label: "일정", color: "#f97316", soft: "#c4a07a", ink: "#9a7348" },
-  { id: "check", label: "확인", color: "#22c55e", soft: "#8aa482", ink: "#6a8563" },
-  { id: "deadline", label: "마감기한", color: "#3b82f6", soft: "#879bb3", ink: "#687e96" },
+  { id: "event", label: "일정", color: "#f97316", soft: "#d0a06f", ink: "#a56b2f" },
+  { id: "check", label: "확인", color: "#22c55e", soft: "#7fad7d", ink: "#3f7a45" },
+  { id: "deadline", label: "마감기한", color: "#3b82f6", soft: "#7f9cc4", ink: "#3f5f8f" },
 ];
 
 const loginPage = document.getElementById("loginPage");
@@ -5145,7 +5145,8 @@ function renderScheduleDayDetail() {
   monthEntries.forEach((entry) => {
     const entryDate = parseDateKey(entry.date);
     const dayNumber = entryDate.getDate();
-    const category = scheduleCategoryById(entry.category);
+    const category =
+      scheduleCategoryById(entry.category) || SCHEDULE_CATEGORIES[0];
     const item = document.createElement("article");
     item.className = "schedule-entry";
 
@@ -5155,9 +5156,7 @@ function renderScheduleDayDetail() {
     const day = document.createElement("p");
     day.className = "schedule-entry__day";
     day.textContent = `${dayNumber}일`;
-    if (category) {
-      day.style.color = category.ink || category.soft;
-    }
+    day.style.color = category.ink || category.soft;
 
     const title = document.createElement("p");
     title.className = "schedule-entry__title";

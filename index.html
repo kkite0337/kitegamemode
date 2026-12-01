@@ -19,8 +19,9 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <script>
     (() => {
-      const BUILD = "20260301-344";
+      const BUILD = "20260301-345";
       const params = new URLSearchParams(location.search);
+      const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
         .then((response) => response.json())
         .then((data) => {
@@ -28,20 +29,21 @@
           if (!remote || remote === BUILD) {
             return;
           }
-          if (params.get("_v") === remote) {
+          // Already tried this remote build once; avoid reload loops.
+          if (params.get(bustKey) === remote) {
             return;
           }
-          params.set("_v", remote);
-          const query = params.toString();
+          params.set(bustKey, remote);
+          params.set("_t", String(Date.now()));
           location.replace(
-            location.pathname + (query ? "?" + query : "") + location.hash,
+            location.pathname + "?" + params.toString() + location.hash,
           );
         })
         .catch(() => {});
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-344">
+  <link rel="stylesheet" href="style.css?v=20260301-345">
 </head>
 <body>
   <main class="app">
@@ -994,8 +996,8 @@
   <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="accounts.js?v=20260301-344"></script>
-  <script src="firebase-config.js?v=20260301-344"></script>
-  <script src="script.js?v=20260301-344"></script>
+  <script src="accounts.js?v=20260301-345"></script>
+  <script src="firebase-config.js?v=20260301-345"></script>
+  <script src="script.js?v=20260301-345"></script>
 </body>
 </html>
