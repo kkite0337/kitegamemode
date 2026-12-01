@@ -4451,14 +4451,24 @@ function renderScheduleDayDetail() {
   scheduleDayDetailList.replaceChildren();
 
   monthEntries.forEach((entry) => {
-    const dayNumber = Number(String(entry.date || "").slice(-2)) || 0;
+    const entryDate = parseDateKey(entry.date);
+    const dayNumber = entryDate.getDate();
     const item = document.createElement("article");
     item.className = "schedule-entry";
 
+    const heading = document.createElement("div");
+    heading.className = "schedule-entry__heading";
+
+    const day = document.createElement("p");
+    day.className = "schedule-entry__day";
+    day.textContent = `${dayNumber}일`;
+
     const title = document.createElement("p");
     title.className = "schedule-entry__title";
-    title.textContent = `${dayNumber}일. ${entry.title || "제목 없음"}`;
-    item.appendChild(title);
+    title.textContent = entry.title || "제목 없음";
+
+    heading.append(day, title);
+    item.appendChild(heading);
 
     if (entry.detail) {
       const detail = document.createElement("p");
