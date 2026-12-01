@@ -137,7 +137,6 @@ const scheduleDayDetailHint = document.getElementById("scheduleDayDetailHint");
 const scheduleDayDetailContent = document.getElementById(
   "scheduleDayDetailContent",
 );
-const scheduleDayDetailTitle = document.getElementById("scheduleDayDetailTitle");
 const scheduleDayDetailList = document.getElementById("scheduleDayDetailList");
 const scheduleView = document.getElementById("scheduleView");
 const scheduleFormView = document.getElementById("scheduleFormView");
@@ -4323,29 +4322,35 @@ function selectScheduleDay(year, monthIndex, day) {
   renderScheduleCalendar();
 }
 
-function renderScheduleDayDetail() {
-  if (!scheduleDayDetailHint || !scheduleDayDetailContent) {
-    return;
-  }
-  if (!selectedScheduleDateKey) {
-    scheduleDayDetailHint.hidden = false;
-    scheduleDayDetailHint.textContent = "날짜를 선택하면 일정이 여기에 표시됩니다.";
-    scheduleDayDetailContent.hidden = true;
-    scheduleDayDetailList.replaceChildren();
-    return;
-  }
-
-  const date = parseDateKey(selectedScheduleDateKey);
-  const dayEntries = loadScheduleEntries()
-    .filter((entry) => entry.date === selectedScheduleDateKey)
+function scheduleEntriesInMonth(year, monthIndex) {
+  const prefix = monthPrefix(year, monthIndex);
+  return loadScheduleEntries()
+    .filter(
+      (entry) => typeof entry.date === "string" && entry.date.startsWith(prefix),
+    )
     .slice()
-    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    .sort((a, b) => {
+      const dateCompare = String(a.date).localeCompare(String(b.date));
+      if (dateCompare !== 0) {
+        return dateCompare;
+      }
+      return (a.createdAt || 0) - (b.createdAt || 0);
+    });
+}
 
-  scheduleDayDetailTitle.textContent = `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`;
+function renderScheduleDayDetail() {
+  if (!scheduleDayDetailHint || !scheduleDayDetailContent || !scheduleDayDetailList) {
+    return;
+  }
 
-  if (!dayEntries.length) {
+  const monthEntries = scheduleEntriesInMonth(
+    scheduleViewYear,
+    scheduleViewMonth,
+  );
+
+  if (!monthEntries.length) {
     scheduleDayDetailHint.hidden = false;
-    scheduleDayDetailHint.textContent = "이 날짜에 저장된 일정이 없습니다.";
+    scheduleDayDetailHint.textContent = "이번 달 일정이 없습니다.";
     scheduleDayDetailContent.hidden = true;
     scheduleDayDetailList.replaceChildren();
     return;
@@ -4355,30 +4360,20 @@ function renderScheduleDayDetail() {
   scheduleDayDetailContent.hidden = false;
   scheduleDayDetailList.replaceChildren();
 
-  dayEntries.forEach((entry) => {
-    const block = document.createElement("div");
-    block.className = "day-memo-block";
+  monthEntries.forEach((entry) => {
+    const dayNumber = Number(String(entry.date || "").slice(-2)) || 0;
+    const item = document.createElement("article");
+    item.className = "schedule-entry";
 
-    const card = document.createElement("article");
-    card.className = "day-memo";
+    const main = document.createElement("div");
+    main.className = "schedule-entry__main";
 
-    const head = document.createElement("div");
-    head.className = "day-memo__head";
     const title = document.createElement("p");
-    title.className = "day-memo__title";
-    title.textContent = entry.title || "제목 없음";
-    head.appendChild(title);
-    card.appendChild(head);
-
-    if (entry.detail) {
-      const body = document.createElement("p");
-      body.className = "day-memo__body";
-      body.textContent = entry.detail;
-      card.appendChild(body);
-    }
+    title.className = "schedule-entry__title";
+    title.textContent = `${dayNumber}일. ${entry.title || "제목 없음"}`;
 
     const actions = document.createElement("div");
-    actions.className = "day-memo__actions";
+    actions.className = "schedule-entry__actions";
 
     const editBtn = document.createElement("button");
     editBtn.type = "button";
@@ -4397,8 +4392,17 @@ function renderScheduleDayDetail() {
     });
 
     actions.append(editBtn, deleteBtn);
-    block.append(card, actions);
-    scheduleDayDetailList.appendChild(block);
+    main.append(title, actions);
+    item.appendChild(main);
+
+    if (entry.detail) {
+      const detail = document.createElement("p");
+      detail.className = "schedule-entry__detail";
+      detail.textContent = entry.detail;
+      item.appendChild(detail);
+    }
+
+    scheduleDayDetailList.appendChild(item);
   });
 }
 
