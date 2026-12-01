@@ -1330,8 +1330,22 @@ body:has(.shared-page:not([hidden])) {
   color: #8a8174;
   font-size: 14px;
   font-weight: 800;
-  padding: 8px 14px;
+  padding: 8px 12px;
   cursor: pointer;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .page-tabs {
+    gap: 2px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .page-tab {
+    font-size: 13px;
+    padding: 7px 10px;
+  }
 }
 
 .page-tab:hover,

@@ -8,7 +8,7 @@ const SHARED_DEFAULT_TITLE = "제목을 입력하세요";
 const SHARED_CALENDAR_ITEMS = [{ id: "cal1", label: "" }];
 const SHARED_CALENDAR_DONE_MIN = 3;
 const SHARED_PERIOD_MAX_DAYS = 62;
-const SECTIONS = ["routine", "economy", "language"];
+const SECTIONS = ["schedule", "organize", "routine", "economy", "language"];
 const DRAFTS_KEY = "kitegamemode-drafts";
 const MEMOS_KEY = "kitegamemode-memos";
 const LANGUAGE_ENTRIES_KEY = "kitegamemode-language-entries";
@@ -121,6 +121,8 @@ const routinePdfBtn = document.getElementById("routinePdfBtn");
 const homeHeader = document.getElementById("homeHeader");
 const calendarView = document.getElementById("calendarView");
 const memoView = document.getElementById("memoView");
+const sectionSchedule = document.getElementById("sectionSchedule");
+const sectionOrganize = document.getElementById("sectionOrganize");
 const sectionRoutine = document.getElementById("sectionRoutine");
 const sectionEconomy = document.getElementById("sectionEconomy");
 const sectionLanguage = document.getElementById("sectionLanguage");
@@ -233,7 +235,7 @@ const draftList = document.getElementById("draftList");
 const toast = document.getElementById("toast");
 
 let currentAccount = null;
-let activeSection = "routine";
+let activeSection = "schedule";
 let viewYear = new Date().getFullYear();
 let viewMonth = new Date().getMonth();
 let langViewYear = new Date().getFullYear();
@@ -1873,13 +1875,15 @@ function enterShared(account) {
 }
 
 function normalizeSection(section) {
-  return SECTIONS.includes(section) ? section : "routine";
+  return SECTIONS.includes(section) ? section : "schedule";
 }
 
 function setActiveSection(section) {
   activeSection = normalizeSection(section);
   sessionStorage.setItem(SECTION_KEY, activeSection);
 
+  sectionSchedule.hidden = activeSection !== "schedule";
+  sectionOrganize.hidden = activeSection !== "organize";
   sectionRoutine.hidden = activeSection !== "routine";
   sectionEconomy.hidden = activeSection !== "economy";
   sectionLanguage.hidden = activeSection !== "language";
@@ -4357,7 +4361,7 @@ function enterHome(account, { section } = {}) {
   ensureRoutineWeek({ followCurrentWeek: true, notify: false });
   snapHomeCalendarsToCurrentMonth();
   const nextSection =
-    section || sessionStorage.getItem(SECTION_KEY) || "routine";
+    section || sessionStorage.getItem(SECTION_KEY) || "schedule";
   setActiveSection(nextSection);
   showPage("home");
 }

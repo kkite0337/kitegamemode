@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" href="assets/favicon-48.png" sizes="48x48">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=318">
+  <link rel="stylesheet" href="style.css?v=319">
 </head>
 <body>
   <main class="app">
@@ -410,7 +410,9 @@
           <button class="btn-text" type="button" id="logoutBtn">로그아웃</button>
         </div>
         <nav class="page-tabs" aria-label="페이지 전환">
-          <button class="page-tab is-active" type="button" data-section="routine">루틴</button>
+          <button class="page-tab is-active" type="button" data-section="schedule">일정</button>
+          <button class="page-tab" type="button" data-section="organize">정리</button>
+          <button class="page-tab" type="button" data-section="routine">루틴</button>
           <button class="page-tab" type="button" data-section="economy">경제</button>
           <button class="page-tab" type="button" data-section="language">언어</button>
         </nav>
@@ -430,7 +432,21 @@
         </div>
       </header>
 
-      <div class="home-section" id="sectionRoutine">
+      <div class="home-section" id="sectionSchedule">
+        <div class="section-placeholder" id="scheduleView">
+          <h2>일정</h2>
+          <p>레이아웃은 곧 추가됩니다</p>
+        </div>
+      </div>
+
+      <div class="home-section" id="sectionOrganize" hidden>
+        <div class="section-placeholder" id="organizeView">
+          <h2>정리</h2>
+          <p>레이아웃은 곧 추가됩니다</p>
+        </div>
+      </div>
+
+      <div class="home-section" id="sectionRoutine" hidden>
         <div class="routine-view" id="routineView">
           <div class="routine-week-nav">
             <button class="calendar-nav" type="button" id="routineWeekPrev" aria-label="이전 주">‹</button>
@@ -769,8 +785,8 @@
   <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="accounts.js?v=318"></script>
-  <script src="firebase-config.js?v=318"></script>
-  <script src="script.js?v=318"></script>
+  <script src="accounts.js?v=319"></script>
+  <script src="firebase-config.js?v=319"></script>
+  <script src="script.js?v=319"></script>
 </body>
 </html>
