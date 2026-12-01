@@ -1490,6 +1490,58 @@ body:has(.shared-page:not([hidden])) {
   text-decoration-thickness: 1.5px;
 }
 
+.clean-item.is-editing {
+  cursor: default;
+}
+
+.clean-item.is-editing:hover,
+.clean-item.is-editing:focus-visible {
+  border-color: #e7dfd0;
+  background: #fff;
+}
+
+.clean-item__input,
+.exercise-row__input,
+.routine-matrix__input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #e7dfd0;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #222;
+  background: #fff;
+}
+
+.clean-item__input {
+  font-size: 14px;
+}
+
+.clean-item__input:focus,
+.exercise-row__input:focus,
+.routine-matrix__input:focus {
+  outline: 2px solid #d97706;
+  outline-offset: 1px;
+}
+
+.exercise-row.is-editing .exercise-row__days,
+.routine-matrix__row.is-editing .routine-check {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.exercise-row__input {
+  width: 58px;
+  flex-shrink: 0;
+}
+
+.routine-matrix__input {
+  width: 72px;
+  flex-shrink: 0;
+}
+
 .exercise-list {
   display: flex;
   flex-direction: column;

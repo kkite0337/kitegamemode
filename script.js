@@ -14,6 +14,7 @@ const MEMOS_KEY = "kitegamemode-memos";
 const LANGUAGE_ENTRIES_KEY = "kitegamemode-language-entries";
 const LANGUAGE_DRAFTS_KEY = "kitegamemode-language-drafts";
 const ROUTINE_WEEK_KEY = "kitegamemode-routine-week";
+const ROUTINE_ITEMS_KEY = "kitegamemode-routine-items";
 const ROUTINE_DAY_LABELS = ["월", "화", "수", "목", "금", "토", "일"];
 const ROUTINE_MATRIX_GROUPS = [
   [
@@ -130,8 +131,14 @@ const routineWeekPrev = document.getElementById("routineWeekPrev");
 const routineWeekNext = document.getElementById("routineWeekNext");
 const cleaningList = document.getElementById("cleaningList");
 const cleaningCount = document.getElementById("cleaningCount");
+const cleaningEditBtn = document.getElementById("cleaningEditBtn");
+const cleaningSaveBtn = document.getElementById("cleaningSaveBtn");
 const exerciseList = document.getElementById("exerciseList");
+const exerciseEditBtn = document.getElementById("exerciseEditBtn");
+const exerciseSaveBtn = document.getElementById("exerciseSaveBtn");
 const routineMatrix = document.getElementById("routineMatrix");
+const routineItemsEditBtn = document.getElementById("routineItemsEditBtn");
+const routineItemsSaveBtn = document.getElementById("routineItemsSaveBtn");
 const routineMemoInput = document.getElementById("routineMemoInput");
 const routineMemoEditBtn = document.getElementById("routineMemoEditBtn");
 const routineMemoSaveBtn = document.getElementById("routineMemoSaveBtn");
@@ -232,6 +239,10 @@ let toastTimer = 0;
 let routineWeekTimer = 0;
 let routineViewMonday = null;
 let routineMemoLoadedWeek = "";
+let routineItemsConfig = null;
+let cleaningEditMode = false;
+let exerciseEditMode = false;
+let routineItemsEditMode = false;
 let sharedDbRef = null;
 let sharedSyncReady = false;
 let sharedBoard = { pages: [] };
@@ -2124,6 +2135,190 @@ function shiftRoutineWeek(delta) {
   renderRoutineBoard();
 }
 
+function cloneRoutineItem(item) {
+  return {
+    id: String(item.id),
+    label: String(item.label || "").trim() || String(item.id),
+  };
+}
+
+function cloneRoutineItemGroups(groups) {
+  return (Array.isArray(groups) ? groups : []).map((group) =>
+    (Array.isArray(group) ? group : []).map((item) => cloneRoutineItem(item)),
+  );
+}
+
+function defaultRoutineItemsConfig() {
+  return {
+    cleaning: CLEANING_ITEMS.map((item) => cloneRoutineItem(item)),
+    exercise: cloneRoutineItemGroups(EXERCISE_MATRIX_GROUPS),
+    routine: cloneRoutineItemGroups(ROUTINE_MATRIX_GROUPS),
+  };
+}
+
+function normalizeRoutineItemsList(list, fallback) {
+  const source = Array.isArray(list) && list.length ? list : fallback;
+  return source
+    .map((item, index) => {
+      const base = fallback[index] || fallback[0] || { id: `item-${index}`, label: "" };
+      if (!item || typeof item !== "object") {
+        return cloneRoutineItem(base);
+      }
+      return {
+        id:
+          typeof item.id === "string" && item.id
+            ? item.id
+            : String(base.id || `item-${index}`),
+        label:
+          typeof item.label === "string" && item.label.trim()
+            ? item.label.trim()
+            : String(base.label || base.id || `항목 ${index + 1}`),
+      };
+    })
+    .filter((item) => item.id);
+}
+
+function normalizeRoutineItemGroups(groups, fallback) {
+  const source = Array.isArray(groups) && groups.length ? groups : fallback;
+  return source.map((group, groupIndex) =>
+    normalizeRoutineItemsList(group, fallback[groupIndex] || fallback[0] || []),
+  );
+}
+
+function loadRoutineItemsConfig() {
+  const defaults = defaultRoutineItemsConfig();
+  const raw = readJson(ROUTINE_ITEMS_KEY, null);
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    routineItemsConfig = defaults;
+    return routineItemsConfig;
+  }
+  routineItemsConfig = {
+    cleaning: normalizeRoutineItemsList(raw.cleaning, defaults.cleaning),
+    exercise: normalizeRoutineItemGroups(raw.exercise, defaults.exercise),
+    routine: normalizeRoutineItemGroups(raw.routine, defaults.routine),
+  };
+  return routineItemsConfig;
+}
+
+function ensureRoutineItemsConfig() {
+  if (!routineItemsConfig) {
+    loadRoutineItemsConfig();
+  }
+  return routineItemsConfig;
+}
+
+function saveRoutineItemsConfig() {
+  const config = ensureRoutineItemsConfig();
+  writeJson(ROUTINE_ITEMS_KEY, {
+    cleaning: config.cleaning.map((item) => cloneRoutineItem(item)),
+    exercise: cloneRoutineItemGroups(config.exercise),
+    routine: cloneRoutineItemGroups(config.routine),
+  });
+}
+
+function getCleaningItems() {
+  return ensureRoutineItemsConfig().cleaning;
+}
+
+function getExerciseGroups() {
+  return ensureRoutineItemsConfig().exercise;
+}
+
+function getRoutineGroups() {
+  return ensureRoutineItemsConfig().routine;
+}
+
+function updateRoutineItemEditButtons() {
+  cleaningEditBtn?.classList.toggle("is-active", cleaningEditMode);
+  exerciseEditBtn?.classList.toggle("is-active", exerciseEditMode);
+  routineItemsEditBtn?.classList.toggle("is-active", routineItemsEditMode);
+}
+
+function collectEditableLabels(container, selector) {
+  const next = new Map();
+  container.querySelectorAll(selector).forEach((input) => {
+    const id = input.dataset.itemId;
+    if (!id) {
+      return;
+    }
+    const label = String(input.value || "").trim();
+    if (label) {
+      next.set(id, label);
+    }
+  });
+  return next;
+}
+
+function applyLabelMap(items, labelMap) {
+  items.forEach((item) => {
+    if (labelMap.has(item.id)) {
+      item.label = labelMap.get(item.id);
+    }
+  });
+}
+
+function enterCleaningEditMode() {
+  cleaningEditMode = true;
+  updateRoutineItemEditButtons();
+  renderCleaningList();
+  const first = cleaningList.querySelector(".clean-item__input");
+  first?.focus();
+  first?.select();
+}
+
+function saveCleaningItemsFromEditor() {
+  const config = ensureRoutineItemsConfig();
+  applyLabelMap(
+    config.cleaning,
+    collectEditableLabels(cleaningList, ".clean-item__input"),
+  );
+  saveRoutineItemsConfig();
+  cleaningEditMode = false;
+  updateRoutineItemEditButtons();
+  renderCleaningList();
+  showToast("청소 항목을 저장했습니다");
+}
+
+function enterExerciseEditMode() {
+  exerciseEditMode = true;
+  updateRoutineItemEditButtons();
+  renderExerciseList();
+  const first = exerciseList.querySelector(".exercise-row__input");
+  first?.focus();
+  first?.select();
+}
+
+function saveExerciseItemsFromEditor() {
+  const config = ensureRoutineItemsConfig();
+  const labelMap = collectEditableLabels(exerciseList, ".exercise-row__input");
+  config.exercise.forEach((group) => applyLabelMap(group, labelMap));
+  saveRoutineItemsConfig();
+  exerciseEditMode = false;
+  updateRoutineItemEditButtons();
+  renderExerciseList();
+  showToast("운동 항목을 저장했습니다");
+}
+
+function enterRoutineItemsEditMode() {
+  routineItemsEditMode = true;
+  updateRoutineItemEditButtons();
+  renderRoutineBoard();
+  const first = routineMatrix.querySelector(".routine-matrix__input");
+  first?.focus();
+  first?.select();
+}
+
+function saveRoutineItemsFromEditor() {
+  const config = ensureRoutineItemsConfig();
+  const labelMap = collectEditableLabels(routineMatrix, ".routine-matrix__input");
+  config.routine.forEach((group) => applyLabelMap(group, labelMap));
+  saveRoutineItemsConfig();
+  routineItemsEditMode = false;
+  updateRoutineItemEditButtons();
+  renderRoutineBoard();
+  showToast("루틴 항목을 저장했습니다");
+}
+
 function getRoutineMemo(weekKey = viewedRoutineWeekKey()) {
   return weekBucket(weekKey).memo || "";
 }
@@ -2157,19 +2352,23 @@ function closeRoutineSheet() {
 
 function renderCleaningList() {
   const weekKey = viewedRoutineWeekKey();
+  const items = getCleaningItems();
   cleaningList.replaceChildren();
-  const doneCount = CLEANING_ITEMS.filter((item) =>
+  const doneCount = items.filter((item) =>
     isCleaningChecked(item.id, weekKey),
   ).length;
-  cleaningCount.textContent = `${doneCount}/${CLEANING_ITEMS.length}`;
+  cleaningCount.textContent = `${doneCount}/${items.length}`;
 
-  CLEANING_ITEMS.forEach((item) => {
+  items.forEach((item) => {
     const done = isCleaningChecked(item.id, weekKey);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "clean-item";
     if (done) {
       button.classList.add("is-done");
+    }
+    if (cleaningEditMode) {
+      button.classList.add("is-editing");
     }
     button.setAttribute("aria-pressed", done ? "true" : "false");
 
@@ -2178,15 +2377,28 @@ function renderCleaningList() {
     box.setAttribute("aria-hidden", "true");
     box.textContent = done ? "✓" : "";
 
-    const label = document.createElement("span");
-    label.className = "clean-item__label";
-    label.textContent = item.label;
-
-    button.append(box, label);
-    button.addEventListener("click", () => {
-      setCleaningChecked(item.id, !done);
-      renderCleaningList();
-    });
+    if (cleaningEditMode) {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "clean-item__input";
+      input.dataset.itemId = item.id;
+      input.value = item.label;
+      input.maxLength = 20;
+      input.setAttribute("aria-label", "청소 항목 이름");
+      button.append(box, input);
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+      });
+    } else {
+      const label = document.createElement("span");
+      label.className = "clean-item__label";
+      label.textContent = item.label;
+      button.append(box, label);
+      button.addEventListener("click", () => {
+        setCleaningChecked(item.id, !done);
+        renderCleaningList();
+      });
+    }
     cleaningList.appendChild(button);
   });
 }
@@ -2199,7 +2411,7 @@ function renderExerciseList() {
   const days = weekDateList(routineViewMonday);
   exerciseList.replaceChildren();
 
-  EXERCISE_MATRIX_GROUPS.forEach((group, groupIndex) => {
+  getExerciseGroups().forEach((group, groupIndex) => {
     if (groupIndex > 0) {
       const divider = document.createElement("div");
       divider.className = "exercise-divider";
@@ -2215,11 +2427,25 @@ function renderExerciseList() {
       if (done) {
         row.classList.add("is-done");
       }
+      if (exerciseEditMode) {
+        row.classList.add("is-editing");
+      }
 
-      const label = document.createElement("p");
-      label.className = "exercise-row__label";
-      label.textContent = item.label;
-      row.appendChild(label);
+      if (exerciseEditMode) {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "exercise-row__input";
+        input.dataset.itemId = item.id;
+        input.value = item.label;
+        input.maxLength = 12;
+        input.setAttribute("aria-label", "운동 항목 이름");
+        row.appendChild(input);
+      } else {
+        const label = document.createElement("p");
+        label.className = "exercise-row__label";
+        label.textContent = item.label;
+        row.appendChild(label);
+      }
 
       const dayGroup = document.createElement("div");
       dayGroup.className = "exercise-row__days";
@@ -2239,10 +2465,14 @@ function renderExerciseList() {
         if (checked) {
           button.classList.add("is-checked");
         }
-        button.addEventListener("click", () => {
-          setExerciseDayChecked(item.id, dayKey, !checked);
-          renderExerciseList();
-        });
+        if (!exerciseEditMode) {
+          button.addEventListener("click", () => {
+            setExerciseDayChecked(item.id, dayKey, !checked);
+            renderExerciseList();
+          });
+        } else {
+          button.disabled = true;
+        }
         dayGroup.appendChild(button);
       });
 
@@ -2291,7 +2521,7 @@ function renderRoutineBoard() {
   });
   routineMatrix.appendChild(head);
 
-  ROUTINE_MATRIX_GROUPS.forEach((group, groupIndex) => {
+  getRoutineGroups().forEach((group, groupIndex) => {
     if (groupIndex > 0) {
       const divider = document.createElement("div");
       divider.className = "routine-matrix__divider";
@@ -2302,11 +2532,25 @@ function renderRoutineBoard() {
     group.forEach((item) => {
       const row = document.createElement("div");
       row.className = "routine-matrix__row";
+      if (routineItemsEditMode) {
+        row.classList.add("is-editing");
+      }
 
-      const name = document.createElement("p");
-      name.className = "routine-matrix__label";
-      name.textContent = item.label;
-      row.appendChild(name);
+      if (routineItemsEditMode) {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "routine-matrix__input";
+        input.dataset.itemId = item.id;
+        input.value = item.label;
+        input.maxLength = 12;
+        input.setAttribute("aria-label", "루틴 항목 이름");
+        row.appendChild(input);
+      } else {
+        const name = document.createElement("p");
+        name.className = "routine-matrix__label";
+        name.textContent = item.label;
+        row.appendChild(name);
+      }
 
       days.forEach((day) => {
         const dayKey = dateKey(day);
@@ -2326,10 +2570,14 @@ function renderRoutineBoard() {
         if (sameDay(day, today)) {
           button.classList.add("is-today");
         }
-        button.addEventListener("click", () => {
-          setRoutineChecked(item.id, dayKey, !checked);
-          renderRoutineBoard();
-        });
+        if (!routineItemsEditMode) {
+          button.addEventListener("click", () => {
+            setRoutineChecked(item.id, dayKey, !checked);
+            renderRoutineBoard();
+          });
+        } else {
+          button.disabled = true;
+        }
         row.appendChild(button);
       });
 
@@ -4153,15 +4401,16 @@ function buildRoutinePdfSheet(monday) {
   cleaningCard.className = "pdf-card";
   const cleaningTitle = document.createElement("h2");
   cleaningTitle.className = "pdf-card__title";
-  const cleaningDone = CLEANING_ITEMS.filter((item) =>
+  const cleaningItems = getCleaningItems();
+  const cleaningDone = cleaningItems.filter((item) =>
     isCleaningChecked(item.id, weekKey),
   ).length;
-  cleaningTitle.textContent = `청소 ${cleaningDone}/${CLEANING_ITEMS.length}`;
+  cleaningTitle.textContent = `청소 ${cleaningDone}/${cleaningItems.length}`;
   cleaningCard.appendChild(cleaningTitle);
 
   const cleaningListEl = document.createElement("div");
   cleaningListEl.className = "pdf-clean-list";
-  CLEANING_ITEMS.forEach((item) => {
+  cleaningItems.forEach((item) => {
     const done = isCleaningChecked(item.id, weekKey);
     const line = document.createElement("div");
     line.className = done ? "pdf-clean-item is-done" : "pdf-clean-item";
@@ -4182,7 +4431,7 @@ function buildRoutinePdfSheet(monday) {
 
   const exerciseBody = document.createElement("div");
   exerciseBody.className = "pdf-exercise-list";
-  EXERCISE_MATRIX_GROUPS.forEach((group, groupIndex) => {
+  getExerciseGroups().forEach((group, groupIndex) => {
     if (groupIndex > 0) {
       const divider = document.createElement("div");
       divider.className = "pdf-routine-divider";
@@ -4237,7 +4486,7 @@ function buildRoutinePdfSheet(monday) {
   });
   matrix.appendChild(head);
 
-  ROUTINE_MATRIX_GROUPS.forEach((group, groupIndex) => {
+  getRoutineGroups().forEach((group, groupIndex) => {
     if (groupIndex > 0) {
       const divider = document.createElement("div");
       divider.className = "pdf-routine-divider";
@@ -4553,6 +4802,36 @@ addMemoBtn.addEventListener("click", () => openMemoForm());
 addLangBtn.addEventListener("click", () => openLangForm());
 routineWeekPrev.addEventListener("click", () => shiftRoutineWeek(-1));
 routineWeekNext.addEventListener("click", () => shiftRoutineWeek(1));
+cleaningEditBtn.addEventListener("click", () => {
+  enterCleaningEditMode();
+});
+cleaningSaveBtn.addEventListener("click", () => {
+  if (!cleaningEditMode) {
+    showToast("수정을 누른 뒤 저장해 주세요");
+    return;
+  }
+  saveCleaningItemsFromEditor();
+});
+exerciseEditBtn.addEventListener("click", () => {
+  enterExerciseEditMode();
+});
+exerciseSaveBtn.addEventListener("click", () => {
+  if (!exerciseEditMode) {
+    showToast("수정을 누른 뒤 저장해 주세요");
+    return;
+  }
+  saveExerciseItemsFromEditor();
+});
+routineItemsEditBtn.addEventListener("click", () => {
+  enterRoutineItemsEditMode();
+});
+routineItemsSaveBtn.addEventListener("click", () => {
+  if (!routineItemsEditMode) {
+    showToast("수정을 누른 뒤 저장해 주세요");
+    return;
+  }
+  saveRoutineItemsFromEditor();
+});
 routineMemoEditBtn.addEventListener("click", () => {
   routineMemoInput.readOnly = false;
   routineMemoInput.focus();
