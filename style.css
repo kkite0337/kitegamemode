@@ -3115,9 +3115,10 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .schedule-entry {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: 2.4em minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: start;
   padding: 6px 0;
   border-bottom: 1px solid #f0e9dc;
 }
@@ -3131,13 +3132,6 @@ body:has(.shared-page:not([hidden])) {
   padding-top: 2px;
 }
 
-.schedule-entry__heading {
-  display: grid;
-  grid-template-columns: 2.4em minmax(0, 1fr);
-  gap: 8px;
-  align-items: baseline;
-}
-
 .schedule-entry__day {
   margin: 0;
   font-size: 13px;
@@ -3145,6 +3139,13 @@ body:has(.shared-page:not([hidden])) {
   color: #5c574e;
   line-height: 1.4;
   white-space: nowrap;
+}
+
+.schedule-entry__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .schedule-entry__title {
@@ -3158,7 +3159,7 @@ body:has(.shared-page:not([hidden])) {
 
 .schedule-entry__detail {
   margin: 0;
-  padding-left: calc(2.4em + 8px);
+  padding-left: 0;
   font-size: 12px;
   font-weight: 600;
   color: #8a8174;

@@ -5701,28 +5701,27 @@ function renderScheduleDayDetail() {
     const item = document.createElement("article");
     item.className = "schedule-entry";
 
-    const heading = document.createElement("div");
-    heading.className = "schedule-entry__heading";
-
     const day = document.createElement("p");
     day.className = "schedule-entry__day";
     day.textContent = `${dayNumber}일`;
     day.style.color = category.ink || category.soft;
 
+    const body = document.createElement("div");
+    body.className = "schedule-entry__body";
+
     const title = document.createElement("p");
     title.className = "schedule-entry__title";
     title.textContent = entry.title || "제목 없음";
-
-    heading.append(day, title);
-    item.appendChild(heading);
+    body.appendChild(title);
 
     if (entry.detail) {
       const detail = document.createElement("p");
       detail.className = "schedule-entry__detail";
       detail.textContent = entry.detail;
-      item.appendChild(detail);
+      body.appendChild(detail);
     }
 
+    item.append(day, body);
     scheduleDayDetailList.appendChild(item);
   });
 }
