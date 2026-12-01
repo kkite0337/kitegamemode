@@ -355,6 +355,7 @@ let personalApplyingRemote = false;
 let personalPushTimer = 0;
 let personalLastPushedAt = 0;
 let personalLastPushedBy = "";
+let memoAutosaveTimer = 0;
 let sharedTitleEditing = false;
 const sharedQuoteViewIndex = {};
 const sharedQuoteFormMode = {};
@@ -2010,6 +2011,8 @@ function setActiveSection(section) {
     tab.classList.toggle("is-active", tab.dataset.section === activeSection);
   });
 
+  flushMemoAutosaveNow();
+
   if (activeSection !== "economy") {
     flushEconomyMonthMemo();
     if (!memoView.hidden) {
@@ -3280,6 +3283,55 @@ function flushOrganizeMemos() {
   });
   state.activePageId = organizeLoadedPageId;
   saveOrganizeState(state);
+}
+
+function autosavePersonalMemos() {
+  if (personalApplyingRemote) {
+    return;
+  }
+  if (organizeLoadedPageId) {
+    flushOrganizeMemos();
+  }
+  if (routineMemoInput && routineMemoLoadedWeek) {
+    saveRoutineMemoForWeek(routineMemoLoadedWeek, routineMemoInput.value);
+  }
+  if (economyMonthMemoInput && economyMemoLoadedMonth) {
+    const loaded = parseMonthMemoLoadedKey(economyMemoLoadedMonth);
+    if (loaded) {
+      saveEconomyMonthMemo(
+        economyMonthMemoInput.value,
+        loaded.year,
+        loaded.monthIndex,
+      );
+    }
+  }
+  if (langMonthMemoInput && langMemoLoadedMonth) {
+    const loaded = parseMonthMemoLoadedKey(langMemoLoadedMonth);
+    if (loaded) {
+      saveLanguageMonthMemo(
+        langMonthMemoInput.value,
+        loaded.year,
+        loaded.monthIndex,
+      );
+    }
+  }
+}
+
+function queueMemoAutosave() {
+  if (personalApplyingRemote) {
+    return;
+  }
+  window.clearTimeout(memoAutosaveTimer);
+  memoAutosaveTimer = window.setTimeout(() => {
+    memoAutosaveTimer = 0;
+    autosavePersonalMemos();
+  }, 400);
+}
+
+function flushMemoAutosaveNow() {
+  window.clearTimeout(memoAutosaveTimer);
+  memoAutosaveTimer = 0;
+  autosavePersonalMemos();
 }
 
 function saveOrganizeField(_field, toastMessage) {
@@ -5988,6 +6040,7 @@ function enterHome(account, { section } = {}) {
 }
 
 function logout() {
+  flushMemoAutosaveNow();
   flushOrganizeMemos();
   flushRoutineMemo();
   flushScheduleTodos();
@@ -7085,7 +7138,10 @@ if (routineDefaultsSaveBtn) {
   langMonthMemoInput,
 ].forEach((input) => {
   input?.addEventListener("input", () => {
-    queuePersonalHomePush();
+    queueMemoAutosave();
+  });
+  input?.addEventListener("blur", () => {
+    flushMemoAutosaveNow();
   });
 });
 
