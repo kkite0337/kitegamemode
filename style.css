@@ -2281,15 +2281,24 @@ body:has(.shared-page:not([hidden])) {
   flex-direction: row;
 }
 
+/* 일정: 왼쪽은 캘린더 폭만큼만, 투두는 바로 옆에 붙도록 */
 .home-main--calendar-left .home-right {
-  align-items: flex-start;
+  flex: 0 1 360px;
+  width: min(360px, 100%);
+  max-width: 360px;
+  align-items: stretch;
+}
+
+.home-main--calendar-left .side-panel {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .home-main--calendar-left .calendar,
 .home-main--calendar-left .schedule-month-list {
   width: 100%;
-  max-width: 360px;
-  align-self: flex-start;
+  max-width: none;
+  align-self: stretch;
 }
 
 .schedule-todo-empty {
