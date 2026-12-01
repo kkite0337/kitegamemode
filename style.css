@@ -2637,6 +2637,8 @@ body:has(.shared-page:not([hidden])) {
   .home-right {
     max-width: none;
     align-items: stretch;
+    min-height: auto;
+    height: auto;
   }
 
   .calendar,
@@ -2645,14 +2647,48 @@ body:has(.shared-page:not([hidden])) {
     max-width: none;
   }
 
+  .day-detail {
+    flex: none;
+    overflow: visible;
+    min-height: auto;
+  }
+
+  /* 데스크톱 전용 일정 폭/플렉스가 모바일을 덮지 않도록 재설정 */
   .home-main--calendar-left .home-right {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: none;
+    min-height: auto;
+    height: auto;
     align-items: stretch;
+  }
+
+  .home-main--calendar-left .side-panel {
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: auto;
+    height: auto;
   }
 
   .home-main--calendar-left .calendar,
   .home-main--calendar-left .schedule-month-list {
+    width: 100%;
     max-width: none;
     align-self: stretch;
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  #scheduleView.home-main {
+    flex: 0 0 auto;
+    min-height: auto;
+    height: auto;
+    overflow: visible;
+  }
+
+  #scheduleView .side-panel__box--solo {
+    flex: 0 0 auto;
+    min-height: auto;
   }
 
   /* 일정: 캘린더 → 월별 일정 → 투두 */
@@ -2928,7 +2964,6 @@ body:has(.shared-page:not([hidden])) {
 
 .schedule-month-list {
   width: 100%;
-  max-width: 360px;
   box-sizing: border-box;
   border: 1px solid #ddd4c4;
   border-radius: 14px;
@@ -2936,6 +2971,12 @@ body:has(.shared-page:not([hidden])) {
   padding: 16px;
   gap: 10px;
   min-height: 160px;
+}
+
+@media (min-width: 761px) {
+  .schedule-month-list {
+    max-width: 360px;
+  }
 }
 
 .schedule-month-list .day-detail__hint {
