@@ -2365,6 +2365,16 @@ body:has(.shared-page:not([hidden])) {
   background: #fff;
 }
 
+.month-memo-input {
+  flex: 0 0 auto;
+  resize: none;
+  height: calc(1.5em * 10 + 20px);
+  min-height: calc(1.5em * 10 + 20px);
+  max-height: calc(1.5em * 10 + 20px);
+  overflow-y: auto;
+  line-height: 1.5;
+}
+
 .side-box-month {
   margin: 0;
   font-size: 12px;
