@@ -174,6 +174,7 @@ const languageActions = document.getElementById("languageActions");
 const routineActions = document.getElementById("routineActions");
 const organizeActions = document.getElementById("organizeActions");
 const addOrganizePageBtn = document.getElementById("addOrganizePageBtn");
+const deleteOrganizePageBtn = document.getElementById("deleteOrganizePageBtn");
 const organizePageTitle = document.getElementById("organizePageTitle");
 const organizePagePrev = document.getElementById("organizePagePrev");
 const organizePageNext = document.getElementById("organizePageNext");
@@ -2979,6 +2980,30 @@ function shiftOrganizePage(delta) {
   renderOrganizeBoard();
 }
 
+function deleteOrganizeActivePage() {
+  const page = getOrganizeActivePage();
+  if (!page) {
+    showToast("삭제할 페이지가 없습니다");
+    return;
+  }
+  if (!window.confirm(`"${page.title}" 페이지를 삭제할까요?`)) {
+    return;
+  }
+  const state = loadOrganizeState();
+  const index = state.pages.findIndex((item) => item.id === page.id);
+  if (index < 0) {
+    return;
+  }
+  state.pages.splice(index, 1);
+  const nextPage = state.pages[index] || state.pages[index - 1] || null;
+  state.activePageId = nextPage ? nextPage.id : "";
+  saveOrganizeState(state);
+  organizeActivePageId = state.activePageId;
+  organizeLoadedPageId = "";
+  renderOrganizeBoard();
+  showToast("페이지를 삭제했습니다");
+}
+
 function renderOrganizeBoard() {
   if (!organizePageTitle) {
     return;
@@ -2988,6 +3013,10 @@ function renderOrganizeBoard() {
     state.pages.find((item) => item.id === (organizeActivePageId || state.activePageId)) ||
     state.pages[state.pages.length - 1] ||
     null;
+
+  if (deleteOrganizePageBtn) {
+    deleteOrganizePageBtn.disabled = !page;
+  }
 
   if (!page) {
     organizeActivePageId = "";
@@ -6403,6 +6432,9 @@ if (scheduleFormView) {
 }
 addOrganizePageBtn?.addEventListener("click", () => {
   openOrganizeTitleSheet();
+});
+deleteOrganizePageBtn?.addEventListener("click", () => {
+  deleteOrganizeActivePage();
 });
 organizePagePrev?.addEventListener("click", () => shiftOrganizePage(-1));
 organizePageNext?.addEventListener("click", () => shiftOrganizePage(1));

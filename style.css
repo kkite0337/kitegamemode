@@ -1911,6 +1911,16 @@ body:has(.shared-page:not([hidden])) {
   cursor: default;
 }
 
+.btn-organize-delete {
+  color: #b42318;
+}
+
+.btn-organize-delete:hover,
+.btn-organize-delete:focus-visible {
+  background: #f8e8e6;
+  color: #912018;
+}
+
 .pdf-host {
   position: fixed;
   left: 0;
