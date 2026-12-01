@@ -2070,27 +2070,49 @@ function saveRoutineWeekState(state) {
   writeJson(ROUTINE_WEEK_KEY, state);
 }
 
-function ensureRoutineWeek({ notify = false } = {}) {
+function emptyRoutineWeekBucket() {
+  return normalizeWeekBucket({
+    checks: {},
+    cleaning: {},
+    exercise: {},
+    memo: "",
+    labels: { cleaning: {}, exercise: {}, routine: {} },
+  });
+}
+
+function ensureRoutineWeek({ notify = false, followCurrentWeek = notify } = {}) {
   const weekKey = currentRoutineWeekKey();
   const state = loadRoutineWeekState();
   if (state.activeWeekKey === weekKey) {
     if (!routineViewMonday) {
       routineViewMonday = startOfWeekMonday();
     }
+    // Keep past weeks; only make sure the current week bucket exists.
+    if (!state.weeks?.[weekKey]) {
+      saveRoutineWeekState({
+        activeWeekKey: weekKey,
+        weeks: { ...state.weeks, [weekKey]: emptyRoutineWeekBucket() },
+      });
+    }
     return false;
   }
 
   const weeks = { ...state.weeks };
+  // Preserve every previous week bucket; open a blank bucket for the new week.
   if (!weeks[weekKey]) {
-    weeks[weekKey] = { checks: {}, cleaning: {}, exercise: {}, memo: "" };
+    weeks[weekKey] = emptyRoutineWeekBucket();
   } else {
     weeks[weekKey] = normalizeWeekBucket(weeks[weekKey]);
   }
   saveRoutineWeekState({ activeWeekKey: weekKey, weeks });
-  routineViewMonday = startOfWeekMonday();
+
+  if (followCurrentWeek || !routineViewMonday) {
+    clearRoutineItemEditModes();
+    routineViewMonday = startOfWeekMonday();
+  }
 
   if (notify && activeSection === "routine") {
-    showToast("새 주가 시작되어 루틴이 리셋되었습니다");
+    showToast("새 주로 이동했습니다. 이전 주차 체크는 그대로 남아 있습니다");
   }
   return true;
 }
