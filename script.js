@@ -15,6 +15,8 @@ const LANGUAGE_ENTRIES_KEY = "kitegamemode-language-entries";
 const LANGUAGE_DRAFTS_KEY = "kitegamemode-language-drafts";
 const ROUTINE_WEEK_KEY = "kitegamemode-routine-week";
 const ROUTINE_ITEMS_KEY = "kitegamemode-routine-items";
+const ECONOMY_MONTH_MEMO_KEY = "kitegamemode-economy-month-memos";
+const LANGUAGE_MONTH_MEMO_KEY = "kitegamemode-language-month-memos";
 const ROUTINE_DAY_LABELS = ["월", "화", "수", "목", "금", "토", "일"];
 const ROUTINE_MATRIX_GROUPS = [
   [
@@ -142,6 +144,12 @@ const routineItemsSaveBtn = document.getElementById("routineItemsSaveBtn");
 const routineMemoInput = document.getElementById("routineMemoInput");
 const routineMemoEditBtn = document.getElementById("routineMemoEditBtn");
 const routineMemoSaveBtn = document.getElementById("routineMemoSaveBtn");
+const economyMonthMemoInput = document.getElementById("economyMonthMemoInput");
+const economyMonthMemoEditBtn = document.getElementById("economyMonthMemoEditBtn");
+const economyMonthMemoSaveBtn = document.getElementById("economyMonthMemoSaveBtn");
+const langMonthMemoInput = document.getElementById("langMonthMemoInput");
+const langMonthMemoEditBtn = document.getElementById("langMonthMemoEditBtn");
+const langMonthMemoSaveBtn = document.getElementById("langMonthMemoSaveBtn");
 const routineSheet = document.getElementById("routineSheet");
 const routineSheetBackdrop = document.getElementById("routineSheetBackdrop");
 const routineSheetClose = document.getElementById("routineSheetClose");
@@ -239,6 +247,8 @@ let toastTimer = 0;
 let routineWeekTimer = 0;
 let routineViewMonday = null;
 let routineMemoLoadedWeek = "";
+let economyMemoLoadedMonth = "";
+let langMemoLoadedMonth = "";
 let routineItemsConfig = null;
 let cleaningEditMode = false;
 let exerciseEditMode = false;
@@ -2343,6 +2353,72 @@ function renderRoutineMemo() {
   routineMemoInput.readOnly = false;
 }
 
+function monthMemoKey(year, monthIndex) {
+  return `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
+}
+
+function loadMonthMemoMap(storageKey) {
+  const raw = readJson(storageKey, {});
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {};
+  }
+  return raw;
+}
+
+function getMonthMemo(storageKey, year, monthIndex) {
+  const map = loadMonthMemoMap(storageKey);
+  const value = map[monthMemoKey(year, monthIndex)];
+  return typeof value === "string" ? value : "";
+}
+
+function saveMonthMemo(storageKey, year, monthIndex, text) {
+  const map = loadMonthMemoMap(storageKey);
+  map[monthMemoKey(year, monthIndex)] = String(text || "");
+  writeJson(storageKey, map);
+}
+
+function getEconomyMonthMemo(year = viewYear, monthIndex = viewMonth) {
+  return getMonthMemo(ECONOMY_MONTH_MEMO_KEY, year, monthIndex);
+}
+
+function saveEconomyMonthMemo(text, year = viewYear, monthIndex = viewMonth) {
+  saveMonthMemo(ECONOMY_MONTH_MEMO_KEY, year, monthIndex, text);
+}
+
+function getLanguageMonthMemo(year = langViewYear, monthIndex = langViewMonth) {
+  return getMonthMemo(LANGUAGE_MONTH_MEMO_KEY, year, monthIndex);
+}
+
+function saveLanguageMonthMemo(text, year = langViewYear, monthIndex = langViewMonth) {
+  saveMonthMemo(LANGUAGE_MONTH_MEMO_KEY, year, monthIndex, text);
+}
+
+function renderEconomyMonthMemo() {
+  if (!economyMonthMemoInput) {
+    return;
+  }
+  const key = monthMemoKey(viewYear, viewMonth);
+  if (economyMemoLoadedMonth === key) {
+    return;
+  }
+  economyMonthMemoInput.value = getEconomyMonthMemo(viewYear, viewMonth);
+  economyMemoLoadedMonth = key;
+  economyMonthMemoInput.readOnly = false;
+}
+
+function renderLanguageMonthMemo() {
+  if (!langMonthMemoInput) {
+    return;
+  }
+  const key = monthMemoKey(langViewYear, langViewMonth);
+  if (langMemoLoadedMonth === key) {
+    return;
+  }
+  langMonthMemoInput.value = getLanguageMonthMemo(langViewYear, langViewMonth);
+  langMemoLoadedMonth = key;
+  langMonthMemoInput.readOnly = false;
+}
+
 function closeRoutineSheet() {
   if (!routineSheet) {
     return;
@@ -3223,6 +3299,7 @@ function renderLanguageCalendar() {
 
   renderLanguageAchievePanel();
   renderLanguageStudyTimePanel();
+  renderLanguageMonthMemo();
   renderLanguageDayDetail();
 }
 
@@ -3541,6 +3618,7 @@ function renderCalendar() {
 
   renderAchievePanel();
   renderChartPanel();
+  renderEconomyMonthMemo();
   renderDayDetail();
 }
 
@@ -4845,6 +4923,34 @@ routineMemoSaveBtn.addEventListener("click", () => {
 });
 routineMemoInput.addEventListener("focus", () => {
   routineMemoInput.readOnly = false;
+});
+economyMonthMemoEditBtn.addEventListener("click", () => {
+  economyMonthMemoInput.readOnly = false;
+  economyMonthMemoInput.focus();
+  const length = economyMonthMemoInput.value.length;
+  economyMonthMemoInput.setSelectionRange(length, length);
+});
+economyMonthMemoSaveBtn.addEventListener("click", () => {
+  saveEconomyMonthMemo(economyMonthMemoInput.value);
+  economyMemoLoadedMonth = monthMemoKey(viewYear, viewMonth);
+  showToast("메모를 저장했습니다");
+});
+economyMonthMemoInput.addEventListener("focus", () => {
+  economyMonthMemoInput.readOnly = false;
+});
+langMonthMemoEditBtn.addEventListener("click", () => {
+  langMonthMemoInput.readOnly = false;
+  langMonthMemoInput.focus();
+  const length = langMonthMemoInput.value.length;
+  langMonthMemoInput.setSelectionRange(length, length);
+});
+langMonthMemoSaveBtn.addEventListener("click", () => {
+  saveLanguageMonthMemo(langMonthMemoInput.value);
+  langMemoLoadedMonth = monthMemoKey(langViewYear, langViewMonth);
+  showToast("메모를 저장했습니다");
+});
+langMonthMemoInput.addEventListener("focus", () => {
+  langMonthMemoInput.readOnly = false;
 });
 if (routineSheetBackdrop) {
   routineSheetBackdrop.addEventListener("click", closeRoutineSheet);
