@@ -2281,8 +2281,40 @@ body:has(.shared-page:not([hidden])) {
   flex-direction: row;
 }
 
-.schedule-side-placeholder {
-  min-height: 220px;
+.schedule-todo-empty {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #a39a8c;
+}
+
+.schedule-todo-empty[hidden] {
+  display: none !important;
+}
+
+.clean-item__remove {
+  border: 0;
+  background: transparent;
+  color: #a39a8c;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+  margin-left: auto;
+}
+
+.clean-item__remove:hover,
+.clean-item__remove:focus-visible {
+  color: #b45309;
+  outline: none;
+}
+
+.clean-item.is-editing.has-remove {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
 }
 
 .side-panel {
