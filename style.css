@@ -1429,6 +1429,12 @@ body:has(.shared-page:not([hidden])) {
   min-height: 180px;
 }
 
+.organize-memo-box .clean-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .organize-memo-input {
   flex: 1;
   min-height: 140px;

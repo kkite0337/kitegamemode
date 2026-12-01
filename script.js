@@ -191,7 +191,12 @@ const organizePageNext = document.getElementById("organizePageNext");
 const organizeMain = document.getElementById("organizeMain");
 const organizePlanInput = document.getElementById("organizePlanInput");
 const organizeImproveInput = document.getElementById("organizeImproveInput");
-const organizeMemoInput = document.getElementById("organizeMemoInput");
+const organizeMemoCount = document.getElementById("organizeMemoCount");
+const organizeMemoList = document.getElementById("organizeMemoList");
+const organizeMemoEmpty = document.getElementById("organizeMemoEmpty");
+const organizeMemoAddBtn = document.getElementById("organizeMemoAddBtn");
+const organizeMemoEditBtn = document.getElementById("organizeMemoEditBtn");
+const organizeMemoSaveBtn = document.getElementById("organizeMemoSaveBtn");
 const organizeTitleSheet = document.getElementById("organizeTitleSheet");
 const organizeTitleSheetBackdrop = document.getElementById(
   "organizeTitleSheetBackdrop",
@@ -330,6 +335,8 @@ let routineWeekTimer = 0;
 let routineViewMonday = null;
 let organizeActivePageId = "";
 let organizeLoadedPageId = "";
+let organizeMemoEditMode = false;
+let organizeMemoDraft = null;
 let routineMemoLoadedWeek = "";
 let economyMemoLoadedMonth = "";
 let langMemoLoadedMonth = "";
@@ -2833,6 +2840,25 @@ function createOrganizePageId() {
   return `organize-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function createOrganizeMemoId() {
+  return `organize-memo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function normalizeOrganizeMemo(raw) {
+  if (typeof raw === "string") {
+    const text = memoPlainText(raw).trim();
+    if (!text) {
+      return emptyScheduleTodoBucket();
+    }
+    const id = createOrganizeMemoId();
+    return {
+      items: [{ id, label: text }],
+      checked: {},
+    };
+  }
+  return normalizeScheduleTodoBucket(raw);
+}
+
 function emptyOrganizePage(overrides = {}) {
   const now = Date.now();
   return {
@@ -2843,7 +2869,7 @@ function emptyOrganizePage(overrides = {}) {
         : "제목 없음",
     plan: typeof overrides.plan === "string" ? overrides.plan : "",
     improve: typeof overrides.improve === "string" ? overrides.improve : "",
-    memo: typeof overrides.memo === "string" ? overrides.memo : "",
+    memo: normalizeOrganizeMemo(overrides.memo),
     createdAt: Number(overrides.createdAt) || now,
     updatedAt: Number(overrides.updatedAt) || now,
   };
@@ -3000,6 +3026,8 @@ function applyPersonalHomeState(payload) {
 
     organizeActivePageId = next.organize.activePageId || "";
     organizeLoadedPageId = "";
+    organizeMemoEditMode = false;
+    organizeMemoDraft = null;
     routineMemoLoadedWeek = "";
     economyMemoLoadedMonth = "";
     langMemoLoadedMonth = "";
@@ -3274,13 +3302,32 @@ function getOrganizeActivePage() {
   return state.pages[state.pages.length - 1] || null;
 }
 
+function getOrganizePageMemoBucket(pageId = organizeLoadedPageId) {
+  if (!pageId) {
+    return emptyScheduleTodoBucket();
+  }
+  const state = loadOrganizeState();
+  const page = state.pages.find((item) => item.id === pageId);
+  return normalizeOrganizeMemo(page?.memo);
+}
+
+function currentOrganizeMemoBucket() {
+  if (organizeMemoEditMode && organizeMemoDraft) {
+    return organizeMemoDraft;
+  }
+  return getOrganizePageMemoBucket();
+}
+
 function collectOrganizeFieldsFromDom() {
+  if (organizeMemoEditMode && organizeMemoDraft) {
+    syncOrganizeMemoDraftFromDom();
+  }
   return {
     plan: organizePlanInput ? memoPlainText(organizePlanInput.value) : "",
     improve: organizeImproveInput
       ? memoPlainText(organizeImproveInput.value)
       : "",
-    memo: organizeMemoInput ? memoPlainText(organizeMemoInput.value) : "",
+    memo: cloneScheduleTodoBucket(currentOrganizeMemoBucket()),
   };
 }
 
@@ -3301,6 +3348,11 @@ function flushOrganizeMemos() {
   });
   state.activePageId = organizeLoadedPageId;
   saveOrganizeState(state);
+  if (organizeMemoEditMode) {
+    organizeMemoEditMode = false;
+    organizeMemoDraft = null;
+    updateOrganizeMemoEditButtons();
+  }
 }
 
 function autosavePersonalMemos() {
@@ -3356,7 +3408,7 @@ function flushMemoAutosaveNow() {
 }
 
 function setOrganizeFieldsEnabled(enabled) {
-  [organizePlanInput, organizeImproveInput, organizeMemoInput].forEach((input) => {
+  [organizePlanInput, organizeImproveInput].forEach((input) => {
     if (!input) {
       return;
     }
@@ -3366,6 +3418,27 @@ function setOrganizeFieldsEnabled(enabled) {
       input.value = "";
     }
   });
+  [
+    organizeMemoAddBtn,
+    organizeMemoEditBtn,
+    organizeMemoSaveBtn,
+  ].forEach((button) => {
+    if (button) {
+      button.disabled = !enabled;
+    }
+  });
+  if (!enabled) {
+    organizeMemoEditMode = false;
+    organizeMemoDraft = null;
+    updateOrganizeMemoEditButtons();
+    if (organizeMemoCount) {
+      organizeMemoCount.textContent = "0/0";
+    }
+    organizeMemoList?.replaceChildren();
+    if (organizeMemoEmpty) {
+      organizeMemoEmpty.hidden = false;
+    }
+  }
   if (organizeMain) {
     organizeMain.classList.toggle("is-empty", !enabled);
   }
@@ -3489,6 +3562,9 @@ function renderOrganizeBoard() {
   }
 
   if (organizeLoadedPageId !== page.id) {
+    organizeMemoEditMode = false;
+    organizeMemoDraft = null;
+    updateOrganizeMemoEditButtons();
     if (organizePlanInput) {
       organizePlanInput.value = memoPlainText(page.plan);
       organizePlanInput.readOnly = false;
@@ -3497,12 +3573,319 @@ function renderOrganizeBoard() {
       organizeImproveInput.value = memoPlainText(page.improve);
       organizeImproveInput.readOnly = false;
     }
-    if (organizeMemoInput) {
-      organizeMemoInput.value = memoPlainText(page.memo);
-      organizeMemoInput.readOnly = false;
-    }
     organizeLoadedPageId = page.id;
+    renderOrganizeMemoList();
+  } else if (activeSection === "organize") {
+    renderOrganizeMemoList();
   }
+}
+
+function updateOrganizeMemoEditButtons() {
+  organizeMemoEditBtn?.classList.toggle("is-active", organizeMemoEditMode);
+}
+
+function syncOrganizeMemoDraftFromDom() {
+  if (!organizeMemoEditMode || !organizeMemoDraft || !organizeMemoList) {
+    return;
+  }
+  const labels = new Map();
+  organizeMemoList.querySelectorAll(".clean-item__input").forEach((input) => {
+    const id = input.dataset.itemId;
+    if (!id) {
+      return;
+    }
+    labels.set(id, String(input.value || ""));
+  });
+  organizeMemoDraft.items = organizeMemoDraft.items.map((item) => ({
+    ...item,
+    label: labels.has(item.id) ? labels.get(item.id) : item.label,
+  }));
+}
+
+function enterOrganizeMemoEditMode({ focusLast = false } = {}) {
+  if (!organizeLoadedPageId) {
+    showToast("먼저 + 버튼으로 페이지를 만들어 주세요");
+    return;
+  }
+  if (!organizeMemoEditMode || !organizeMemoDraft) {
+    organizeMemoDraft = cloneScheduleTodoBucket(getOrganizePageMemoBucket());
+  }
+  organizeMemoEditMode = true;
+  updateOrganizeMemoEditButtons();
+  renderOrganizeMemoList();
+  const inputs = organizeMemoList?.querySelectorAll(".clean-item__input");
+  const target = focusLast ? inputs?.[inputs.length - 1] : inputs?.[0];
+  target?.focus();
+  target?.select();
+}
+
+function addOrganizeMemoItem() {
+  if (!organizeLoadedPageId) {
+    showToast("먼저 + 버튼으로 페이지를 만들어 주세요");
+    return;
+  }
+  if (!organizeMemoEditMode || !organizeMemoDraft) {
+    organizeMemoDraft = cloneScheduleTodoBucket(getOrganizePageMemoBucket());
+    organizeMemoEditMode = true;
+  } else {
+    syncOrganizeMemoDraftFromDom();
+  }
+  organizeMemoDraft.items.push({
+    id: createOrganizeMemoId(),
+    label: "새 메모",
+  });
+  updateOrganizeMemoEditButtons();
+  renderOrganizeMemoList();
+  const inputs = organizeMemoList?.querySelectorAll(".clean-item__input");
+  const last = inputs?.[inputs.length - 1];
+  last?.focus();
+  last?.select();
+}
+
+function saveOrganizeMemoFromEditor() {
+  if (!organizeMemoEditMode || !organizeMemoDraft) {
+    showToast("수정을 누른 뒤 저장해 주세요");
+    return;
+  }
+  if (!organizeLoadedPageId) {
+    showToast("먼저 + 버튼으로 페이지를 만들어 주세요");
+    return;
+  }
+  syncOrganizeMemoDraftFromDom();
+  const nextItems = organizeMemoDraft.items
+    .map((item) => ({
+      id: item.id,
+      label: String(item.label || "").trim(),
+    }))
+    .filter((item) => item.label);
+  const nextChecked = {};
+  nextItems.forEach((item) => {
+    if (organizeMemoDraft.checked?.[item.id]) {
+      nextChecked[item.id] = true;
+    }
+  });
+  organizeMemoDraft = null;
+  organizeMemoEditMode = false;
+  updateOrganizeMemoEditButtons();
+
+  const state = loadOrganizeState();
+  const index = state.pages.findIndex((page) => page.id === organizeLoadedPageId);
+  if (index < 0) {
+    return;
+  }
+  state.pages[index] = emptyOrganizePage({
+    ...state.pages[index],
+    plan: organizePlanInput ? memoPlainText(organizePlanInput.value) : state.pages[index].plan,
+    improve: organizeImproveInput
+      ? memoPlainText(organizeImproveInput.value)
+      : state.pages[index].improve,
+    memo: { items: nextItems, checked: nextChecked },
+    updatedAt: Date.now(),
+  });
+  state.activePageId = organizeLoadedPageId;
+  saveOrganizeState(state);
+  renderOrganizeMemoList();
+  showToast("메모를 저장했습니다");
+}
+
+function setOrganizeMemoChecked(itemId, done) {
+  if (!organizeLoadedPageId || organizeMemoEditMode) {
+    return;
+  }
+  const bucket = cloneScheduleTodoBucket(getOrganizePageMemoBucket());
+  if (done) {
+    bucket.checked[itemId] = true;
+  } else {
+    delete bucket.checked[itemId];
+  }
+  const state = loadOrganizeState();
+  const index = state.pages.findIndex((page) => page.id === organizeLoadedPageId);
+  if (index < 0) {
+    return;
+  }
+  state.pages[index] = emptyOrganizePage({
+    ...state.pages[index],
+    memo: bucket,
+    updatedAt: Date.now(),
+  });
+  state.activePageId = organizeLoadedPageId;
+  saveOrganizeState(state);
+}
+
+function removeOrganizeMemoDraftItem(itemId) {
+  if (!organizeMemoDraft) {
+    return;
+  }
+  syncOrganizeMemoDraftFromDom();
+  organizeMemoDraft.items = organizeMemoDraft.items.filter(
+    (item) => item.id !== itemId,
+  );
+  delete organizeMemoDraft.checked[itemId];
+  renderOrganizeMemoList();
+}
+
+function reorderOrganizeMemoDraft(fromId, toId) {
+  if (!organizeMemoEditMode || !organizeMemoDraft) {
+    return;
+  }
+  if (!fromId || !toId || fromId === toId) {
+    return;
+  }
+  syncOrganizeMemoDraftFromDom();
+  const items = organizeMemoDraft.items.slice();
+  const fromIndex = items.findIndex((item) => item.id === fromId);
+  const toIndex = items.findIndex((item) => item.id === toId);
+  if (fromIndex < 0 || toIndex < 0) {
+    return;
+  }
+  const [moved] = items.splice(fromIndex, 1);
+  items.splice(toIndex, 0, moved);
+  organizeMemoDraft.items = items;
+  renderOrganizeMemoList();
+}
+
+function bindOrganizeMemoDragRow(row, itemId) {
+  const handle = row.querySelector(".clean-item__drag");
+  if (!handle) {
+    return;
+  }
+
+  const clearDragState = () => {
+    row.draggable = false;
+    row.classList.remove("is-dragging");
+    organizeMemoList
+      ?.querySelectorAll(".clean-item.is-drag-over")
+      .forEach((item) => item.classList.remove("is-drag-over"));
+  };
+
+  handle.addEventListener("pointerdown", () => {
+    row.draggable = true;
+  });
+  handle.addEventListener("pointerup", clearDragState);
+  handle.addEventListener("pointercancel", clearDragState);
+
+  row.addEventListener("dragstart", (event) => {
+    if (!row.draggable) {
+      event.preventDefault();
+      return;
+    }
+    row.classList.add("is-dragging");
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", itemId);
+    try {
+      event.dataTransfer.setDragImage(row, 12, 12);
+    } catch {
+      // Ignore browsers that reject custom drag images.
+    }
+  });
+
+  row.addEventListener("dragend", clearDragState);
+
+  row.addEventListener("dragover", (event) => {
+    if (!organizeMemoEditMode) {
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    row.classList.add("is-drag-over");
+  });
+
+  row.addEventListener("dragleave", () => {
+    row.classList.remove("is-drag-over");
+  });
+
+  row.addEventListener("drop", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    row.classList.remove("is-drag-over");
+    const fromId = event.dataTransfer.getData("text/plain");
+    reorderOrganizeMemoDraft(fromId, itemId);
+  });
+}
+
+function renderOrganizeMemoList() {
+  if (!organizeMemoList || !organizeMemoCount) {
+    return;
+  }
+  const bucket = currentOrganizeMemoBucket();
+  const items = bucket.items;
+  const doneCount = items.filter((item) => Boolean(bucket.checked[item.id])).length;
+  organizeMemoCount.textContent = `${doneCount}/${items.length}`;
+  organizeMemoList.replaceChildren();
+  if (organizeMemoEmpty) {
+    organizeMemoEmpty.hidden = items.length > 0;
+  }
+
+  items.forEach((item) => {
+    const done = Boolean(bucket.checked[item.id]);
+
+    if (organizeMemoEditMode) {
+      const row = document.createElement("div");
+      row.className = "clean-item is-editing has-remove is-sortable";
+      row.dataset.itemId = item.id;
+      if (done) {
+        row.classList.add("is-done");
+      }
+
+      const handle = document.createElement("button");
+      handle.type = "button";
+      handle.className = "clean-item__drag";
+      handle.setAttribute("aria-label", "드래그해서 순서 변경");
+      handle.title = "드래그해서 순서 변경";
+      handle.innerHTML =
+        '<span class="clean-item__drag-dots" aria-hidden="true"></span>';
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "clean-item__input";
+      input.dataset.itemId = item.id;
+      input.value = item.label;
+      input.maxLength = 40;
+      input.setAttribute("aria-label", "메모 이름");
+      input.addEventListener("mousedown", (event) => {
+        event.stopPropagation();
+      });
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "clean-item__remove";
+      remove.setAttribute("aria-label", "메모 삭제");
+      remove.textContent = "×";
+      remove.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        removeOrganizeMemoDraftItem(item.id);
+      });
+
+      row.append(handle, input, remove);
+      bindOrganizeMemoDragRow(row, item.id);
+      organizeMemoList.appendChild(row);
+      return;
+    }
+
+    const box = document.createElement("span");
+    box.className = "clean-item__box";
+    box.setAttribute("aria-hidden", "true");
+    box.textContent = done ? "✓" : "";
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "clean-item";
+    if (done) {
+      button.classList.add("is-done");
+    }
+    button.setAttribute("aria-pressed", done ? "true" : "false");
+
+    const label = document.createElement("span");
+    label.className = "clean-item__label";
+    label.textContent = item.label;
+    button.append(box, label);
+    button.addEventListener("click", () => {
+      setOrganizeMemoChecked(item.id, !done);
+      renderOrganizeMemoList();
+    });
+    organizeMemoList.appendChild(button);
+  });
 }
 
 function monthMemoKey(year, monthIndex) {
@@ -6132,6 +6515,8 @@ function enterHome(account, { section } = {}) {
   routineViewMonday = null;
   organizeActivePageId = "";
   organizeLoadedPageId = "";
+  organizeMemoEditMode = false;
+  organizeMemoDraft = null;
   ensureRoutineWeek({ followCurrentWeek: true, notify: false });
   snapHomeCalendarsToCurrentMonth();
   startPersonalHomeSync();
@@ -7210,7 +7595,6 @@ if (routineDefaultsSaveBtn) {
 [
   organizePlanInput,
   organizeImproveInput,
-  organizeMemoInput,
   routineMemoInput,
   economyMonthMemoInput,
   langMonthMemoInput,
@@ -7221,6 +7605,15 @@ if (routineDefaultsSaveBtn) {
   input?.addEventListener("blur", () => {
     flushMemoAutosaveNow();
   });
+});
+organizeMemoAddBtn?.addEventListener("click", () => {
+  addOrganizeMemoItem();
+});
+organizeMemoEditBtn?.addEventListener("click", () => {
+  enterOrganizeMemoEditMode();
+});
+organizeMemoSaveBtn?.addEventListener("click", () => {
+  saveOrganizeMemoFromEditor();
 });
 
 pdfBtn.addEventListener("click", () => {
