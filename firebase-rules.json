@@ -4,6 +4,10 @@
       "shared": {
         ".read": true,
         ".write": true
+      },
+      "personal": {
+        ".read": true,
+        ".write": true
       }
     }
   }

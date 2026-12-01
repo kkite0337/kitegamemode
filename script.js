@@ -349,6 +349,9 @@ let sharedBoard = { pages: [] };
 let sharedActivePageId = "";
 let sharedViewMemberId = "";
 let sharedBoardApplyingRemote = false;
+let organizeDbRef = null;
+let organizeSyncReady = false;
+let organizeApplyingRemote = false;
 let sharedTitleEditing = false;
 const sharedQuoteViewIndex = {};
 const sharedQuoteFormMode = {};
@@ -2816,13 +2819,12 @@ function normalizeOrganizePage(raw) {
   return emptyOrganizePage(raw);
 }
 
-function loadOrganizeState() {
-  const raw = readStoredObject(ORGANIZE_PAGES_KEY);
-  const pages = Array.isArray(raw.pages)
+function normalizeOrganizeState(raw) {
+  const pages = Array.isArray(raw?.pages)
     ? raw.pages.map((page) => normalizeOrganizePage(page)).filter(Boolean)
     : [];
   let activePageId =
-    typeof raw.activePageId === "string" ? raw.activePageId : "";
+    typeof raw?.activePageId === "string" ? raw.activePageId : "";
   if (activePageId && !pages.some((page) => page.id === activePageId)) {
     activePageId = "";
   }
@@ -2832,16 +2834,119 @@ function loadOrganizeState() {
   return { pages, activePageId };
 }
 
-function saveOrganizeState(state) {
-  const pages = Array.isArray(state?.pages)
-    ? state.pages.map((page) => normalizeOrganizePage(page)).filter(Boolean)
-    : [];
-  let activePageId =
-    typeof state?.activePageId === "string" ? state.activePageId : "";
-  if (activePageId && !pages.some((page) => page.id === activePageId)) {
-    activePageId = pages.length ? pages[pages.length - 1].id : "";
+function loadOrganizeState() {
+  return normalizeOrganizeState(readStoredObject(ORGANIZE_PAGES_KEY));
+}
+
+function saveOrganizeStateLocal(state) {
+  const normalized = normalizeOrganizeState(state);
+  return writeJson(ORGANIZE_PAGES_KEY, normalized);
+}
+
+function organizeRemotePath(accountId = currentAccount?.id) {
+  const id = String(accountId || "kite")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, "-");
+  return `kitegamemode/personal/${id || "kite"}/organize`;
+}
+
+function stopOrganizeSync() {
+  if (organizeDbRef) {
+    organizeDbRef.off();
   }
-  return writeJson(ORGANIZE_PAGES_KEY, { pages, activePageId });
+  organizeDbRef = null;
+  organizeSyncReady = false;
+}
+
+function initOrganizeDatabase() {
+  if (!isFirebaseConfigured() || !currentAccount?.id) {
+    return false;
+  }
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(FIREBASE_CONFIG);
+    }
+    organizeDbRef = firebase.database().ref(organizeRemotePath());
+    return true;
+  } catch (error) {
+    console.error(error);
+    return false;
+  }
+}
+
+function applyOrganizeStateFromRemote(payload) {
+  organizeApplyingRemote = true;
+  const state = normalizeOrganizeState(payload);
+  saveOrganizeStateLocal(state);
+  organizeActivePageId = state.activePageId || "";
+  organizeLoadedPageId = "";
+  if (activeSection === "organize") {
+    renderOrganizeBoard();
+  }
+  organizeApplyingRemote = false;
+}
+
+function pushOrganizeState(state = loadOrganizeState(), { silent = true } = {}) {
+  const normalized = normalizeOrganizeState(state);
+  saveOrganizeStateLocal(normalized);
+
+  if (!organizeDbRef || !organizeSyncReady || organizeApplyingRemote) {
+    return Promise.resolve(normalized);
+  }
+
+  const payload = {
+    ...normalized,
+    updatedBy: currentAccount?.id || "",
+    updatedAt: Date.now(),
+  };
+
+  return organizeDbRef
+    .set(payload)
+    .then(() => {
+      if (!silent) {
+        showToast("동기화했습니다");
+      }
+      return normalized;
+    })
+    .catch((error) => {
+      console.error(error);
+      if (!silent) {
+        showToast("정리 동기화에 실패했습니다");
+      }
+      return normalized;
+    });
+}
+
+function startOrganizeSync() {
+  stopOrganizeSync();
+  if (!initOrganizeDatabase()) {
+    return;
+  }
+
+  organizeSyncReady = true;
+  organizeDbRef.on(
+    "value",
+    (snapshot) => {
+      const value = snapshot.val();
+      if (value == null) {
+        pushOrganizeState(loadOrganizeState(), { silent: true });
+        return;
+      }
+      applyOrganizeStateFromRemote(value);
+    },
+    (error) => {
+      console.error(error);
+      organizeSyncReady = false;
+    },
+  );
+}
+
+function saveOrganizeState(state) {
+  const normalized = normalizeOrganizeState(state);
+  saveOrganizeStateLocal(normalized);
+  pushOrganizeState(normalized, { silent: true });
+  return true;
 }
 
 function getOrganizeActivePage() {
@@ -5584,6 +5689,7 @@ function enterHome(account, { section } = {}) {
   organizeLoadedPageId = "";
   ensureRoutineWeek({ followCurrentWeek: true, notify: false });
   snapHomeCalendarsToCurrentMonth();
+  startOrganizeSync();
   const nextSection =
     section || sessionStorage.getItem(SECTION_KEY) || "schedule";
   setActiveSection(nextSection);
@@ -5596,6 +5702,7 @@ function logout() {
   flushScheduleTodos();
   flushEconomyMonthMemo();
   flushLanguageMonthMemo();
+  stopOrganizeSync();
   currentAccount = null;
   stopSharedBoardSync();
   setSharedTitleEditing(false);
