@@ -5125,7 +5125,7 @@ function renderScheduleDayDetail() {
     day.className = "schedule-entry__day";
     day.textContent = `${dayNumber}일`;
     if (category) {
-      day.style.color = category.color;
+      day.style.color = category.soft;
     }
 
     const title = document.createElement("p");
