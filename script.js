@@ -190,11 +190,8 @@ const organizePagePrev = document.getElementById("organizePagePrev");
 const organizePageNext = document.getElementById("organizePageNext");
 const organizeMain = document.getElementById("organizeMain");
 const organizePlanInput = document.getElementById("organizePlanInput");
-const organizePlanSaveBtn = document.getElementById("organizePlanSaveBtn");
 const organizeImproveInput = document.getElementById("organizeImproveInput");
-const organizeImproveSaveBtn = document.getElementById("organizeImproveSaveBtn");
 const organizeMemoInput = document.getElementById("organizeMemoInput");
-const organizeMemoSaveBtn = document.getElementById("organizeMemoSaveBtn");
 const organizeTitleSheet = document.getElementById("organizeTitleSheet");
 const organizeTitleSheetBackdrop = document.getElementById(
   "organizeTitleSheetBackdrop",
@@ -217,13 +214,10 @@ const routineItemsEditBtn = document.getElementById("routineItemsEditBtn");
 const routineItemsSaveBtn = document.getElementById("routineItemsSaveBtn");
 const routineMemoInput = document.getElementById("routineMemoInput");
 const routineMemoEditBtn = document.getElementById("routineMemoEditBtn");
-const routineMemoSaveBtn = document.getElementById("routineMemoSaveBtn");
 const economyMonthMemoInput = document.getElementById("economyMonthMemoInput");
 const economyMonthMemoEditBtn = document.getElementById("economyMonthMemoEditBtn");
-const economyMonthMemoSaveBtn = document.getElementById("economyMonthMemoSaveBtn");
 const langMonthMemoInput = document.getElementById("langMonthMemoInput");
 const langMonthMemoEditBtn = document.getElementById("langMonthMemoEditBtn");
-const langMonthMemoSaveBtn = document.getElementById("langMonthMemoSaveBtn");
 const routineDefaultsBtn = document.getElementById("routineDefaultsBtn");
 const routineDefaultsSheet = document.getElementById("routineDefaultsSheet");
 const routineDefaultsSheetBackdrop = document.getElementById(
@@ -3332,21 +3326,6 @@ function flushMemoAutosaveNow() {
   window.clearTimeout(memoAutosaveTimer);
   memoAutosaveTimer = 0;
   autosavePersonalMemos();
-}
-
-function saveOrganizeField(_field, toastMessage) {
-  const page = getOrganizeActivePage();
-  if (!page) {
-    showToast("먼저 + 버튼으로 페이지를 만들어 주세요");
-    return;
-  }
-  if (!organizeLoadedPageId) {
-    organizeLoadedPageId = page.id;
-  }
-  flushOrganizeMemos();
-  if (toastMessage) {
-    showToast(toastMessage);
-  }
 }
 
 function setOrganizeFieldsEnabled(enabled) {
@@ -7030,15 +7009,6 @@ organizeTitleForm?.addEventListener("submit", (event) => {
   event.preventDefault();
   createOrganizePageFromTitle(organizeTitleInput?.value);
 });
-organizePlanSaveBtn?.addEventListener("click", () => {
-  saveOrganizeField("plan", "계획을 저장했습니다");
-});
-organizeImproveSaveBtn?.addEventListener("click", () => {
-  saveOrganizeField("improve", "개선점을 저장했습니다");
-});
-organizeMemoSaveBtn?.addEventListener("click", () => {
-  saveOrganizeField("memo", "메모를 저장했습니다");
-});
 routineWeekPrev.addEventListener("click", () => shiftRoutineWeek(-1));
 routineWeekNext.addEventListener("click", () => shiftRoutineWeek(1));
 cleaningEditBtn.addEventListener("click", () => {
@@ -7071,44 +7041,29 @@ routineItemsSaveBtn.addEventListener("click", () => {
   }
   saveRoutineItemsFromEditor();
 });
-routineMemoEditBtn.addEventListener("click", () => {
+routineMemoEditBtn?.addEventListener("click", () => {
   routineMemoInput.readOnly = false;
   routineMemoInput.focus();
   const length = routineMemoInput.value.length;
   routineMemoInput.setSelectionRange(length, length);
 });
-routineMemoSaveBtn.addEventListener("click", () => {
-  saveRoutineMemo(routineMemoInput.value);
-  routineMemoLoadedWeek = viewedRoutineWeekKey();
-  showToast("메모를 저장했습니다");
-});
 routineMemoInput.addEventListener("focus", () => {
   routineMemoInput.readOnly = false;
 });
-economyMonthMemoEditBtn.addEventListener("click", () => {
+economyMonthMemoEditBtn?.addEventListener("click", () => {
   economyMonthMemoInput.readOnly = false;
   economyMonthMemoInput.focus();
   const length = economyMonthMemoInput.value.length;
   economyMonthMemoInput.setSelectionRange(length, length);
 });
-economyMonthMemoSaveBtn.addEventListener("click", () => {
-  saveEconomyMonthMemo(economyMonthMemoInput.value);
-  economyMemoLoadedMonth = monthMemoKey(viewYear, viewMonth);
-  showToast("메모를 저장했습니다");
-});
 economyMonthMemoInput.addEventListener("focus", () => {
   economyMonthMemoInput.readOnly = false;
 });
-langMonthMemoEditBtn.addEventListener("click", () => {
+langMonthMemoEditBtn?.addEventListener("click", () => {
   langMonthMemoInput.readOnly = false;
   langMonthMemoInput.focus();
   const length = langMonthMemoInput.value.length;
   langMonthMemoInput.setSelectionRange(length, length);
-});
-langMonthMemoSaveBtn.addEventListener("click", () => {
-  saveLanguageMonthMemo(langMonthMemoInput.value);
-  langMemoLoadedMonth = monthMemoKey(langViewYear, langViewMonth);
-  showToast("메모를 저장했습니다");
 });
 langMonthMemoInput.addEventListener("focus", () => {
   langMonthMemoInput.readOnly = false;
