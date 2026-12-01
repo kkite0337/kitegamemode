@@ -150,11 +150,16 @@ const economyMonthMemoSaveBtn = document.getElementById("economyMonthMemoSaveBtn
 const langMonthMemoInput = document.getElementById("langMonthMemoInput");
 const langMonthMemoEditBtn = document.getElementById("langMonthMemoEditBtn");
 const langMonthMemoSaveBtn = document.getElementById("langMonthMemoSaveBtn");
-const routineSheet = document.getElementById("routineSheet");
-const routineSheetBackdrop = document.getElementById("routineSheetBackdrop");
-const routineSheetClose = document.getElementById("routineSheetClose");
-const routineForm = document.getElementById("routineForm");
-const routineTitleInput = document.getElementById("routineTitleInput");
+const routineDefaultsBtn = document.getElementById("routineDefaultsBtn");
+const routineDefaultsSheet = document.getElementById("routineDefaultsSheet");
+const routineDefaultsSheetBackdrop = document.getElementById(
+  "routineDefaultsSheetBackdrop",
+);
+const routineDefaultsSheetClose = document.getElementById(
+  "routineDefaultsSheetClose",
+);
+const routineDefaultsBody = document.getElementById("routineDefaultsBody");
+const routineDefaultsSaveBtn = document.getElementById("routineDefaultsSaveBtn");
 const addLangBtn = document.getElementById("addLangBtn");
 const languageView = document.getElementById("languageView");
 const langFormView = document.getElementById("langFormView");
@@ -1951,16 +1956,45 @@ function formatRoutineWeekTitle(monday) {
   return `${shortYear}년 ${monthIndex + 1}월 ${week}주차`;
 }
 
+function normalizeWeekLabelMap(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {};
+  }
+  const next = {};
+  Object.entries(raw).forEach(([id, label]) => {
+    if (typeof id !== "string" || !id) {
+      return;
+    }
+    if (typeof label !== "string" || !label.trim()) {
+      return;
+    }
+    next[id] = label.trim();
+  });
+  return next;
+}
+
+function normalizeWeekLabels(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { cleaning: {}, exercise: {}, routine: {} };
+  }
+  return {
+    cleaning: normalizeWeekLabelMap(raw.cleaning),
+    exercise: normalizeWeekLabelMap(raw.exercise),
+    routine: normalizeWeekLabelMap(raw.routine),
+  };
+}
+
 function normalizeWeekBucket(bucket) {
   if (!bucket || typeof bucket !== "object" || Array.isArray(bucket)) {
-    return { checks: {}, cleaning: {}, exercise: {}, memo: "" };
+    return { checks: {}, cleaning: {}, exercise: {}, memo: "", labels: normalizeWeekLabels(null) };
   }
 
   if (
     "checks" in bucket ||
     "cleaning" in bucket ||
     "exercise" in bucket ||
-    "memo" in bucket
+    "memo" in bucket ||
+    "labels" in bucket
   ) {
     return {
       checks:
@@ -1980,11 +2014,18 @@ function normalizeWeekBucket(bucket) {
           ? bucket.exercise
           : {},
       memo: typeof bucket.memo === "string" ? bucket.memo : "",
+      labels: normalizeWeekLabels(bucket.labels),
     };
   }
 
   // Older shape stored routine day checks directly on the week object.
-  return { checks: bucket, cleaning: {}, exercise: {}, memo: "" };
+  return {
+    checks: bucket,
+    cleaning: {},
+    exercise: {},
+    memo: "",
+    labels: normalizeWeekLabels(null),
+  };
 }
 
 function loadRoutineWeekState() {
@@ -2142,6 +2183,7 @@ function shiftRoutineWeek(delta) {
   const next = new Date(routineViewMonday);
   next.setDate(routineViewMonday.getDate() + delta * 7);
   routineViewMonday = next;
+  clearRoutineItemEditModes();
   renderRoutineBoard();
 }
 
@@ -2226,22 +2268,71 @@ function saveRoutineItemsConfig() {
   });
 }
 
-function getCleaningItems() {
-  return ensureRoutineItemsConfig().cleaning;
+function applyLabelOverrides(items, overrides) {
+  return items.map((item) => ({
+    id: item.id,
+    label:
+      overrides && typeof overrides[item.id] === "string" && overrides[item.id].trim()
+        ? overrides[item.id].trim()
+        : item.label,
+  }));
 }
 
-function getExerciseGroups() {
-  return ensureRoutineItemsConfig().exercise;
+function applyGroupLabelOverrides(groups, overrides) {
+  return groups.map((group) => applyLabelOverrides(group, overrides));
 }
 
-function getRoutineGroups() {
-  return ensureRoutineItemsConfig().routine;
+function getWeekItemLabels(weekKey = viewedRoutineWeekKey()) {
+  return normalizeWeekLabels(weekBucket(weekKey).labels);
+}
+
+function getCleaningItems(weekKey = viewedRoutineWeekKey()) {
+  return applyLabelOverrides(
+    ensureRoutineItemsConfig().cleaning,
+    getWeekItemLabels(weekKey).cleaning,
+  );
+}
+
+function getExerciseGroups(weekKey = viewedRoutineWeekKey()) {
+  return applyGroupLabelOverrides(
+    ensureRoutineItemsConfig().exercise,
+    getWeekItemLabels(weekKey).exercise,
+  );
+}
+
+function getRoutineGroups(weekKey = viewedRoutineWeekKey()) {
+  return applyGroupLabelOverrides(
+    ensureRoutineItemsConfig().routine,
+    getWeekItemLabels(weekKey).routine,
+  );
+}
+
+function saveWeekSectionLabels(section, labelMap, weekKey = viewedRoutineWeekKey()) {
+  ensureRoutineWeek();
+  const state = loadRoutineWeekState();
+  const bucket = normalizeWeekBucket(state.weeks[weekKey]);
+  const labels = normalizeWeekLabels(bucket.labels);
+  const nextSection = { ...labels[section] };
+  labelMap.forEach((label, id) => {
+    nextSection[id] = label;
+  });
+  labels[section] = nextSection;
+  bucket.labels = labels;
+  state.weeks = { ...state.weeks, [weekKey]: bucket };
+  saveRoutineWeekState(state);
 }
 
 function updateRoutineItemEditButtons() {
   cleaningEditBtn?.classList.toggle("is-active", cleaningEditMode);
   exerciseEditBtn?.classList.toggle("is-active", exerciseEditMode);
   routineItemsEditBtn?.classList.toggle("is-active", routineItemsEditMode);
+}
+
+function clearRoutineItemEditModes() {
+  cleaningEditMode = false;
+  exerciseEditMode = false;
+  routineItemsEditMode = false;
+  updateRoutineItemEditButtons();
 }
 
 function collectEditableLabels(container, selector) {
@@ -2259,14 +2350,6 @@ function collectEditableLabels(container, selector) {
   return next;
 }
 
-function applyLabelMap(items, labelMap) {
-  items.forEach((item) => {
-    if (labelMap.has(item.id)) {
-      item.label = labelMap.get(item.id);
-    }
-  });
-}
-
 function enterCleaningEditMode() {
   cleaningEditMode = true;
   updateRoutineItemEditButtons();
@@ -2277,16 +2360,14 @@ function enterCleaningEditMode() {
 }
 
 function saveCleaningItemsFromEditor() {
-  const config = ensureRoutineItemsConfig();
-  applyLabelMap(
-    config.cleaning,
+  saveWeekSectionLabels(
+    "cleaning",
     collectEditableLabels(cleaningList, ".clean-item__input"),
   );
-  saveRoutineItemsConfig();
   cleaningEditMode = false;
   updateRoutineItemEditButtons();
   renderCleaningList();
-  showToast("청소 항목을 저장했습니다");
+  showToast("이번 주 청소 항목을 저장했습니다");
 }
 
 function enterExerciseEditMode() {
@@ -2299,14 +2380,14 @@ function enterExerciseEditMode() {
 }
 
 function saveExerciseItemsFromEditor() {
-  const config = ensureRoutineItemsConfig();
-  const labelMap = collectEditableLabels(exerciseList, ".exercise-row__input");
-  config.exercise.forEach((group) => applyLabelMap(group, labelMap));
-  saveRoutineItemsConfig();
+  saveWeekSectionLabels(
+    "exercise",
+    collectEditableLabels(exerciseList, ".exercise-row__input"),
+  );
   exerciseEditMode = false;
   updateRoutineItemEditButtons();
   renderExerciseList();
-  showToast("운동 항목을 저장했습니다");
+  showToast("이번 주 운동 항목을 저장했습니다");
 }
 
 function enterRoutineItemsEditMode() {
@@ -2319,14 +2400,115 @@ function enterRoutineItemsEditMode() {
 }
 
 function saveRoutineItemsFromEditor() {
-  const config = ensureRoutineItemsConfig();
-  const labelMap = collectEditableLabels(routineMatrix, ".routine-matrix__input");
-  config.routine.forEach((group) => applyLabelMap(group, labelMap));
-  saveRoutineItemsConfig();
+  saveWeekSectionLabels(
+    "routine",
+    collectEditableLabels(routineMatrix, ".routine-matrix__input"),
+  );
   routineItemsEditMode = false;
   updateRoutineItemEditButtons();
   renderRoutineBoard();
-  showToast("루틴 항목을 저장했습니다");
+  showToast("이번 주 루틴 항목을 저장했습니다");
+}
+
+function closeRoutineDefaultsSheet() {
+  if (!routineDefaultsSheet) {
+    return;
+  }
+  routineDefaultsSheet.hidden = true;
+}
+
+function appendDefaultsSection(title, items, sectionKey) {
+  const section = document.createElement("section");
+  section.className = "routine-defaults-section";
+
+  const heading = document.createElement("h3");
+  heading.className = "routine-defaults-section__title";
+  heading.textContent = title;
+  section.appendChild(heading);
+
+  const list = document.createElement("div");
+  list.className = "routine-defaults-list";
+  items.forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "routine-defaults-row";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.dataset.section = sectionKey;
+    input.dataset.itemId = item.id;
+    input.value = item.label;
+    input.maxLength = 20;
+    input.setAttribute("aria-label", `${title} 항목 이름`);
+    row.appendChild(input);
+    list.appendChild(row);
+  });
+  section.appendChild(list);
+  routineDefaultsBody.appendChild(section);
+}
+
+function renderRoutineDefaultsEditor() {
+  const config = ensureRoutineItemsConfig();
+  routineDefaultsBody.replaceChildren();
+  appendDefaultsSection("청소", config.cleaning, "cleaning");
+  appendDefaultsSection(
+    "운동",
+    config.exercise.flat(),
+    "exercise",
+  );
+  appendDefaultsSection(
+    "루틴",
+    config.routine.flat(),
+    "routine",
+  );
+}
+
+function openRoutineDefaultsSheet() {
+  clearRoutineItemEditModes();
+  renderRoutineBoard();
+  renderRoutineDefaultsEditor();
+  routineDefaultsSheet.hidden = false;
+}
+
+function saveRoutineDefaultsFromEditor() {
+  const config = ensureRoutineItemsConfig();
+  const labelMap = {
+    cleaning: new Map(),
+    exercise: new Map(),
+    routine: new Map(),
+  };
+  routineDefaultsBody.querySelectorAll("input[data-item-id]").forEach((input) => {
+    const section = input.dataset.section;
+    const id = input.dataset.itemId;
+    const label = String(input.value || "").trim();
+    if (!section || !id || !label || !labelMap[section]) {
+      return;
+    }
+    labelMap[section].set(id, label);
+  });
+
+  config.cleaning.forEach((item) => {
+    if (labelMap.cleaning.has(item.id)) {
+      item.label = labelMap.cleaning.get(item.id);
+    }
+  });
+  config.exercise.forEach((group) => {
+    group.forEach((item) => {
+      if (labelMap.exercise.has(item.id)) {
+        item.label = labelMap.exercise.get(item.id);
+      }
+    });
+  });
+  config.routine.forEach((group) => {
+    group.forEach((item) => {
+      if (labelMap.routine.has(item.id)) {
+        item.label = labelMap.routine.get(item.id);
+      }
+    });
+  });
+
+  saveRoutineItemsConfig();
+  closeRoutineDefaultsSheet();
+  renderRoutineBoard();
+  showToast("기본 항목을 저장했습니다");
 }
 
 function getRoutineMemo(weekKey = viewedRoutineWeekKey()) {
@@ -2420,10 +2602,7 @@ function renderLanguageMonthMemo() {
 }
 
 function closeRoutineSheet() {
-  if (!routineSheet) {
-    return;
-  }
-  routineSheet.hidden = true;
+  closeRoutineDefaultsSheet();
 }
 
 function renderCleaningList() {
@@ -4952,11 +5131,21 @@ langMonthMemoSaveBtn.addEventListener("click", () => {
 langMonthMemoInput.addEventListener("focus", () => {
   langMonthMemoInput.readOnly = false;
 });
-if (routineSheetBackdrop) {
-  routineSheetBackdrop.addEventListener("click", closeRoutineSheet);
+if (routineDefaultsBtn) {
+  routineDefaultsBtn.addEventListener("click", () => {
+    openRoutineDefaultsSheet();
+  });
 }
-if (routineSheetClose) {
-  routineSheetClose.addEventListener("click", closeRoutineSheet);
+if (routineDefaultsSheetBackdrop) {
+  routineDefaultsSheetBackdrop.addEventListener("click", closeRoutineDefaultsSheet);
+}
+if (routineDefaultsSheetClose) {
+  routineDefaultsSheetClose.addEventListener("click", closeRoutineDefaultsSheet);
+}
+if (routineDefaultsSaveBtn) {
+  routineDefaultsSaveBtn.addEventListener("click", () => {
+    saveRoutineDefaultsFromEditor();
+  });
 }
 pdfBtn.addEventListener("click", () => {
   downloadMonthPdf();
