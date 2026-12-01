@@ -2028,46 +2028,82 @@ function normalizeWeekBucket(bucket) {
   };
 }
 
+function normalizeRoutineWeekMap(map) {
+  const weeks = {};
+  if (!map || typeof map !== "object" || Array.isArray(map)) {
+    return weeks;
+  }
+  Object.entries(map).forEach(([weekKey, bucket]) => {
+    if (typeof weekKey !== "string" || !weekKey) {
+      return;
+    }
+    weeks[weekKey] = normalizeWeekBucket(bucket);
+  });
+  return weeks;
+}
+
+function legacyRoutineWeekMap(state) {
+  const weeks = {};
+  if (!state || typeof state !== "object" || Array.isArray(state)) {
+    return weeks;
+  }
+  if (
+    state.checks &&
+    typeof state.checks === "object" &&
+    !Array.isArray(state.checks)
+  ) {
+    const legacyKey =
+      typeof state.weekKey === "string" && state.weekKey
+        ? state.weekKey
+        : typeof state.activeWeekKey === "string" && state.activeWeekKey
+          ? state.activeWeekKey
+          : "";
+    if (legacyKey) {
+      weeks[legacyKey] = normalizeWeekBucket({ checks: state.checks });
+    }
+  }
+  return weeks;
+}
+
 function loadRoutineWeekState() {
   const state = readJson(ROUTINE_WEEK_KEY, null);
   if (!state || typeof state !== "object" || Array.isArray(state)) {
     return { activeWeekKey: "", weeks: {} };
   }
 
-  // Migrate previous single-week shape: { weekKey, checks }
-  if (state.checks && !state.weeks) {
-    const weekKey = typeof state.weekKey === "string" ? state.weekKey : "";
-    return {
-      activeWeekKey: weekKey,
-      weeks: weekKey
-        ? {
-            [weekKey]: normalizeWeekBucket({
-              checks:
-                state.checks && typeof state.checks === "object"
-                  ? state.checks
-                  : {},
-            }),
-          }
-        : {},
-    };
-  }
-
-  const weeks = {};
-  if (state.weeks && typeof state.weeks === "object" && !Array.isArray(state.weeks)) {
-    Object.entries(state.weeks).forEach(([weekKey, bucket]) => {
-      weeks[weekKey] = normalizeWeekBucket(bucket);
-    });
-  }
-
-  return {
-    activeWeekKey:
-      typeof state.activeWeekKey === "string" ? state.activeWeekKey : "",
-    weeks,
+  const weeks = {
+    ...legacyRoutineWeekMap(state),
+    ...normalizeRoutineWeekMap(state.weeks),
   };
+  const activeWeekKey =
+    typeof state.activeWeekKey === "string" && state.activeWeekKey
+      ? state.activeWeekKey
+      : typeof state.weekKey === "string"
+        ? state.weekKey
+        : "";
+
+  return { activeWeekKey, weeks };
 }
 
 function saveRoutineWeekState(state) {
-  writeJson(ROUTINE_WEEK_KEY, state);
+  const existing = readJson(ROUTINE_WEEK_KEY, null);
+  const existingWeeks = {
+    ...legacyRoutineWeekMap(existing),
+    ...normalizeRoutineWeekMap(existing?.weeks),
+  };
+  const incomingWeeks = normalizeRoutineWeekMap(state?.weeks);
+  const weeks = { ...existingWeeks };
+
+  // Keep every previously stored week. Only overwrite keys included in this write.
+  Object.entries(incomingWeeks).forEach(([weekKey, bucket]) => {
+    weeks[weekKey] = bucket;
+  });
+
+  writeJson(ROUTINE_WEEK_KEY, {
+    activeWeekKey:
+      typeof state?.activeWeekKey === "string" ? state.activeWeekKey : "",
+    weeks,
+  });
 }
 
 function emptyRoutineWeekBucket() {
@@ -2083,38 +2119,33 @@ function emptyRoutineWeekBucket() {
 function ensureRoutineWeek({ notify = false, followCurrentWeek = notify } = {}) {
   const weekKey = currentRoutineWeekKey();
   const state = loadRoutineWeekState();
-  if (state.activeWeekKey === weekKey) {
-    if (!routineViewMonday) {
-      routineViewMonday = startOfWeekMonday();
-    }
-    // Keep past weeks; only make sure the current week bucket exists.
-    if (!state.weeks?.[weekKey]) {
-      saveRoutineWeekState({
-        activeWeekKey: weekKey,
-        weeks: { ...state.weeks, [weekKey]: emptyRoutineWeekBucket() },
-      });
-    }
-    return false;
-  }
-
   const weeks = { ...state.weeks };
-  // Preserve every previous week bucket; open a blank bucket for the new week.
+  let rolled = false;
+
+  // Never delete previous week buckets. Only create a blank bucket for the new week.
   if (!weeks[weekKey]) {
     weeks[weekKey] = emptyRoutineWeekBucket();
+    rolled = state.activeWeekKey !== "" && state.activeWeekKey !== weekKey;
   } else {
     weeks[weekKey] = normalizeWeekBucket(weeks[weekKey]);
   }
-  saveRoutineWeekState({ activeWeekKey: weekKey, weeks });
+
+  if (state.activeWeekKey !== weekKey) {
+    rolled = Boolean(state.activeWeekKey) || rolled;
+    saveRoutineWeekState({ activeWeekKey: weekKey, weeks });
+  } else if (!state.weeks?.[weekKey]) {
+    saveRoutineWeekState({ activeWeekKey: weekKey, weeks });
+  }
 
   if (followCurrentWeek || !routineViewMonday) {
     clearRoutineItemEditModes();
     routineViewMonday = startOfWeekMonday();
   }
 
-  if (notify && activeSection === "routine") {
+  if (rolled && notify && activeSection === "routine") {
     showToast("새 주로 이동했습니다. 이전 주차 체크는 그대로 남아 있습니다");
   }
-  return true;
+  return rolled;
 }
 
 function viewedRoutineWeekKey() {
@@ -4159,7 +4190,9 @@ function enterHome(account, { section } = {}) {
   closeMemoForm();
   closeDraftSheet();
   closeRoutineSheet();
-  ensureRoutineWeek();
+  // Login always opens on the current week; past weeks stay stored and browsable.
+  routineViewMonday = null;
+  ensureRoutineWeek({ followCurrentWeek: true, notify: false });
   const nextSection =
     section || sessionStorage.getItem(SECTION_KEY) || "routine";
   setActiveSection(nextSection);
