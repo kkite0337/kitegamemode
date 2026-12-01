@@ -4952,14 +4952,12 @@ function renderScheduleEditList() {
     const title = entry.title || "제목 없음";
     const preview =
       title.length > 28 ? `${title.slice(0, 28)}…` : title;
-    const category = scheduleCategoryById(entry.category);
-    const categoryLabel = category ? category.label : "미분류";
     const detail = entry.detail
       ? entry.detail.length > 36
         ? `${entry.detail.slice(0, 36)}…`
         : entry.detail
       : "상세 없음";
-    loadBtn.innerHTML = `<strong>${dayNumber}일. [${categoryLabel}] ${preview}</strong><span>${detail}</span>`;
+    loadBtn.innerHTML = `<strong>${dayNumber}일. ${preview}</strong><span>${detail}</span>`;
     loadBtn.addEventListener("click", () => {
       closeScheduleEditSheet();
       openScheduleForm(entry, entry.id);
@@ -5116,7 +5114,6 @@ function renderScheduleDayDetail() {
   monthEntries.forEach((entry) => {
     const entryDate = parseDateKey(entry.date);
     const dayNumber = entryDate.getDate();
-    const category = scheduleCategoryById(entry.category);
     const item = document.createElement("article");
     item.className = "schedule-entry";
 
@@ -5127,27 +5124,11 @@ function renderScheduleDayDetail() {
     day.className = "schedule-entry__day";
     day.textContent = `${dayNumber}일`;
 
-    const titleWrap = document.createElement("div");
-    titleWrap.className = "schedule-entry__title-wrap";
-
-    if (category) {
-      const badge = document.createElement("span");
-      badge.className = "schedule-entry__badge";
-      const dot = document.createElement("span");
-      dot.className = "category-dot";
-      dot.style.background = category.color;
-      const label = document.createElement("span");
-      label.textContent = category.label;
-      badge.append(dot, label);
-      titleWrap.appendChild(badge);
-    }
-
     const title = document.createElement("p");
     title.className = "schedule-entry__title";
     title.textContent = entry.title || "제목 없음";
-    titleWrap.appendChild(title);
 
-    heading.append(day, titleWrap);
+    heading.append(day, title);
     item.appendChild(heading);
 
     if (entry.detail) {
@@ -5205,7 +5186,7 @@ function renderScheduleCalendar() {
       : null;
     if (category) {
       cell.classList.add("has-memo", "has-schedule");
-      cell.style.background = category.soft;
+      cell.style.background = category.color;
     } else if (sameDay(date, today)) {
       cell.classList.add("is-today");
     }
