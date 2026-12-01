@@ -15,6 +15,7 @@ const LANGUAGE_ENTRIES_KEY = "kitegamemode-language-entries";
 const LANGUAGE_DRAFTS_KEY = "kitegamemode-language-drafts";
 const SCHEDULE_ENTRIES_KEY = "kitegamemode-schedule-entries";
 const SCHEDULE_TODOS_KEY = "kitegamemode-schedule-todos";
+const ORGANIZE_WEEK_KEY = "kitegamemode-organize-weeks";
 const ROUTINE_WEEK_KEY = "kitegamemode-routine-week";
 const ROUTINE_ITEMS_KEY = "kitegamemode-routine-items";
 const ECONOMY_MONTH_MEMO_KEY = "kitegamemode-economy-month-memos";
@@ -171,6 +172,18 @@ const scheduleDayPickerPanel = document.getElementById("scheduleDayPickerPanel")
 const economyActions = document.getElementById("economyActions");
 const languageActions = document.getElementById("languageActions");
 const routineActions = document.getElementById("routineActions");
+const organizeWeekTitle = document.getElementById("organizeWeekTitle");
+const organizeWeekPrev = document.getElementById("organizeWeekPrev");
+const organizeWeekNext = document.getElementById("organizeWeekNext");
+const organizePlanInput = document.getElementById("organizePlanInput");
+const organizePlanEditBtn = document.getElementById("organizePlanEditBtn");
+const organizePlanSaveBtn = document.getElementById("organizePlanSaveBtn");
+const organizeImproveInput = document.getElementById("organizeImproveInput");
+const organizeImproveEditBtn = document.getElementById("organizeImproveEditBtn");
+const organizeImproveSaveBtn = document.getElementById("organizeImproveSaveBtn");
+const organizeMemoInput = document.getElementById("organizeMemoInput");
+const organizeMemoEditBtn = document.getElementById("organizeMemoEditBtn");
+const organizeMemoSaveBtn = document.getElementById("organizeMemoSaveBtn");
 const routineWeekTitle = document.getElementById("routineWeekTitle");
 const routineWeekPrev = document.getElementById("routineWeekPrev");
 const routineWeekNext = document.getElementById("routineWeekNext");
@@ -301,6 +314,8 @@ let editingLangEntryId = null;
 let toastTimer = 0;
 let routineWeekTimer = 0;
 let routineViewMonday = null;
+let organizeViewMonday = null;
+let organizeLoadedWeek = "";
 let routineMemoLoadedWeek = "";
 let economyMemoLoadedMonth = "";
 let langMemoLoadedMonth = "";
@@ -1969,6 +1984,10 @@ function setActiveSection(section) {
     closeRoutineSheet();
   }
 
+  if (activeSection !== "organize") {
+    flushOrganizeMemos();
+  }
+
   if (activeSection !== "schedule") {
     if (scheduleFormView && !scheduleFormView.hidden) {
       closeScheduleForm();
@@ -1978,6 +1997,10 @@ function setActiveSection(section) {
   if (activeSection === "schedule") {
     renderScheduleCalendar();
     renderScheduleTodoList();
+  }
+
+  if (activeSection === "organize") {
+    renderOrganizeBoard();
   }
 
   if (activeSection === "economy") {
@@ -2740,6 +2763,130 @@ function renderRoutineMemo() {
   routineMemoInput.value = getRoutineMemo(weekKey);
   routineMemoLoadedWeek = weekKey;
   routineMemoInput.readOnly = false;
+}
+
+function emptyOrganizeWeekBucket() {
+  return { plan: "", improve: "", memo: "" };
+}
+
+function normalizeOrganizeWeekBucket(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return emptyOrganizeWeekBucket();
+  }
+  return {
+    plan: typeof raw.plan === "string" ? raw.plan : "",
+    improve: typeof raw.improve === "string" ? raw.improve : "",
+    memo: typeof raw.memo === "string" ? raw.memo : "",
+  };
+}
+
+function loadOrganizeWeekMap() {
+  return readStoredObject(ORGANIZE_WEEK_KEY);
+}
+
+function saveOrganizeWeekMap(map) {
+  return writeJson(ORGANIZE_WEEK_KEY, map && typeof map === "object" ? map : {});
+}
+
+function viewedOrganizeWeekKey() {
+  if (!organizeViewMonday) {
+    organizeViewMonday = startOfWeekMonday();
+  }
+  return dateKey(organizeViewMonday);
+}
+
+function getOrganizeWeekBucket(weekKey = viewedOrganizeWeekKey()) {
+  const map = loadOrganizeWeekMap();
+  return normalizeOrganizeWeekBucket(map[weekKey]);
+}
+
+function saveOrganizeWeekBucket(weekKey, bucket) {
+  if (!weekKey) {
+    return false;
+  }
+  const map = loadOrganizeWeekMap();
+  map[weekKey] = normalizeOrganizeWeekBucket(bucket);
+  return saveOrganizeWeekMap(map);
+}
+
+function collectOrganizeFieldsFromDom() {
+  return {
+    plan: organizePlanInput ? String(organizePlanInput.value || "") : "",
+    improve: organizeImproveInput ? String(organizeImproveInput.value || "") : "",
+    memo: organizeMemoInput ? String(organizeMemoInput.value || "") : "",
+  };
+}
+
+function flushOrganizeMemos() {
+  if (!organizeLoadedWeek) {
+    return;
+  }
+  saveOrganizeWeekBucket(organizeLoadedWeek, collectOrganizeFieldsFromDom());
+}
+
+function saveOrganizeField(_field, toastMessage) {
+  const weekKey = viewedOrganizeWeekKey();
+  const bucket = {
+    ...getOrganizeWeekBucket(weekKey),
+    ...collectOrganizeFieldsFromDom(),
+  };
+  saveOrganizeWeekBucket(weekKey, bucket);
+  organizeLoadedWeek = weekKey;
+  if (toastMessage) {
+    showToast(toastMessage);
+  }
+}
+
+function focusOrganizeInput(input) {
+  if (!input) {
+    return;
+  }
+  input.readOnly = false;
+  input.focus();
+  const length = input.value.length;
+  input.setSelectionRange(length, length);
+}
+
+function shiftOrganizeWeek(delta) {
+  if (!organizeViewMonday) {
+    organizeViewMonday = startOfWeekMonday();
+  }
+  flushOrganizeMemos();
+  const next = new Date(organizeViewMonday);
+  next.setDate(organizeViewMonday.getDate() + delta * 7);
+  organizeViewMonday = next;
+  organizeLoadedWeek = "";
+  renderOrganizeBoard();
+}
+
+function renderOrganizeBoard() {
+  if (!organizeWeekTitle) {
+    return;
+  }
+  if (!organizeViewMonday) {
+    organizeViewMonday = startOfWeekMonday();
+  }
+  organizeWeekTitle.textContent = formatRoutineWeekTitle(organizeViewMonday);
+  const weekKey = viewedOrganizeWeekKey();
+  if (organizeLoadedWeek && organizeLoadedWeek !== weekKey) {
+    flushOrganizeMemos();
+  }
+  if (organizeLoadedWeek !== weekKey) {
+    const bucket = getOrganizeWeekBucket(weekKey);
+    if (organizePlanInput) {
+      organizePlanInput.value = bucket.plan;
+      organizePlanInput.readOnly = true;
+    }
+    if (organizeImproveInput) {
+      organizeImproveInput.value = bucket.improve;
+      organizeImproveInput.readOnly = true;
+    }
+    if (organizeMemoInput) {
+      organizeMemoInput.value = bucket.memo;
+      organizeMemoInput.readOnly = true;
+    }
+    organizeLoadedWeek = weekKey;
+  }
 }
 
 function monthMemoKey(year, monthIndex) {
@@ -5147,6 +5294,8 @@ function enterHome(account, { section } = {}) {
   closeRoutineSheet();
   // Login opens the current week/month; older records stay stored and browsable.
   routineViewMonday = null;
+  organizeViewMonday = null;
+  organizeLoadedWeek = "";
   ensureRoutineWeek({ followCurrentWeek: true, notify: false });
   snapHomeCalendarsToCurrentMonth();
   const nextSection =
@@ -5156,6 +5305,8 @@ function enterHome(account, { section } = {}) {
 }
 
 function logout() {
+  flushOrganizeMemos();
+  flushRoutineMemo();
   currentAccount = null;
   stopSharedBoardSync();
   setSharedTitleEditing(false);
@@ -6113,6 +6264,50 @@ if (scheduleFormView) {
     }
   });
 }
+organizeWeekPrev?.addEventListener("click", () => shiftOrganizeWeek(-1));
+organizeWeekNext?.addEventListener("click", () => shiftOrganizeWeek(1));
+organizePlanEditBtn?.addEventListener("click", () => {
+  focusOrganizeInput(organizePlanInput);
+});
+organizePlanSaveBtn?.addEventListener("click", () => {
+  saveOrganizeField("plan", "계획을 저장했습니다");
+  if (organizePlanInput) {
+    organizePlanInput.readOnly = true;
+  }
+});
+organizeImproveEditBtn?.addEventListener("click", () => {
+  focusOrganizeInput(organizeImproveInput);
+});
+organizeImproveSaveBtn?.addEventListener("click", () => {
+  saveOrganizeField("improve", "개선점을 저장했습니다");
+  if (organizeImproveInput) {
+    organizeImproveInput.readOnly = true;
+  }
+});
+organizeMemoEditBtn?.addEventListener("click", () => {
+  focusOrganizeInput(organizeMemoInput);
+});
+organizeMemoSaveBtn?.addEventListener("click", () => {
+  saveOrganizeField("memo", "메모를 저장했습니다");
+  if (organizeMemoInput) {
+    organizeMemoInput.readOnly = true;
+  }
+});
+organizePlanInput?.addEventListener("focus", () => {
+  if (organizePlanInput) {
+    organizePlanInput.readOnly = false;
+  }
+});
+organizeImproveInput?.addEventListener("focus", () => {
+  if (organizeImproveInput) {
+    organizeImproveInput.readOnly = false;
+  }
+});
+organizeMemoInput?.addEventListener("focus", () => {
+  if (organizeMemoInput) {
+    organizeMemoInput.readOnly = false;
+  }
+});
 routineWeekPrev.addEventListener("click", () => shiftRoutineWeek(-1));
 routineWeekNext.addEventListener("click", () => shiftRoutineWeek(1));
 cleaningEditBtn.addEventListener("click", () => {
