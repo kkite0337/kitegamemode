@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" href="assets/favicon-48.png" sizes="48x48">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=319">
+  <link rel="stylesheet" href="style.css?v=320">
 </head>
 <body>
   <main class="app">
@@ -433,9 +433,41 @@
       </header>
 
       <div class="home-section" id="sectionSchedule">
-        <div class="section-placeholder" id="scheduleView">
-          <h2>일정</h2>
-          <p>레이아웃은 곧 추가됩니다</p>
+        <div class="home-main home-main--calendar-left" id="scheduleView">
+          <div class="home-right" aria-label="일정 캘린더">
+            <div class="calendar" id="scheduleCalendar" aria-label="일정 캘린더">
+              <div class="calendar-header">
+                <button class="calendar-nav" type="button" id="scheduleCalendarPrev" aria-label="이전 달">‹</button>
+                <h1 class="calendar-title" id="scheduleCalendarTitle"></h1>
+                <button class="calendar-nav" type="button" id="scheduleCalendarNext" aria-label="다음 달">›</button>
+              </div>
+              <div class="calendar-weekdays" aria-hidden="true">
+                <span>일</span>
+                <span>월</span>
+                <span>화</span>
+                <span>수</span>
+                <span>목</span>
+                <span>금</span>
+                <span>토</span>
+              </div>
+              <div class="calendar-grid" id="scheduleCalendarGrid"></div>
+            </div>
+            <div class="day-detail" id="scheduleDayDetail">
+              <p class="day-detail__hint" id="scheduleDayDetailHint">날짜를 선택하면 일정이 여기에 표시됩니다.</p>
+              <div class="day-detail__content" id="scheduleDayDetailContent" hidden>
+                <h2 class="day-detail__title" id="scheduleDayDetailTitle"></h2>
+                <div class="day-detail__list" id="scheduleDayDetailList"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="side-panel" aria-label="일정 패널">
+            <div class="side-panel__box side-panel__box--solo">
+              <div class="section-placeholder schedule-side-placeholder">
+                <h2>일정</h2>
+                <p>이 영역은 곧 추가됩니다</p>
+              </div>
+            </div>
+          </aside>
         </div>
       </div>
 
@@ -785,8 +817,8 @@
   <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="accounts.js?v=319"></script>
-  <script src="firebase-config.js?v=319"></script>
-  <script src="script.js?v=319"></script>
+  <script src="accounts.js?v=320"></script>
+  <script src="firebase-config.js?v=320"></script>
+  <script src="script.js?v=320"></script>
 </body>
 </html>

@@ -2277,6 +2277,14 @@ body:has(.shared-page:not([hidden])) {
   min-height: 0;
 }
 
+.home-main--calendar-left {
+  flex-direction: row;
+}
+
+.schedule-side-placeholder {
+  min-height: 220px;
+}
+
 .side-panel {
   flex: 1 1 0;
   width: 0;

@@ -127,6 +127,16 @@ const sectionRoutine = document.getElementById("sectionRoutine");
 const sectionEconomy = document.getElementById("sectionEconomy");
 const sectionLanguage = document.getElementById("sectionLanguage");
 const headerActions = document.getElementById("headerActions");
+const scheduleCalendarTitle = document.getElementById("scheduleCalendarTitle");
+const scheduleCalendarGrid = document.getElementById("scheduleCalendarGrid");
+const scheduleCalendarPrev = document.getElementById("scheduleCalendarPrev");
+const scheduleCalendarNext = document.getElementById("scheduleCalendarNext");
+const scheduleDayDetailHint = document.getElementById("scheduleDayDetailHint");
+const scheduleDayDetailContent = document.getElementById(
+  "scheduleDayDetailContent",
+);
+const scheduleDayDetailTitle = document.getElementById("scheduleDayDetailTitle");
+const scheduleDayDetailList = document.getElementById("scheduleDayDetailList");
 const economyActions = document.getElementById("economyActions");
 const languageActions = document.getElementById("languageActions");
 const routineActions = document.getElementById("routineActions");
@@ -240,6 +250,9 @@ let viewYear = new Date().getFullYear();
 let viewMonth = new Date().getMonth();
 let langViewYear = new Date().getFullYear();
 let langViewMonth = new Date().getMonth();
+let scheduleViewYear = new Date().getFullYear();
+let scheduleViewMonth = new Date().getMonth();
+let selectedScheduleDateKey = null;
 let selectedDateKey = null;
 let editingDraftId = null;
 let editingMemoId = null;
@@ -1918,6 +1931,10 @@ function setActiveSection(section) {
   if (activeSection !== "routine") {
     flushRoutineMemo();
     closeRoutineSheet();
+  }
+
+  if (activeSection === "schedule") {
+    renderScheduleCalendar();
   }
 
   if (activeSection === "economy") {
@@ -4022,10 +4039,96 @@ function snapHomeCalendarsToCurrentMonth() {
   viewMonth = now.getMonth();
   langViewYear = now.getFullYear();
   langViewMonth = now.getMonth();
+  scheduleViewYear = now.getFullYear();
+  scheduleViewMonth = now.getMonth();
   selectedDateKey = null;
   selectedLangDateKey = null;
+  selectedScheduleDateKey = null;
   economyMemoLoadedMonth = "";
   langMemoLoadedMonth = "";
+}
+
+function selectScheduleDay(year, monthIndex, day) {
+  selectedScheduleDateKey = `${year}-${pad2(monthIndex + 1)}-${pad2(day)}`;
+  renderScheduleCalendar();
+}
+
+function renderScheduleDayDetail() {
+  if (!scheduleDayDetailHint || !scheduleDayDetailContent) {
+    return;
+  }
+  if (!selectedScheduleDateKey) {
+    scheduleDayDetailHint.hidden = false;
+    scheduleDayDetailHint.textContent = "날짜를 선택하면 일정이 여기에 표시됩니다.";
+    scheduleDayDetailContent.hidden = true;
+    scheduleDayDetailList.replaceChildren();
+    return;
+  }
+
+  const date = parseDateKey(selectedScheduleDateKey);
+  scheduleDayDetailTitle.textContent = `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`;
+  scheduleDayDetailHint.hidden = false;
+  scheduleDayDetailHint.textContent = "이 날짜의 일정은 곧 추가됩니다.";
+  scheduleDayDetailContent.hidden = true;
+  scheduleDayDetailList.replaceChildren();
+}
+
+function renderScheduleCalendar() {
+  if (!scheduleCalendarGrid || !scheduleCalendarTitle) {
+    return;
+  }
+  const today = new Date();
+  const firstDay = new Date(scheduleViewYear, scheduleViewMonth, 1);
+  const totalDays = daysInMonth(scheduleViewYear, scheduleViewMonth);
+  const startWeekday = firstDay.getDay();
+
+  scheduleCalendarTitle.textContent = `${scheduleViewYear}년 ${scheduleViewMonth + 1}월`;
+  scheduleCalendarGrid.replaceChildren();
+
+  for (let i = 0; i < startWeekday; i += 1) {
+    const cell = document.createElement("div");
+    cell.className = "calendar-cell is-empty";
+    scheduleCalendarGrid.appendChild(cell);
+  }
+
+  for (let day = 1; day <= totalDays; day += 1) {
+    const date = new Date(scheduleViewYear, scheduleViewMonth, day);
+    const key = dateKey(date);
+    const cell = document.createElement("button");
+    cell.type = "button";
+    cell.className = "calendar-cell";
+    cell.setAttribute(
+      "aria-label",
+      `${scheduleViewYear}년 ${scheduleViewMonth + 1}월 ${day}일`,
+    );
+
+    const number = document.createElement("span");
+    number.className = "calendar-day";
+    number.textContent = String(day);
+    cell.appendChild(number);
+
+    if (sameDay(date, today)) {
+      cell.classList.add("is-today");
+    }
+    if (selectedScheduleDateKey === key) {
+      cell.classList.add("is-selected");
+    }
+
+    cell.addEventListener("click", () =>
+      selectScheduleDay(scheduleViewYear, scheduleViewMonth, day),
+    );
+    scheduleCalendarGrid.appendChild(cell);
+  }
+
+  renderScheduleDayDetail();
+}
+
+function shiftScheduleMonth(delta) {
+  const next = new Date(scheduleViewYear, scheduleViewMonth + delta, 1);
+  scheduleViewYear = next.getFullYear();
+  scheduleViewMonth = next.getMonth();
+  selectedScheduleDateKey = null;
+  renderScheduleCalendar();
 }
 
 function closeAllPickers() {
@@ -5420,6 +5523,12 @@ calendarPrev.addEventListener("click", () => shiftMonth(-1));
 calendarNext.addEventListener("click", () => shiftMonth(1));
 langCalendarPrev.addEventListener("click", () => shiftLanguageMonth(-1));
 langCalendarNext.addEventListener("click", () => shiftLanguageMonth(1));
+if (scheduleCalendarPrev) {
+  scheduleCalendarPrev.addEventListener("click", () => shiftScheduleMonth(-1));
+}
+if (scheduleCalendarNext) {
+  scheduleCalendarNext.addEventListener("click", () => shiftScheduleMonth(1));
+}
 
 startRoutineWeekWatcher();
 restoreSession();
