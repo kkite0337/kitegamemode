@@ -4446,8 +4446,7 @@ function renderScheduleCalendar() {
       day,
     );
     if (dayEntries.length) {
-      cell.classList.add("has-memo");
-      cell.style.background = "#f3e0c2";
+      cell.classList.add("has-memo", "has-schedule");
     } else if (sameDay(date, today)) {
       cell.classList.add("is-today");
     }

@@ -2700,6 +2700,18 @@ body:has(.shared-page:not([hidden])) {
   outline: none;
 }
 
+.calendar-cell.has-schedule {
+  background: #d97706;
+  color: #fff;
+  font-weight: 800;
+}
+
+.calendar-cell.has-schedule:hover,
+.calendar-cell.has-schedule:focus-visible {
+  background: #b45309;
+  filter: none;
+}
+
 .calendar-cell.is-selected {
   box-shadow: inset 0 0 0 2px #222;
 }
