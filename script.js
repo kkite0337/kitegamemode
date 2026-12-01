@@ -323,6 +323,7 @@ let editingScheduleEntryId = null;
 let selectedScheduleCategory = "";
 let scheduleTodoEditMode = false;
 let scheduleTodoDraft = null;
+let scheduleTodoLoadedMonth = "";
 let selectedDateKey = null;
 let editingDraftId = null;
 let editingMemoId = null;
@@ -2014,6 +2015,7 @@ function setActiveSection(section) {
   }
 
   if (activeSection !== "schedule") {
+    flushScheduleTodos();
     if (scheduleFormView && !scheduleFormView.hidden) {
       closeScheduleForm();
     }
@@ -4413,6 +4415,7 @@ function snapHomeCalendarsToCurrentMonth() {
   selectedScheduleDateKey = null;
   economyMemoLoadedMonth = "";
   langMemoLoadedMonth = "";
+  scheduleTodoLoadedMonth = "";
 }
 
 function createScheduleTodoId() {
@@ -4470,10 +4473,35 @@ function saveScheduleTodoBucket(
   year = scheduleViewYear,
   monthIndex = scheduleViewMonth,
 ) {
-  const map = loadScheduleTodoMap();
+  const map = { ...loadScheduleTodoMap() };
   const key = scheduleTodoMonthKey(year, monthIndex);
   map[key] = normalizeScheduleTodoBucket(bucket);
   return saveScheduleTodoMap(map);
+}
+
+function flushScheduleTodos() {
+  if (!scheduleTodoLoadedMonth) {
+    return;
+  }
+  const loaded = parseMonthMemoLoadedKey(scheduleTodoLoadedMonth);
+  if (!loaded) {
+    return;
+  }
+
+  if (scheduleTodoEditMode && scheduleTodoDraft) {
+    syncScheduleTodoDraftFromDom();
+    saveScheduleTodoBucket(
+      scheduleTodoDraft,
+      loaded.year,
+      loaded.monthIndex,
+    );
+    scheduleTodoEditMode = false;
+    scheduleTodoDraft = null;
+    updateScheduleTodoEditButtons();
+    return;
+  }
+
+  // Non-edit toggles already write through; keep the loaded month bucket intact.
 }
 
 function cloneScheduleTodoBucket(bucket) {
@@ -4560,39 +4588,46 @@ function saveScheduleTodosFromEditor() {
     showToast("수정을 누른 뒤 저장해 주세요");
     return;
   }
-  const nextItems = [];
+  syncScheduleTodoDraftFromDom();
+  const nextItems = scheduleTodoDraft.items
+    .map((item) => ({
+      id: item.id,
+      label: String(item.label || "").trim(),
+    }))
+    .filter((item) => item.label);
   const nextChecked = {};
-  scheduleTodoList?.querySelectorAll(".clean-item__input").forEach((input) => {
-    const id = input.dataset.itemId;
-    if (!id) {
-      return;
-    }
-    const label = String(input.value || "").trim();
-    if (!label) {
-      return;
-    }
-    nextItems.push({ id, label });
-    if (scheduleTodoDraft.checked?.[id]) {
-      nextChecked[id] = true;
+  nextItems.forEach((item) => {
+    if (scheduleTodoDraft.checked?.[item.id]) {
+      nextChecked[item.id] = true;
     }
   });
   const bucket = { items: nextItems, checked: nextChecked };
-  saveScheduleTodoBucket(bucket);
+  const loaded = parseMonthMemoLoadedKey(scheduleTodoLoadedMonth);
+  if (loaded) {
+    saveScheduleTodoBucket(bucket, loaded.year, loaded.monthIndex);
+  } else {
+    saveScheduleTodoBucket(bucket);
+  }
   scheduleTodoDraft = null;
   scheduleTodoEditMode = false;
+  scheduleTodoLoadedMonth = scheduleTodoMonthKey();
   updateScheduleTodoEditButtons();
   renderScheduleTodoList();
   showToast("이번 달 TO DO를 저장했습니다");
 }
 
 function setScheduleTodoChecked(itemId, done) {
-  const bucket = cloneScheduleTodoBucket(getScheduleTodoBucket());
+  const loaded = parseMonthMemoLoadedKey(scheduleTodoLoadedMonth);
+  const year = loaded?.year ?? scheduleViewYear;
+  const monthIndex = loaded?.monthIndex ?? scheduleViewMonth;
+  const bucket = cloneScheduleTodoBucket(getScheduleTodoBucket(year, monthIndex));
   if (done) {
     bucket.checked[itemId] = true;
   } else {
     delete bucket.checked[itemId];
   }
-  saveScheduleTodoBucket(bucket);
+  saveScheduleTodoBucket(bucket, year, monthIndex);
+  scheduleTodoLoadedMonth = scheduleTodoMonthKey(year, monthIndex);
 }
 
 function removeScheduleTodoDraftItem(itemId) {
@@ -4608,6 +4643,19 @@ function removeScheduleTodoDraftItem(itemId) {
 function renderScheduleTodoList() {
   if (!scheduleTodoList || !scheduleTodoCount) {
     return;
+  }
+  const monthKey = scheduleTodoMonthKey();
+  if (
+    scheduleTodoLoadedMonth &&
+    scheduleTodoLoadedMonth !== monthKey &&
+    (scheduleTodoEditMode || scheduleTodoDraft)
+  ) {
+    flushScheduleTodos();
+  }
+  if (!scheduleTodoEditMode) {
+    scheduleTodoLoadedMonth = monthKey;
+  } else if (!scheduleTodoLoadedMonth) {
+    scheduleTodoLoadedMonth = monthKey;
   }
   const bucket = currentScheduleTodoBucket();
   const items = bucket.items;
@@ -5210,11 +5258,13 @@ function renderScheduleCalendar() {
 }
 
 function shiftScheduleMonth(delta) {
+  flushScheduleTodos();
+  exitScheduleTodoEditMode({ discard: true });
   const next = new Date(scheduleViewYear, scheduleViewMonth + delta, 1);
   scheduleViewYear = next.getFullYear();
   scheduleViewMonth = next.getMonth();
   selectedScheduleDateKey = null;
-  exitScheduleTodoEditMode({ discard: true });
+  scheduleTodoLoadedMonth = "";
   renderScheduleCalendar();
   renderScheduleTodoList();
 }
@@ -5561,6 +5611,9 @@ function enterHome(account, { section } = {}) {
 function logout() {
   flushOrganizeMemos();
   flushRoutineMemo();
+  flushScheduleTodos();
+  flushEconomyMonthMemo();
+  flushLanguageMonthMemo();
   currentAccount = null;
   stopSharedBoardSync();
   setSharedTitleEditing(false);

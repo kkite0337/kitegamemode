@@ -192,3 +192,65 @@ if (!flushed.weeks["2025-12-01"]) {
 }
 
 console.log("ok: routine week checks + memos persist across week rollover");
+
+const SCHEDULE_ENTRIES_KEY = "test-schedule-entries";
+const SCHEDULE_TODOS_KEY = "test-schedule-todos";
+
+function saveScheduleTodoMap(map) {
+  return writeJson(SCHEDULE_TODOS_KEY, map && typeof map === "object" ? map : {});
+}
+
+function saveScheduleTodoBucket(bucket, year, monthIndex) {
+  const map = { ...readStoredObject(SCHEDULE_TODOS_KEY) };
+  map[monthMemoKey(year, monthIndex)] = {
+    items: Array.isArray(bucket.items) ? bucket.items : [],
+    checked: bucket.checked && typeof bucket.checked === "object" ? bucket.checked : {},
+  };
+  return saveScheduleTodoMap(map);
+}
+
+writeJson(SCHEDULE_ENTRIES_KEY, [
+  { id: "sch-1", date: "2025-11-10", title: "11월 일정", category: "event" },
+]);
+writeJson(SCHEDULE_ENTRIES_KEY, [
+  ...readStoredArray(SCHEDULE_ENTRIES_KEY),
+  { id: "sch-2", date: "2025-12-03", title: "12월 일정", category: "check" },
+]);
+
+const scheduleEntries = readStoredArray(SCHEDULE_ENTRIES_KEY);
+if (scheduleEntries.length !== 2) {
+  throw new Error(`schedule entries lost across months: ${scheduleEntries.length}`);
+}
+if (!scheduleEntries.some((item) => item.date.startsWith("2025-11-"))) {
+  throw new Error("november schedule entry missing after december save");
+}
+
+saveScheduleTodoBucket(
+  {
+    items: [{ id: "todo-1", label: "11월 할 일" }],
+    checked: { "todo-1": true },
+  },
+  2025,
+  10,
+);
+saveScheduleTodoBucket(
+  {
+    items: [{ id: "todo-2", label: "12월 할 일" }],
+    checked: {},
+  },
+  2025,
+  11,
+);
+
+const todoMap = readStoredObject(SCHEDULE_TODOS_KEY);
+if (!todoMap["2025-11"]?.items?.some((item) => item.id === "todo-1")) {
+  throw new Error("november schedule todos wiped when december todos were saved");
+}
+if (!todoMap["2025-11"].checked?.["todo-1"]) {
+  throw new Error("november schedule todo checks wiped on month save");
+}
+if (!todoMap["2025-12"]?.items?.some((item) => item.id === "todo-2")) {
+  throw new Error("december schedule todos missing");
+}
+
+console.log("ok: schedule entries + todos persist across months");
