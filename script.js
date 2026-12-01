@@ -190,13 +190,10 @@ const organizePagePrev = document.getElementById("organizePagePrev");
 const organizePageNext = document.getElementById("organizePageNext");
 const organizeMain = document.getElementById("organizeMain");
 const organizePlanInput = document.getElementById("organizePlanInput");
-const organizePlanEditBtn = document.getElementById("organizePlanEditBtn");
 const organizePlanSaveBtn = document.getElementById("organizePlanSaveBtn");
 const organizeImproveInput = document.getElementById("organizeImproveInput");
-const organizeImproveEditBtn = document.getElementById("organizeImproveEditBtn");
 const organizeImproveSaveBtn = document.getElementById("organizeImproveSaveBtn");
 const organizeMemoInput = document.getElementById("organizeMemoInput");
-const organizeMemoEditBtn = document.getElementById("organizeMemoEditBtn");
 const organizeMemoSaveBtn = document.getElementById("organizeMemoSaveBtn");
 const organizeTitleSheet = document.getElementById("organizeTitleSheet");
 const organizeTitleSheetBackdrop = document.getElementById(
@@ -2904,29 +2901,15 @@ function saveOrganizeField(_field, toastMessage) {
   }
 }
 
-function focusOrganizeInput(input) {
-  if (!getOrganizeActivePage()) {
-    showToast("먼저 + 버튼으로 페이지를 만들어 주세요");
-    return;
-  }
-  if (!input) {
-    return;
-  }
-  input.readOnly = false;
-  input.focus();
-  const length = input.value.length;
-  input.setSelectionRange(length, length);
-}
-
 function setOrganizeFieldsEnabled(enabled) {
   [organizePlanInput, organizeImproveInput, organizeMemoInput].forEach((input) => {
     if (!input) {
       return;
     }
     input.disabled = !enabled;
+    input.readOnly = !enabled;
     if (!enabled) {
       input.value = "";
-      input.readOnly = true;
     }
   });
   if (organizeMain) {
@@ -3054,15 +3037,15 @@ function renderOrganizeBoard() {
   if (organizeLoadedPageId !== page.id) {
     if (organizePlanInput) {
       organizePlanInput.value = page.plan;
-      organizePlanInput.readOnly = true;
+      organizePlanInput.readOnly = false;
     }
     if (organizeImproveInput) {
       organizeImproveInput.value = page.improve;
-      organizeImproveInput.readOnly = true;
+      organizeImproveInput.readOnly = false;
     }
     if (organizeMemoInput) {
       organizeMemoInput.value = page.memo;
-      organizeMemoInput.readOnly = true;
+      organizeMemoInput.readOnly = false;
     }
     organizeLoadedPageId = page.id;
   }
@@ -6596,56 +6579,14 @@ organizeTitleForm?.addEventListener("submit", (event) => {
   event.preventDefault();
   createOrganizePageFromTitle(organizeTitleInput?.value);
 });
-organizePlanEditBtn?.addEventListener("click", () => {
-  focusOrganizeInput(organizePlanInput);
-});
 organizePlanSaveBtn?.addEventListener("click", () => {
   saveOrganizeField("plan", "계획을 저장했습니다");
-  if (organizePlanInput) {
-    organizePlanInput.readOnly = true;
-  }
-});
-organizeImproveEditBtn?.addEventListener("click", () => {
-  focusOrganizeInput(organizeImproveInput);
 });
 organizeImproveSaveBtn?.addEventListener("click", () => {
   saveOrganizeField("improve", "개선점을 저장했습니다");
-  if (organizeImproveInput) {
-    organizeImproveInput.readOnly = true;
-  }
-});
-organizeMemoEditBtn?.addEventListener("click", () => {
-  focusOrganizeInput(organizeMemoInput);
 });
 organizeMemoSaveBtn?.addEventListener("click", () => {
   saveOrganizeField("memo", "메모를 저장했습니다");
-  if (organizeMemoInput) {
-    organizeMemoInput.readOnly = true;
-  }
-});
-organizePlanInput?.addEventListener("focus", () => {
-  if (!getOrganizeActivePage()) {
-    return;
-  }
-  if (organizePlanInput) {
-    organizePlanInput.readOnly = false;
-  }
-});
-organizeImproveInput?.addEventListener("focus", () => {
-  if (!getOrganizeActivePage()) {
-    return;
-  }
-  if (organizeImproveInput) {
-    organizeImproveInput.readOnly = false;
-  }
-});
-organizeMemoInput?.addEventListener("focus", () => {
-  if (!getOrganizeActivePage()) {
-    return;
-  }
-  if (organizeMemoInput) {
-    organizeMemoInput.readOnly = false;
-  }
 });
 routineWeekPrev.addEventListener("click", () => shiftRoutineWeek(-1));
 routineWeekNext.addEventListener("click", () => shiftRoutineWeek(1));
