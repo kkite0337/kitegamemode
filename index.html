@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" href="assets/favicon-48.png" sizes="48x48">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=320">
+  <link rel="stylesheet" href="style.css?v=321">
 </head>
 <body>
   <main class="app">
@@ -417,7 +417,10 @@
           <button class="page-tab" type="button" data-section="language">언어</button>
         </nav>
         <div class="page-top-right" id="headerActions">
-          <div class="header-actions" id="economyActions">
+          <div class="header-actions" id="scheduleActions">
+            <button class="btn-plus" type="button" id="addScheduleBtn" aria-label="일정 추가">+</button>
+          </div>
+          <div class="header-actions is-hidden" id="economyActions">
             <button class="btn-plus" type="button" id="addMemoBtn" aria-label="메모 추가">+</button>
             <button class="btn-pdf" type="button" id="pdfBtn">PDF</button>
           </div>
@@ -468,6 +471,48 @@
               </div>
             </div>
           </aside>
+        </div>
+
+        <div class="memo-view" id="scheduleFormView" hidden>
+          <header class="memo-top">
+            <button class="btn-text" type="button" id="scheduleFormBackBtn">닫기</button>
+            <div class="memo-actions">
+              <button class="btn-action is-strong" type="button" id="scheduleFormSaveBtn">저장</button>
+            </div>
+          </header>
+          <form class="memo-form" id="scheduleForm">
+            <div class="memo-field">
+              <span class="memo-label">날짜</span>
+              <div class="date-pickers">
+                <button class="date-picker" type="button" id="scheduleYearPickerBtn" aria-haspopup="listbox"></button>
+                <button class="date-picker" type="button" id="scheduleMonthPickerBtn" aria-haspopup="listbox"></button>
+                <button class="date-picker" type="button" id="scheduleDayPickerBtn" aria-haspopup="listbox"></button>
+              </div>
+              <div class="picker-panel" id="scheduleYearPickerPanel" hidden></div>
+              <div class="picker-panel" id="scheduleMonthPickerPanel" hidden></div>
+              <div class="picker-panel" id="scheduleDayPickerPanel" hidden></div>
+            </div>
+
+            <div class="memo-field">
+              <label class="memo-label" for="scheduleTitleInput">일정</label>
+              <input
+                id="scheduleTitleInput"
+                type="text"
+                maxlength="80"
+                placeholder="일정 제목을 입력하세요"
+                required
+              >
+            </div>
+
+            <div class="memo-field memo-field--grow">
+              <label class="memo-label" for="scheduleDetailInput">상세</label>
+              <textarea
+                id="scheduleDetailInput"
+                placeholder="일정에 대한 부연 설명을 적어주세요"
+                rows="8"
+              ></textarea>
+            </div>
+          </form>
         </div>
       </div>
 
@@ -817,8 +862,8 @@
   <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="accounts.js?v=320"></script>
-  <script src="firebase-config.js?v=320"></script>
-  <script src="script.js?v=320"></script>
+  <script src="accounts.js?v=321"></script>
+  <script src="firebase-config.js?v=321"></script>
+  <script src="script.js?v=321"></script>
 </body>
 </html>

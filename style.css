@@ -2807,6 +2807,15 @@ body:has(.shared-page:not([hidden])) {
   color: #912018;
 }
 
+.day-memo__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #222;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
 .day-memo__head {
   display: flex;
   flex-direction: column;
