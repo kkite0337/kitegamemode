@@ -2920,6 +2920,21 @@ body:has(.shared-page:not([hidden])) {
 .schedule-month-list {
   width: 100%;
   max-width: 360px;
+  box-sizing: border-box;
+  border: 1px solid #ddd4c4;
+  border-radius: 14px;
+  background: #fff;
+  padding: 16px;
+  gap: 10px;
+  min-height: 160px;
+}
+
+.schedule-month-list .day-detail__hint {
+  margin: 0;
+}
+
+.schedule-month-list .day-detail__content {
+  gap: 0;
 }
 
 .schedule-entry {
