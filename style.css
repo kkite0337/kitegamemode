@@ -1435,32 +1435,28 @@ body:has(.shared-page:not([hidden])) {
   overflow-y: auto;
 }
 
-.organize-improve-title {
-  width: 100%;
-  border: 1px solid #e7dfd0;
+.organize-improve-heading {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid transparent;
   border-radius: 8px;
-  padding: 8px 10px;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 800;
-  color: #222;
-  background: #fff;
+  padding: 0 2px;
+  background: transparent;
   box-sizing: border-box;
-}
-
-.organize-improve-title:focus {
-  outline: 2px solid #d97706;
-  outline-offset: 1px;
-}
-
-.organize-improve-title[readonly] {
-  background: #faf8f4;
-  color: #5c574e;
   cursor: default;
 }
 
-.organize-improve-title.is-editing {
+.organize-improve-heading:focus {
+  outline: none;
+}
+
+.organize-improve-heading.is-editing {
+  border-color: #e7dfd0;
   background: #fff;
+  cursor: text;
+  outline: 2px solid #d97706;
+  outline-offset: 1px;
 }
 
 .organize-memo-input {

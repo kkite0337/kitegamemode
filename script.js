@@ -2863,13 +2863,15 @@ function normalizeOrganizeMemo(raw) {
   return normalizeScheduleTodoBucket(raw);
 }
 
+const ORGANIZE_IMPROVE_DEFAULT_TITLE = "개선점";
+
 function emptyOrganizeImprove() {
-  return { title: "", body: "" };
+  return { title: ORGANIZE_IMPROVE_DEFAULT_TITLE, body: "" };
 }
 
 function normalizeOrganizeImprove(raw) {
   if (typeof raw === "string") {
-    return { title: "", body: memoPlainText(raw) };
+    return { title: ORGANIZE_IMPROVE_DEFAULT_TITLE, body: memoPlainText(raw) };
   }
   if (raw && typeof raw === "object" && !Array.isArray(raw)) {
     // Mistaken checklist shape from the brief TODO conversion.
@@ -2878,10 +2880,14 @@ function normalizeOrganizeImprove(raw) {
         .map((item) => (item && typeof item.label === "string" ? item.label.trim() : ""))
         .filter(Boolean)
         .join("\n");
-      return { title: "", body };
+      return { title: ORGANIZE_IMPROVE_DEFAULT_TITLE, body };
     }
+    const title =
+      typeof raw.title === "string" && raw.title.trim()
+        ? raw.title.trim()
+        : ORGANIZE_IMPROVE_DEFAULT_TITLE;
     return {
-      title: typeof raw.title === "string" ? raw.title.trim() : "",
+      title,
       body: typeof raw.body === "string" ? memoPlainText(raw.body) : "",
     };
   }
@@ -3349,10 +3355,11 @@ function currentOrganizeMemoBucket() {
 }
 
 function collectOrganizeImproveFromDom() {
+  const title = organizeImproveTitleInput
+    ? String(organizeImproveTitleInput.value || "").trim()
+    : "";
   return {
-    title: organizeImproveTitleInput
-      ? String(organizeImproveTitleInput.value || "").trim()
-      : "",
+    title: title || ORGANIZE_IMPROVE_DEFAULT_TITLE,
     body: organizeImproveInput ? memoPlainText(organizeImproveInput.value) : "",
   };
 }
@@ -3488,7 +3495,7 @@ function setOrganizeFieldsEnabled(enabled) {
   if (organizeImproveTitleInput) {
     organizeImproveTitleInput.disabled = !enabled;
     if (!enabled) {
-      organizeImproveTitleInput.value = "";
+      organizeImproveTitleInput.value = ORGANIZE_IMPROVE_DEFAULT_TITLE;
     }
   }
   setOrganizeImproveTitleEditable(false);
