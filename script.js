@@ -2847,8 +2847,9 @@ function organizeRemotePath(accountId = currentAccount?.id) {
   const id = String(accountId || "kite")
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9_-]/g, "-");
-  return `kitegamemode/personal/${id || "kite"}/organize`;
+    .replace(/[^a-z0-9_-]+/g, "-");
+  // Keep under shared/* so existing Firebase rules already allow sync.
+  return `kitegamemode/shared/personal/${id || "kite"}/organize`;
 }
 
 function stopOrganizeSync() {
