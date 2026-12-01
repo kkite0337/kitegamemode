@@ -523,6 +523,159 @@ function showToast(message) {
   }, 1600);
 }
 
+function escapeHtmlText(text) {
+  return String(text || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function plainTextToRichHtml(text) {
+  return escapeHtmlText(text).replace(/\r\n|\r|\n/g, "<br>");
+}
+
+function looksLikeRichHtml(value) {
+  return /<\s*\/?\s*(b|strong|br|div|p)\b/i.test(String(value || ""));
+}
+
+function sanitizeRichMemoHtml(html) {
+  const template = document.createElement("template");
+  template.innerHTML = String(html || "");
+  const output = document.createElement("div");
+
+  const appendText = (target, text) => {
+    if (!text) {
+      return;
+    }
+    target.appendChild(document.createTextNode(text));
+  };
+
+  const walk = (node, target) => {
+    node.childNodes.forEach((child) => {
+      if (child.nodeType === Node.TEXT_NODE) {
+        appendText(target, child.textContent);
+        return;
+      }
+      if (child.nodeType !== Node.ELEMENT_NODE) {
+        return;
+      }
+      const tag = child.tagName.toLowerCase();
+      if (tag === "br") {
+        target.appendChild(document.createElement("br"));
+        return;
+      }
+      if (tag === "b" || tag === "strong") {
+        const bold = document.createElement("b");
+        walk(child, bold);
+        target.appendChild(bold);
+        return;
+      }
+      if (tag === "div" || tag === "p") {
+        if (target.childNodes.length) {
+          target.appendChild(document.createElement("br"));
+        }
+        walk(child, target);
+        return;
+      }
+      walk(child, target);
+    });
+  };
+
+  walk(template.content, output);
+  return output.innerHTML;
+}
+
+function updateRichMemoPlaceholder(el) {
+  if (!el) {
+    return;
+  }
+  const empty = !String(el.textContent || "")
+    .replace(/\u00a0/g, " ")
+    .trim();
+  el.classList.toggle("is-empty", empty);
+}
+
+function getRichMemoValue(el) {
+  if (!el) {
+    return "";
+  }
+  if (el.classList?.contains("rich-memo") || el.isContentEditable) {
+    return sanitizeRichMemoHtml(el.innerHTML);
+  }
+  return String(el.value || "");
+}
+
+function setRichMemoValue(el, value) {
+  if (!el) {
+    return;
+  }
+  const raw = String(value || "");
+  el.innerHTML = looksLikeRichHtml(raw)
+    ? sanitizeRichMemoHtml(raw)
+    : plainTextToRichHtml(raw);
+  updateRichMemoPlaceholder(el);
+}
+
+function setRichMemoEditable(el, enabled) {
+  if (!el) {
+    return;
+  }
+  el.contentEditable = enabled ? "true" : "false";
+  el.classList.toggle("is-disabled", !enabled);
+  if (!enabled) {
+    el.innerHTML = "";
+    updateRichMemoPlaceholder(el);
+  }
+}
+
+function focusRichMemoEnd(el) {
+  if (!el) {
+    return;
+  }
+  el.contentEditable = "true";
+  el.focus();
+  const selection = window.getSelection();
+  if (!selection) {
+    return;
+  }
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  range.collapse(false);
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
+function bindRichMemoBold(el) {
+  if (!el || el.dataset.richMemoBound === "1") {
+    return;
+  }
+  el.dataset.richMemoBound = "1";
+  updateRichMemoPlaceholder(el);
+  el.addEventListener("keydown", (event) => {
+    if (!(event.ctrlKey || event.metaKey)) {
+      return;
+    }
+    if (String(event.key || "").toLowerCase() !== "b") {
+      return;
+    }
+    event.preventDefault();
+    document.execCommand("bold");
+    updateRichMemoPlaceholder(el);
+    queueMemoAutosave();
+  });
+  el.addEventListener("input", () => {
+    updateRichMemoPlaceholder(el);
+  });
+  el.addEventListener("paste", (event) => {
+    event.preventDefault();
+    const text = event.clipboardData?.getData("text/plain") || "";
+    document.execCommand("insertText", false, text);
+    updateRichMemoPlaceholder(el);
+    queueMemoAutosave();
+  });
+}
+
 function showPage(page) {
   loginPage.hidden = page !== "login";
   homePage.hidden = page !== "home";
@@ -2790,7 +2943,7 @@ function flushRoutineMemo() {
   if (!routineMemoInput || !routineMemoLoadedWeek) {
     return;
   }
-  saveRoutineMemoForWeek(routineMemoLoadedWeek, routineMemoInput.value);
+  saveRoutineMemoForWeek(routineMemoLoadedWeek, getRichMemoValue(routineMemoInput));
 }
 
 function renderRoutineMemo() {
@@ -2804,9 +2957,9 @@ function renderRoutineMemo() {
   if (routineMemoLoadedWeek) {
     flushRoutineMemo();
   }
-  routineMemoInput.value = getRoutineMemo(weekKey);
+  setRichMemoValue(routineMemoInput, getRoutineMemo(weekKey));
   routineMemoLoadedWeek = weekKey;
-  routineMemoInput.readOnly = false;
+  setRichMemoEditable(routineMemoInput, true);
 }
 
 function createOrganizePageId() {
@@ -2903,21 +3056,21 @@ function collectPersonalHomeState() {
   if (routineMemoInput && routineMemoLoadedWeek) {
     const weeks = { ...routineWeek.weeks };
     const bucket = normalizeWeekBucket(weeks[routineMemoLoadedWeek]);
-    bucket.memo = String(routineMemoInput.value || "");
+    bucket.memo = getRichMemoValue(routineMemoInput);
     weeks[routineMemoLoadedWeek] = bucket;
     routineWeek.weeks = weeks;
   }
 
   const economyMonthMemos = { ...readStoredObject(ECONOMY_MONTH_MEMO_KEY) };
   if (economyMonthMemoInput && economyMemoLoadedMonth) {
-    economyMonthMemos[economyMemoLoadedMonth] = String(
-      economyMonthMemoInput.value || "",
+    economyMonthMemos[economyMemoLoadedMonth] = getRichMemoValue(
+      economyMonthMemoInput,
     );
   }
 
   const languageMonthMemos = { ...readStoredObject(LANGUAGE_MONTH_MEMO_KEY) };
   if (langMonthMemoInput && langMemoLoadedMonth) {
-    languageMonthMemos[langMemoLoadedMonth] = String(langMonthMemoInput.value || "");
+    languageMonthMemos[langMemoLoadedMonth] = getRichMemoValue(langMonthMemoInput);
   }
 
   const scheduleTodos = { ...loadScheduleTodoMap() };
@@ -3254,9 +3407,9 @@ function getOrganizeActivePage() {
 
 function collectOrganizeFieldsFromDom() {
   return {
-    plan: organizePlanInput ? String(organizePlanInput.value || "") : "",
-    improve: organizeImproveInput ? String(organizeImproveInput.value || "") : "",
-    memo: organizeMemoInput ? String(organizeMemoInput.value || "") : "",
+    plan: getRichMemoValue(organizePlanInput),
+    improve: getRichMemoValue(organizeImproveInput),
+    memo: getRichMemoValue(organizeMemoInput),
   };
 }
 
@@ -3287,13 +3440,16 @@ function autosavePersonalMemos() {
     flushOrganizeMemos();
   }
   if (routineMemoInput && routineMemoLoadedWeek) {
-    saveRoutineMemoForWeek(routineMemoLoadedWeek, routineMemoInput.value);
+    saveRoutineMemoForWeek(
+      routineMemoLoadedWeek,
+      getRichMemoValue(routineMemoInput),
+    );
   }
   if (economyMonthMemoInput && economyMemoLoadedMonth) {
     const loaded = parseMonthMemoLoadedKey(economyMemoLoadedMonth);
     if (loaded) {
       saveEconomyMonthMemo(
-        economyMonthMemoInput.value,
+        getRichMemoValue(economyMonthMemoInput),
         loaded.year,
         loaded.monthIndex,
       );
@@ -3303,7 +3459,7 @@ function autosavePersonalMemos() {
     const loaded = parseMonthMemoLoadedKey(langMemoLoadedMonth);
     if (loaded) {
       saveLanguageMonthMemo(
-        langMonthMemoInput.value,
+        getRichMemoValue(langMonthMemoInput),
         loaded.year,
         loaded.monthIndex,
       );
@@ -3330,14 +3486,7 @@ function flushMemoAutosaveNow() {
 
 function setOrganizeFieldsEnabled(enabled) {
   [organizePlanInput, organizeImproveInput, organizeMemoInput].forEach((input) => {
-    if (!input) {
-      return;
-    }
-    input.disabled = !enabled;
-    input.readOnly = !enabled;
-    if (!enabled) {
-      input.value = "";
-    }
+    setRichMemoEditable(input, enabled);
   });
   if (organizeMain) {
     organizeMain.classList.toggle("is-empty", !enabled);
@@ -3462,18 +3611,12 @@ function renderOrganizeBoard() {
   }
 
   if (organizeLoadedPageId !== page.id) {
-    if (organizePlanInput) {
-      organizePlanInput.value = page.plan;
-      organizePlanInput.readOnly = false;
-    }
-    if (organizeImproveInput) {
-      organizeImproveInput.value = page.improve;
-      organizeImproveInput.readOnly = false;
-    }
-    if (organizeMemoInput) {
-      organizeMemoInput.value = page.memo;
-      organizeMemoInput.readOnly = false;
-    }
+    setRichMemoValue(organizePlanInput, page.plan);
+    setRichMemoEditable(organizePlanInput, true);
+    setRichMemoValue(organizeImproveInput, page.improve);
+    setRichMemoEditable(organizeImproveInput, true);
+    setRichMemoValue(organizeMemoInput, page.memo);
+    setRichMemoEditable(organizeMemoInput, true);
     organizeLoadedPageId = page.id;
   }
 }
@@ -3540,7 +3683,7 @@ function flushEconomyMonthMemo() {
     return;
   }
   saveEconomyMonthMemo(
-    economyMonthMemoInput.value,
+    getRichMemoValue(economyMonthMemoInput),
     loaded.year,
     loaded.monthIndex,
   );
@@ -3555,7 +3698,7 @@ function flushLanguageMonthMemo() {
     return;
   }
   saveLanguageMonthMemo(
-    langMonthMemoInput.value,
+    getRichMemoValue(langMonthMemoInput),
     loaded.year,
     loaded.monthIndex,
   );
@@ -3572,9 +3715,12 @@ function renderEconomyMonthMemo() {
   if (economyMemoLoadedMonth) {
     flushEconomyMonthMemo();
   }
-  economyMonthMemoInput.value = getEconomyMonthMemo(viewYear, viewMonth);
+  setRichMemoValue(
+    economyMonthMemoInput,
+    getEconomyMonthMemo(viewYear, viewMonth),
+  );
   economyMemoLoadedMonth = key;
-  economyMonthMemoInput.readOnly = false;
+  setRichMemoEditable(economyMonthMemoInput, true);
 }
 
 function renderLanguageMonthMemo() {
@@ -3588,9 +3734,12 @@ function renderLanguageMonthMemo() {
   if (langMemoLoadedMonth) {
     flushLanguageMonthMemo();
   }
-  langMonthMemoInput.value = getLanguageMonthMemo(langViewYear, langViewMonth);
+  setRichMemoValue(
+    langMonthMemoInput,
+    getLanguageMonthMemo(langViewYear, langViewMonth),
+  );
   langMemoLoadedMonth = key;
-  langMonthMemoInput.readOnly = false;
+  setRichMemoEditable(langMonthMemoInput, true);
 }
 
 function closeRoutineSheet() {
@@ -7042,31 +7191,22 @@ routineItemsSaveBtn.addEventListener("click", () => {
   saveRoutineItemsFromEditor();
 });
 routineMemoEditBtn?.addEventListener("click", () => {
-  routineMemoInput.readOnly = false;
-  routineMemoInput.focus();
-  const length = routineMemoInput.value.length;
-  routineMemoInput.setSelectionRange(length, length);
+  focusRichMemoEnd(routineMemoInput);
 });
-routineMemoInput.addEventListener("focus", () => {
-  routineMemoInput.readOnly = false;
+routineMemoInput?.addEventListener("focus", () => {
+  setRichMemoEditable(routineMemoInput, true);
 });
 economyMonthMemoEditBtn?.addEventListener("click", () => {
-  economyMonthMemoInput.readOnly = false;
-  economyMonthMemoInput.focus();
-  const length = economyMonthMemoInput.value.length;
-  economyMonthMemoInput.setSelectionRange(length, length);
+  focusRichMemoEnd(economyMonthMemoInput);
 });
-economyMonthMemoInput.addEventListener("focus", () => {
-  economyMonthMemoInput.readOnly = false;
+economyMonthMemoInput?.addEventListener("focus", () => {
+  setRichMemoEditable(economyMonthMemoInput, true);
 });
 langMonthMemoEditBtn?.addEventListener("click", () => {
-  langMonthMemoInput.readOnly = false;
-  langMonthMemoInput.focus();
-  const length = langMonthMemoInput.value.length;
-  langMonthMemoInput.setSelectionRange(length, length);
+  focusRichMemoEnd(langMonthMemoInput);
 });
-langMonthMemoInput.addEventListener("focus", () => {
-  langMonthMemoInput.readOnly = false;
+langMonthMemoInput?.addEventListener("focus", () => {
+  setRichMemoEditable(langMonthMemoInput, true);
 });
 if (routineDefaultsBtn) {
   routineDefaultsBtn.addEventListener("click", () => {
@@ -7092,6 +7232,7 @@ if (routineDefaultsSaveBtn) {
   economyMonthMemoInput,
   langMonthMemoInput,
 ].forEach((input) => {
+  bindRichMemoBold(input);
   input?.addEventListener("input", () => {
     queueMemoAutosave();
   });

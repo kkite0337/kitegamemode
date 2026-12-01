@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <script>
     (() => {
-      const BUILD = "20260301-351";
+      const BUILD = "20260301-352";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -43,7 +43,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-351">
+  <link rel="stylesheet" href="style.css?v=20260301-352">
 </head>
 <body>
   <main class="app">
@@ -578,12 +578,14 @@
                 <div class="side-box-head">
                   <h2 class="side-box-title">계획</h2>
                 </div>
-                <textarea
+                <div
                   id="organizePlanInput"
-                  class="routine-memo-input organize-memo-input"
-                  rows="12"
-                  placeholder="계획을 작성하세요"
-                ></textarea>
+                  class="routine-memo-input organize-memo-input rich-memo"
+                  contenteditable="true"
+                  role="textbox"
+                  aria-multiline="true"
+                  data-placeholder="계획을 작성하세요"
+                ></div>
               </div>
             </aside>
             <div class="organize-col" aria-label="정리 메모">
@@ -591,23 +593,27 @@
                 <div class="side-box-head">
                   <h2 class="side-box-title">개선점</h2>
                 </div>
-                <textarea
+                <div
                   id="organizeImproveInput"
-                  class="routine-memo-input organize-memo-input"
-                  rows="6"
-                  placeholder="개선점을 작성하세요"
-                ></textarea>
+                  class="routine-memo-input organize-memo-input rich-memo"
+                  contenteditable="true"
+                  role="textbox"
+                  aria-multiline="true"
+                  data-placeholder="개선점을 작성하세요"
+                ></div>
               </div>
               <div class="side-panel__box side-panel__box--memo organize-memo-box" id="organizeMemoBox">
                 <div class="side-box-head">
                   <h2 class="side-box-title">메모</h2>
                 </div>
-                <textarea
+                <div
                   id="organizeMemoInput"
-                  class="routine-memo-input organize-memo-input"
-                  rows="6"
-                  placeholder="메모를 작성하세요"
-                ></textarea>
+                  class="routine-memo-input organize-memo-input rich-memo"
+                  contenteditable="true"
+                  role="textbox"
+                  aria-multiline="true"
+                  data-placeholder="메모를 작성하세요"
+                ></div>
               </div>
             </div>
           </div>
@@ -662,12 +668,14 @@
                     <button class="btn-text" type="button" id="routineMemoEditBtn">수정</button>
                   </div>
                 </div>
-                <textarea
+                <div
                   id="routineMemoInput"
-                  class="routine-memo-input"
-                  rows="6"
-                  placeholder="이번 주 메모를 작성하세요"
-                ></textarea>
+                  class="routine-memo-input rich-memo"
+                  contenteditable="true"
+                  role="textbox"
+                  aria-multiline="true"
+                  data-placeholder="이번 주 메모를 작성하세요"
+                ></div>
               </div>
             </div>
           </div>
@@ -705,12 +713,14 @@
                   <button class="btn-text" type="button" id="langMonthMemoEditBtn">수정</button>
                 </div>
               </div>
-              <textarea
+              <div
                 id="langMonthMemoInput"
-                class="routine-memo-input month-memo-input"
-                rows="10"
-                placeholder="이번 달 메모를 작성하세요"
-              ></textarea>
+                class="routine-memo-input month-memo-input rich-memo"
+                contenteditable="true"
+                role="textbox"
+                aria-multiline="true"
+                data-placeholder="이번 달 메모를 작성하세요"
+              ></div>
             </div>
           </aside>
           <div class="home-right">
@@ -824,12 +834,14 @@
                 <button class="btn-text" type="button" id="economyMonthMemoEditBtn">수정</button>
               </div>
             </div>
-            <textarea
+            <div
               id="economyMonthMemoInput"
-              class="routine-memo-input month-memo-input"
-              rows="10"
-              placeholder="이번 달 메모를 작성하세요"
-            ></textarea>
+              class="routine-memo-input month-memo-input rich-memo"
+              contenteditable="true"
+              role="textbox"
+              aria-multiline="true"
+              data-placeholder="이번 달 메모를 작성하세요"
+            ></div>
           </div>
         </aside>
         <div class="home-right">
@@ -984,8 +996,8 @@
   <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="accounts.js?v=20260301-351"></script>
-  <script src="firebase-config.js?v=20260301-351"></script>
-  <script src="script.js?v=20260301-351"></script>
+  <script src="accounts.js?v=20260301-352"></script>
+  <script src="firebase-config.js?v=20260301-352"></script>
+  <script src="script.js?v=20260301-352"></script>
 </body>
 </html>

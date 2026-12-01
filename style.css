@@ -2525,6 +2525,30 @@ body:has(.shared-page:not([hidden])) {
   background: #fff;
 }
 
+.rich-memo {
+  resize: none;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.rich-memo.is-empty::before {
+  content: attr(data-placeholder);
+  color: #a39a8c;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.rich-memo b,
+.rich-memo strong {
+  font-weight: 800;
+}
+
+.rich-memo.is-disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
 .month-memo-input {
   flex: 0 0 auto;
   resize: none;
