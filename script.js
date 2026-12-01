@@ -5081,6 +5081,85 @@ function removeScheduleTodoDraftItem(itemId) {
   renderScheduleTodoList();
 }
 
+function reorderScheduleTodoDraft(fromId, toId) {
+  if (!scheduleTodoEditMode || !scheduleTodoDraft) {
+    return;
+  }
+  if (!fromId || !toId || fromId === toId) {
+    return;
+  }
+  syncScheduleTodoDraftFromDom();
+  const items = scheduleTodoDraft.items.slice();
+  const fromIndex = items.findIndex((item) => item.id === fromId);
+  const toIndex = items.findIndex((item) => item.id === toId);
+  if (fromIndex < 0 || toIndex < 0) {
+    return;
+  }
+  const [moved] = items.splice(fromIndex, 1);
+  items.splice(toIndex, 0, moved);
+  scheduleTodoDraft.items = items;
+  renderScheduleTodoList();
+}
+
+function bindScheduleTodoDragRow(row, itemId) {
+  const handle = row.querySelector(".clean-item__drag");
+  if (!handle) {
+    return;
+  }
+
+  const clearDragState = () => {
+    row.draggable = false;
+    row.classList.remove("is-dragging");
+    scheduleTodoList
+      ?.querySelectorAll(".clean-item.is-drag-over")
+      .forEach((item) => item.classList.remove("is-drag-over"));
+  };
+
+  handle.addEventListener("pointerdown", () => {
+    row.draggable = true;
+  });
+  handle.addEventListener("pointerup", clearDragState);
+  handle.addEventListener("pointercancel", clearDragState);
+
+  row.addEventListener("dragstart", (event) => {
+    if (!row.draggable) {
+      event.preventDefault();
+      return;
+    }
+    row.classList.add("is-dragging");
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", itemId);
+    try {
+      event.dataTransfer.setDragImage(row, 12, 12);
+    } catch {
+      // Some browsers reject custom drag images; default image is fine.
+    }
+  });
+
+  row.addEventListener("dragend", clearDragState);
+
+  row.addEventListener("dragover", (event) => {
+    if (!scheduleTodoEditMode) {
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    row.classList.add("is-drag-over");
+  });
+
+  row.addEventListener("dragleave", () => {
+    row.classList.remove("is-drag-over");
+  });
+
+  row.addEventListener("drop", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    row.classList.remove("is-drag-over");
+    const fromId = event.dataTransfer.getData("text/plain");
+    reorderScheduleTodoDraft(fromId, itemId);
+  });
+}
+
 function renderScheduleTodoList() {
   if (!scheduleTodoList || !scheduleTodoCount) {
     return;
@@ -5109,17 +5188,22 @@ function renderScheduleTodoList() {
 
   items.forEach((item) => {
     const done = Boolean(bucket.checked[item.id]);
-    const box = document.createElement("span");
-    box.className = "clean-item__box";
-    box.setAttribute("aria-hidden", "true");
-    box.textContent = done ? "✓" : "";
 
     if (scheduleTodoEditMode) {
       const row = document.createElement("div");
-      row.className = "clean-item is-editing has-remove";
+      row.className = "clean-item is-editing has-remove is-sortable";
+      row.dataset.itemId = item.id;
       if (done) {
         row.classList.add("is-done");
       }
+
+      const handle = document.createElement("button");
+      handle.type = "button";
+      handle.className = "clean-item__drag";
+      handle.setAttribute("aria-label", "드래그해서 순서 변경");
+      handle.title = "드래그해서 순서 변경";
+      handle.innerHTML =
+        '<span class="clean-item__drag-dots" aria-hidden="true"></span>';
 
       const input = document.createElement("input");
       input.type = "text";
@@ -5128,6 +5212,9 @@ function renderScheduleTodoList() {
       input.value = item.label;
       input.maxLength = 40;
       input.setAttribute("aria-label", "할 일 이름");
+      input.addEventListener("mousedown", (event) => {
+        event.stopPropagation();
+      });
 
       const remove = document.createElement("button");
       remove.type = "button";
@@ -5140,10 +5227,16 @@ function renderScheduleTodoList() {
         removeScheduleTodoDraftItem(item.id);
       });
 
-      row.append(box, input, remove);
+      row.append(handle, input, remove);
+      bindScheduleTodoDragRow(row, item.id);
       scheduleTodoList.appendChild(row);
       return;
     }
+
+    const box = document.createElement("span");
+    box.className = "clean-item__box";
+    box.setAttribute("aria-hidden", "true");
+    box.textContent = done ? "✓" : "";
 
     const button = document.createElement("button");
     button.type = "button";

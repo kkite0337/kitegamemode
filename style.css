@@ -2418,6 +2418,53 @@ body:has(.shared-page:not([hidden])) {
   gap: 8px;
 }
 
+.clean-item__drag {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border: 1.5px dashed #c4baa8;
+  border-radius: 4px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #faf8f4;
+  cursor: grab;
+  touch-action: none;
+  box-sizing: border-box;
+}
+
+.clean-item__drag:hover,
+.clean-item__drag:focus-visible {
+  border-color: #d97706;
+  background: #fff7ed;
+  outline: none;
+}
+
+.clean-item__drag:active {
+  cursor: grabbing;
+}
+
+.clean-item__drag-dots {
+  width: 10px;
+  height: 12px;
+  display: block;
+  background-image: radial-gradient(#8a8174 1.1px, transparent 1.2px);
+  background-size: 5px 4px;
+  background-position: 0 1px;
+  background-repeat: repeat;
+  opacity: 0.9;
+}
+
+.clean-item.is-sortable.is-dragging {
+  opacity: 0.45;
+}
+
+.clean-item.is-sortable.is-drag-over {
+  background: #fff7ed;
+  box-shadow: inset 0 0 0 1.5px #d97706;
+}
+
 .side-panel {
   flex: 1 1 0;
   width: 0;
