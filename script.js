@@ -15,7 +15,7 @@ const LANGUAGE_ENTRIES_KEY = "kitegamemode-language-entries";
 const LANGUAGE_DRAFTS_KEY = "kitegamemode-language-drafts";
 const SCHEDULE_ENTRIES_KEY = "kitegamemode-schedule-entries";
 const SCHEDULE_TODOS_KEY = "kitegamemode-schedule-todos";
-const ORGANIZE_WEEK_KEY = "kitegamemode-organize-weeks";
+const ORGANIZE_PAGES_KEY = "kitegamemode-organize-pages";
 const ROUTINE_WEEK_KEY = "kitegamemode-routine-week";
 const ROUTINE_ITEMS_KEY = "kitegamemode-routine-items";
 const ECONOMY_MONTH_MEMO_KEY = "kitegamemode-economy-month-memos";
@@ -172,9 +172,12 @@ const scheduleDayPickerPanel = document.getElementById("scheduleDayPickerPanel")
 const economyActions = document.getElementById("economyActions");
 const languageActions = document.getElementById("languageActions");
 const routineActions = document.getElementById("routineActions");
-const organizeWeekTitle = document.getElementById("organizeWeekTitle");
-const organizeWeekPrev = document.getElementById("organizeWeekPrev");
-const organizeWeekNext = document.getElementById("organizeWeekNext");
+const organizeActions = document.getElementById("organizeActions");
+const addOrganizePageBtn = document.getElementById("addOrganizePageBtn");
+const organizePageTitle = document.getElementById("organizePageTitle");
+const organizePagePrev = document.getElementById("organizePagePrev");
+const organizePageNext = document.getElementById("organizePageNext");
+const organizeMain = document.getElementById("organizeMain");
 const organizePlanInput = document.getElementById("organizePlanInput");
 const organizePlanEditBtn = document.getElementById("organizePlanEditBtn");
 const organizePlanSaveBtn = document.getElementById("organizePlanSaveBtn");
@@ -184,6 +187,13 @@ const organizeImproveSaveBtn = document.getElementById("organizeImproveSaveBtn")
 const organizeMemoInput = document.getElementById("organizeMemoInput");
 const organizeMemoEditBtn = document.getElementById("organizeMemoEditBtn");
 const organizeMemoSaveBtn = document.getElementById("organizeMemoSaveBtn");
+const organizeTitleSheet = document.getElementById("organizeTitleSheet");
+const organizeTitleSheetBackdrop = document.getElementById(
+  "organizeTitleSheetBackdrop",
+);
+const organizeTitleSheetClose = document.getElementById("organizeTitleSheetClose");
+const organizeTitleForm = document.getElementById("organizeTitleForm");
+const organizeTitleInput = document.getElementById("organizeTitleInput");
 const routineWeekTitle = document.getElementById("routineWeekTitle");
 const routineWeekPrev = document.getElementById("routineWeekPrev");
 const routineWeekNext = document.getElementById("routineWeekNext");
@@ -314,8 +324,8 @@ let editingLangEntryId = null;
 let toastTimer = 0;
 let routineWeekTimer = 0;
 let routineViewMonday = null;
-let organizeViewMonday = null;
-let organizeLoadedWeek = "";
+let organizeActivePageId = "";
+let organizeLoadedPageId = "";
 let routineMemoLoadedWeek = "";
 let economyMemoLoadedMonth = "";
 let langMemoLoadedMonth = "";
@@ -1950,12 +1960,14 @@ function setActiveSection(section) {
   sectionEconomy.hidden = activeSection !== "economy";
   sectionLanguage.hidden = activeSection !== "language";
   scheduleActions.classList.toggle("is-hidden", activeSection !== "schedule");
+  organizeActions?.classList.toggle("is-hidden", activeSection !== "organize");
   economyActions.classList.toggle("is-hidden", activeSection !== "economy");
   languageActions.classList.toggle("is-hidden", activeSection !== "language");
   routineActions.classList.toggle("is-hidden", activeSection !== "routine");
   headerActions.classList.toggle(
     "is-empty",
     activeSection !== "schedule" &&
+      activeSection !== "organize" &&
       activeSection !== "economy" &&
       activeSection !== "language" &&
       activeSection !== "routine",
@@ -1986,6 +1998,7 @@ function setActiveSection(section) {
 
   if (activeSection !== "organize") {
     flushOrganizeMemos();
+    closeOrganizeTitleSheet();
   }
 
   if (activeSection !== "schedule") {
@@ -2765,48 +2778,74 @@ function renderRoutineMemo() {
   routineMemoInput.readOnly = false;
 }
 
-function emptyOrganizeWeekBucket() {
-  return { plan: "", improve: "", memo: "" };
+function createOrganizePageId() {
+  return `organize-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function normalizeOrganizeWeekBucket(raw) {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return emptyOrganizeWeekBucket();
-  }
+function emptyOrganizePage(overrides = {}) {
+  const now = Date.now();
   return {
-    plan: typeof raw.plan === "string" ? raw.plan : "",
-    improve: typeof raw.improve === "string" ? raw.improve : "",
-    memo: typeof raw.memo === "string" ? raw.memo : "",
+    id: typeof overrides.id === "string" && overrides.id ? overrides.id : createOrganizePageId(),
+    title:
+      typeof overrides.title === "string" && overrides.title.trim()
+        ? overrides.title.trim()
+        : "제목 없음",
+    plan: typeof overrides.plan === "string" ? overrides.plan : "",
+    improve: typeof overrides.improve === "string" ? overrides.improve : "",
+    memo: typeof overrides.memo === "string" ? overrides.memo : "",
+    createdAt: Number(overrides.createdAt) || now,
+    updatedAt: Number(overrides.updatedAt) || now,
   };
 }
 
-function loadOrganizeWeekMap() {
-  return readStoredObject(ORGANIZE_WEEK_KEY);
-}
-
-function saveOrganizeWeekMap(map) {
-  return writeJson(ORGANIZE_WEEK_KEY, map && typeof map === "object" ? map : {});
-}
-
-function viewedOrganizeWeekKey() {
-  if (!organizeViewMonday) {
-    organizeViewMonday = startOfWeekMonday();
+function normalizeOrganizePage(raw) {
+  if (!raw || typeof raw !== "object" || typeof raw.id !== "string" || !raw.id) {
+    return null;
   }
-  return dateKey(organizeViewMonday);
+  return emptyOrganizePage(raw);
 }
 
-function getOrganizeWeekBucket(weekKey = viewedOrganizeWeekKey()) {
-  const map = loadOrganizeWeekMap();
-  return normalizeOrganizeWeekBucket(map[weekKey]);
-}
-
-function saveOrganizeWeekBucket(weekKey, bucket) {
-  if (!weekKey) {
-    return false;
+function loadOrganizeState() {
+  const raw = readStoredObject(ORGANIZE_PAGES_KEY);
+  const pages = Array.isArray(raw.pages)
+    ? raw.pages.map((page) => normalizeOrganizePage(page)).filter(Boolean)
+    : [];
+  let activePageId =
+    typeof raw.activePageId === "string" ? raw.activePageId : "";
+  if (activePageId && !pages.some((page) => page.id === activePageId)) {
+    activePageId = "";
   }
-  const map = loadOrganizeWeekMap();
-  map[weekKey] = normalizeOrganizeWeekBucket(bucket);
-  return saveOrganizeWeekMap(map);
+  if (!activePageId && pages.length) {
+    activePageId = pages[pages.length - 1].id;
+  }
+  return { pages, activePageId };
+}
+
+function saveOrganizeState(state) {
+  const pages = Array.isArray(state?.pages)
+    ? state.pages.map((page) => normalizeOrganizePage(page)).filter(Boolean)
+    : [];
+  let activePageId =
+    typeof state?.activePageId === "string" ? state.activePageId : "";
+  if (activePageId && !pages.some((page) => page.id === activePageId)) {
+    activePageId = pages.length ? pages[pages.length - 1].id : "";
+  }
+  return writeJson(ORGANIZE_PAGES_KEY, { pages, activePageId });
+}
+
+function getOrganizeActivePage() {
+  const state = loadOrganizeState();
+  if (organizeActivePageId) {
+    const selected = state.pages.find((page) => page.id === organizeActivePageId);
+    if (selected) {
+      return selected;
+    }
+  }
+  if (state.activePageId) {
+    organizeActivePageId = state.activePageId;
+    return state.pages.find((page) => page.id === state.activePageId) || null;
+  }
+  return state.pages[state.pages.length - 1] || null;
 }
 
 function collectOrganizeFieldsFromDom() {
@@ -2818,26 +2857,44 @@ function collectOrganizeFieldsFromDom() {
 }
 
 function flushOrganizeMemos() {
-  if (!organizeLoadedWeek) {
+  if (!organizeLoadedPageId) {
     return;
   }
-  saveOrganizeWeekBucket(organizeLoadedWeek, collectOrganizeFieldsFromDom());
+  const state = loadOrganizeState();
+  const index = state.pages.findIndex((page) => page.id === organizeLoadedPageId);
+  if (index < 0) {
+    return;
+  }
+  const fields = collectOrganizeFieldsFromDom();
+  state.pages[index] = emptyOrganizePage({
+    ...state.pages[index],
+    ...fields,
+    updatedAt: Date.now(),
+  });
+  state.activePageId = organizeLoadedPageId;
+  saveOrganizeState(state);
 }
 
 function saveOrganizeField(_field, toastMessage) {
-  const weekKey = viewedOrganizeWeekKey();
-  const bucket = {
-    ...getOrganizeWeekBucket(weekKey),
-    ...collectOrganizeFieldsFromDom(),
-  };
-  saveOrganizeWeekBucket(weekKey, bucket);
-  organizeLoadedWeek = weekKey;
+  const page = getOrganizeActivePage();
+  if (!page) {
+    showToast("먼저 + 버튼으로 페이지를 만들어 주세요");
+    return;
+  }
+  if (!organizeLoadedPageId) {
+    organizeLoadedPageId = page.id;
+  }
+  flushOrganizeMemos();
   if (toastMessage) {
     showToast(toastMessage);
   }
 }
 
 function focusOrganizeInput(input) {
+  if (!getOrganizeActivePage()) {
+    showToast("먼저 + 버튼으로 페이지를 만들어 주세요");
+    return;
+  }
   if (!input) {
     return;
   }
@@ -2847,45 +2904,125 @@ function focusOrganizeInput(input) {
   input.setSelectionRange(length, length);
 }
 
-function shiftOrganizeWeek(delta) {
-  if (!organizeViewMonday) {
-    organizeViewMonday = startOfWeekMonday();
+function setOrganizeFieldsEnabled(enabled) {
+  [organizePlanInput, organizeImproveInput, organizeMemoInput].forEach((input) => {
+    if (!input) {
+      return;
+    }
+    input.disabled = !enabled;
+    if (!enabled) {
+      input.value = "";
+      input.readOnly = true;
+    }
+  });
+  if (organizeMain) {
+    organizeMain.classList.toggle("is-empty", !enabled);
+  }
+}
+
+function openOrganizeTitleSheet() {
+  if (!organizeTitleSheet || !organizeTitleInput) {
+    return;
+  }
+  organizeTitleForm?.reset();
+  organizeTitleInput.value = "";
+  organizeTitleSheet.hidden = false;
+  organizeTitleInput.focus();
+}
+
+function closeOrganizeTitleSheet() {
+  if (!organizeTitleSheet) {
+    return;
+  }
+  organizeTitleSheet.hidden = true;
+  organizeTitleForm?.reset();
+}
+
+function createOrganizePageFromTitle(title) {
+  const trimmed = String(title || "").trim();
+  if (!trimmed) {
+    showToast("제목을 입력해 주세요");
+    organizeTitleInput?.focus();
+    return false;
   }
   flushOrganizeMemos();
-  const next = new Date(organizeViewMonday);
-  next.setDate(organizeViewMonday.getDate() + delta * 7);
-  organizeViewMonday = next;
-  organizeLoadedWeek = "";
+  const state = loadOrganizeState();
+  const page = emptyOrganizePage({ title: trimmed });
+  state.pages.push(page);
+  state.activePageId = page.id;
+  saveOrganizeState(state);
+  organizeActivePageId = page.id;
+  organizeLoadedPageId = "";
+  closeOrganizeTitleSheet();
+  renderOrganizeBoard();
+  showToast("새 페이지를 만들었습니다");
+  return true;
+}
+
+function shiftOrganizePage(delta) {
+  const state = loadOrganizeState();
+  if (state.pages.length < 2) {
+    return;
+  }
+  flushOrganizeMemos();
+  const currentId = organizeActivePageId || state.activePageId;
+  let index = state.pages.findIndex((page) => page.id === currentId);
+  if (index < 0) {
+    index = state.pages.length - 1;
+  }
+  const nextIndex = (index + delta + state.pages.length) % state.pages.length;
+  const nextPage = state.pages[nextIndex];
+  organizeActivePageId = nextPage.id;
+  state.activePageId = nextPage.id;
+  saveOrganizeState(state);
+  organizeLoadedPageId = "";
   renderOrganizeBoard();
 }
 
 function renderOrganizeBoard() {
-  if (!organizeWeekTitle) {
+  if (!organizePageTitle) {
     return;
   }
-  if (!organizeViewMonday) {
-    organizeViewMonday = startOfWeekMonday();
+  const state = loadOrganizeState();
+  const page =
+    state.pages.find((item) => item.id === (organizeActivePageId || state.activePageId)) ||
+    state.pages[state.pages.length - 1] ||
+    null;
+
+  if (!page) {
+    organizeActivePageId = "";
+    organizeLoadedPageId = "";
+    organizePageTitle.textContent = "페이지를 추가하세요";
+    setOrganizeFieldsEnabled(false);
+    return;
   }
-  organizeWeekTitle.textContent = formatRoutineWeekTitle(organizeViewMonday);
-  const weekKey = viewedOrganizeWeekKey();
-  if (organizeLoadedWeek && organizeLoadedWeek !== weekKey) {
+
+  organizeActivePageId = page.id;
+  if (state.activePageId !== page.id) {
+    saveOrganizeState({ ...state, activePageId: page.id });
+  }
+
+  organizePageTitle.textContent = page.title;
+  setOrganizeFieldsEnabled(true);
+
+  if (organizeLoadedPageId && organizeLoadedPageId !== page.id) {
     flushOrganizeMemos();
   }
-  if (organizeLoadedWeek !== weekKey) {
-    const bucket = getOrganizeWeekBucket(weekKey);
+
+  if (organizeLoadedPageId !== page.id) {
     if (organizePlanInput) {
-      organizePlanInput.value = bucket.plan;
+      organizePlanInput.value = page.plan;
       organizePlanInput.readOnly = true;
     }
     if (organizeImproveInput) {
-      organizeImproveInput.value = bucket.improve;
+      organizeImproveInput.value = page.improve;
       organizeImproveInput.readOnly = true;
     }
     if (organizeMemoInput) {
-      organizeMemoInput.value = bucket.memo;
+      organizeMemoInput.value = page.memo;
       organizeMemoInput.readOnly = true;
     }
-    organizeLoadedWeek = weekKey;
+    organizeLoadedPageId = page.id;
   }
 }
 
@@ -5294,8 +5431,8 @@ function enterHome(account, { section } = {}) {
   closeRoutineSheet();
   // Login opens the current week/month; older records stay stored and browsable.
   routineViewMonday = null;
-  organizeViewMonday = null;
-  organizeLoadedWeek = "";
+  organizeActivePageId = "";
+  organizeLoadedPageId = "";
   ensureRoutineWeek({ followCurrentWeek: true, notify: false });
   snapHomeCalendarsToCurrentMonth();
   const nextSection =
@@ -6264,8 +6401,21 @@ if (scheduleFormView) {
     }
   });
 }
-organizeWeekPrev?.addEventListener("click", () => shiftOrganizeWeek(-1));
-organizeWeekNext?.addEventListener("click", () => shiftOrganizeWeek(1));
+addOrganizePageBtn?.addEventListener("click", () => {
+  openOrganizeTitleSheet();
+});
+organizePagePrev?.addEventListener("click", () => shiftOrganizePage(-1));
+organizePageNext?.addEventListener("click", () => shiftOrganizePage(1));
+organizeTitleSheetBackdrop?.addEventListener("click", () => {
+  closeOrganizeTitleSheet();
+});
+organizeTitleSheetClose?.addEventListener("click", () => {
+  closeOrganizeTitleSheet();
+});
+organizeTitleForm?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  createOrganizePageFromTitle(organizeTitleInput?.value);
+});
 organizePlanEditBtn?.addEventListener("click", () => {
   focusOrganizeInput(organizePlanInput);
 });
@@ -6294,16 +6444,25 @@ organizeMemoSaveBtn?.addEventListener("click", () => {
   }
 });
 organizePlanInput?.addEventListener("focus", () => {
+  if (!getOrganizeActivePage()) {
+    return;
+  }
   if (organizePlanInput) {
     organizePlanInput.readOnly = false;
   }
 });
 organizeImproveInput?.addEventListener("focus", () => {
+  if (!getOrganizeActivePage()) {
+    return;
+  }
   if (organizeImproveInput) {
     organizeImproveInput.readOnly = false;
   }
 });
 organizeMemoInput?.addEventListener("focus", () => {
+  if (!getOrganizeActivePage()) {
+    return;
+  }
   if (organizeMemoInput) {
     organizeMemoInput.readOnly = false;
   }

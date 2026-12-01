@@ -1435,6 +1435,22 @@ body:has(.shared-page:not([hidden])) {
   resize: vertical;
 }
 
+.organize-main.is-empty {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.organize-title-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 0 8px;
+}
+
+.organize-title-submit {
+  width: 100%;
+}
+
 @media (max-width: 760px) {
   .organize-main {
     flex-direction: column;
