@@ -142,9 +142,17 @@ const scheduleView = document.getElementById("scheduleView");
 const scheduleFormView = document.getElementById("scheduleFormView");
 const addScheduleBtn = document.getElementById("addScheduleBtn");
 const scheduleFormBackBtn = document.getElementById("scheduleFormBackBtn");
+const scheduleFormEditBtn = document.getElementById("scheduleFormEditBtn");
 const scheduleFormSaveBtn = document.getElementById("scheduleFormSaveBtn");
 const scheduleTitleInput = document.getElementById("scheduleTitleInput");
 const scheduleDetailInput = document.getElementById("scheduleDetailInput");
+const scheduleEditSheet = document.getElementById("scheduleEditSheet");
+const scheduleEditSheetBackdrop = document.getElementById(
+  "scheduleEditSheetBackdrop",
+);
+const scheduleEditSheetClose = document.getElementById("scheduleEditSheetClose");
+const scheduleEditSheetTitle = document.getElementById("scheduleEditSheetTitle");
+const scheduleEditList = document.getElementById("scheduleEditList");
 const scheduleYearPickerBtn = document.getElementById("scheduleYearPickerBtn");
 const scheduleMonthPickerBtn = document.getElementById("scheduleMonthPickerBtn");
 const scheduleDayPickerBtn = document.getElementById("scheduleDayPickerBtn");
@@ -4249,9 +4257,91 @@ function openScheduleForm(values = null, entryId = null) {
   scheduleTitleInput.focus();
 }
 
+function closeScheduleEditSheet() {
+  if (!scheduleEditSheet) {
+    return;
+  }
+  scheduleEditSheet.hidden = true;
+}
+
+function renderScheduleEditList() {
+  if (!scheduleEditList) {
+    return;
+  }
+  const year = scheduleFormDate.getFullYear();
+  const monthIndex = scheduleFormDate.getMonth();
+  const monthEntries = scheduleEntriesInMonth(year, monthIndex);
+
+  if (scheduleEditSheetTitle) {
+    scheduleEditSheetTitle.textContent = `${year}년 ${monthIndex + 1}월 일정`;
+  }
+
+  scheduleEditList.replaceChildren();
+  if (!monthEntries.length) {
+    const empty = document.createElement("p");
+    empty.className = "draft-empty";
+    empty.textContent = "이 달에 저장된 일정이 없습니다";
+    scheduleEditList.appendChild(empty);
+    return;
+  }
+
+  monthEntries.forEach((entry) => {
+    const dayNumber = Number(String(entry.date || "").slice(-2)) || 0;
+    const row = document.createElement("div");
+    row.className = "draft-item";
+
+    const loadBtn = document.createElement("button");
+    loadBtn.type = "button";
+    loadBtn.className = "draft-item__main";
+    const title = entry.title || "제목 없음";
+    const preview =
+      title.length > 28 ? `${title.slice(0, 28)}…` : title;
+    const detail = entry.detail
+      ? entry.detail.length > 36
+        ? `${entry.detail.slice(0, 36)}…`
+        : entry.detail
+      : "상세 없음";
+    loadBtn.innerHTML = `<strong>${dayNumber}일. ${preview}</strong><span>${detail}</span>`;
+    loadBtn.addEventListener("click", () => {
+      closeScheduleEditSheet();
+      openScheduleForm(entry, entry.id);
+    });
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "draft-item__delete";
+    deleteBtn.textContent = "삭제";
+    deleteBtn.addEventListener("click", () => {
+      if (!window.confirm("이 일정을 삭제할까요?")) {
+        return;
+      }
+      saveScheduleEntries(
+        loadScheduleEntries().filter((item) => item.id !== entry.id),
+      );
+      showToast("일정을 삭제했습니다");
+      if (editingScheduleEntryId === entry.id) {
+        editingScheduleEntryId = null;
+        fillScheduleForm(null);
+      }
+      renderScheduleEditList();
+      renderScheduleCalendar();
+    });
+
+    row.append(loadBtn, deleteBtn);
+    scheduleEditList.appendChild(row);
+  });
+}
+
+function openScheduleEditSheet() {
+  closeSchedulePickers();
+  renderScheduleEditList();
+  scheduleEditSheet.hidden = false;
+}
+
 function closeScheduleForm() {
   editingScheduleEntryId = null;
   closeSchedulePickers();
+  closeScheduleEditSheet();
   scheduleFormView.hidden = true;
   homeHeader.hidden = false;
   scheduleView.hidden = false;
@@ -4365,35 +4455,10 @@ function renderScheduleDayDetail() {
     const item = document.createElement("article");
     item.className = "schedule-entry";
 
-    const main = document.createElement("div");
-    main.className = "schedule-entry__main";
-
     const title = document.createElement("p");
     title.className = "schedule-entry__title";
     title.textContent = `${dayNumber}일. ${entry.title || "제목 없음"}`;
-
-    const actions = document.createElement("div");
-    actions.className = "schedule-entry__actions";
-
-    const editBtn = document.createElement("button");
-    editBtn.type = "button";
-    editBtn.className = "day-memo__action";
-    editBtn.textContent = "수정";
-    editBtn.addEventListener("click", () => {
-      openScheduleForm(entry, entry.id);
-    });
-
-    const deleteBtn = document.createElement("button");
-    deleteBtn.type = "button";
-    deleteBtn.className = "day-memo__action is-danger";
-    deleteBtn.textContent = "삭제";
-    deleteBtn.addEventListener("click", () => {
-      deleteScheduleEntry(entry.id);
-    });
-
-    actions.append(editBtn, deleteBtn);
-    main.append(title, actions);
-    item.appendChild(main);
+    item.appendChild(title);
 
     if (entry.detail) {
       const detail = document.createElement("p");
@@ -5729,8 +5794,19 @@ if (addScheduleBtn) {
 if (scheduleFormBackBtn) {
   scheduleFormBackBtn.addEventListener("click", closeScheduleForm);
 }
+if (scheduleFormEditBtn) {
+  scheduleFormEditBtn.addEventListener("click", () => {
+    openScheduleEditSheet();
+  });
+}
 if (scheduleFormSaveBtn) {
   scheduleFormSaveBtn.addEventListener("click", saveScheduleEntry);
+}
+if (scheduleEditSheetBackdrop) {
+  scheduleEditSheetBackdrop.addEventListener("click", closeScheduleEditSheet);
+}
+if (scheduleEditSheetClose) {
+  scheduleEditSheetClose.addEventListener("click", closeScheduleEditSheet);
 }
 if (scheduleYearPickerBtn) {
   scheduleYearPickerBtn.addEventListener("click", () =>

@@ -2846,13 +2846,6 @@ body:has(.shared-page:not([hidden])) {
   border-bottom: 0;
 }
 
-.schedule-entry__main {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
 .schedule-entry__title {
   margin: 0;
   font-size: 15px;
@@ -2869,12 +2862,6 @@ body:has(.shared-page:not([hidden])) {
   color: #8a8174;
   line-height: 1.45;
   word-break: break-word;
-}
-
-.schedule-entry__actions {
-  display: flex;
-  gap: 8px;
-  flex-shrink: 0;
 }
 
 .day-memo__head {
