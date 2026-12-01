@@ -3632,7 +3632,7 @@ function addOrganizeMemoItem() {
   }
   organizeMemoDraft.items.push({
     id: createOrganizeMemoId(),
-    label: "새 메모",
+    label: "새 할 일",
   });
   updateOrganizeMemoEditButtons();
   renderOrganizeMemoList();
@@ -3685,7 +3685,7 @@ function saveOrganizeMemoFromEditor() {
   state.activePageId = organizeLoadedPageId;
   saveOrganizeState(state);
   renderOrganizeMemoList();
-  showToast("메모를 저장했습니다");
+  showToast("TODO를 저장했습니다");
 }
 
 function setOrganizeMemoChecked(itemId, done) {
@@ -3841,7 +3841,7 @@ function renderOrganizeMemoList() {
       input.dataset.itemId = item.id;
       input.value = item.label;
       input.maxLength = 40;
-      input.setAttribute("aria-label", "메모 이름");
+      input.setAttribute("aria-label", "할 일 이름");
       input.addEventListener("mousedown", (event) => {
         event.stopPropagation();
       });
@@ -3849,7 +3849,7 @@ function renderOrganizeMemoList() {
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "clean-item__remove";
-      remove.setAttribute("aria-label", "메모 삭제");
+      remove.setAttribute("aria-label", "할 일 삭제");
       remove.textContent = "×";
       remove.addEventListener("click", (event) => {
         event.preventDefault();
