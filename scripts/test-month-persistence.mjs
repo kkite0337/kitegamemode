@@ -100,3 +100,95 @@ if (!entries.some((item) => item.date.startsWith("2025-11-"))) {
 }
 
 console.log("ok: month memo + calendar + language records persist across months");
+
+const ROUTINE_KEY = "test-routine-week";
+
+function normalizeWeekBucket(bucket) {
+  if (!bucket || typeof bucket !== "object" || Array.isArray(bucket)) {
+    return { checks: {}, cleaning: {}, exercise: {}, memo: "", labels: { cleaning: {}, exercise: {}, routine: {} } };
+  }
+  return {
+    checks: bucket.checks && typeof bucket.checks === "object" ? bucket.checks : {},
+    cleaning: bucket.cleaning && typeof bucket.cleaning === "object" ? bucket.cleaning : {},
+    exercise: bucket.exercise && typeof bucket.exercise === "object" ? bucket.exercise : {},
+    memo: typeof bucket.memo === "string" ? bucket.memo : "",
+    labels: bucket.labels && typeof bucket.labels === "object" ? bucket.labels : { cleaning: {}, exercise: {}, routine: {} },
+  };
+}
+
+function saveRoutineWeekState(state) {
+  let existing = null;
+  try {
+    const raw = localStorage.getItem(ROUTINE_KEY);
+    existing = raw ? JSON.parse(raw) : null;
+  } catch {
+    existing = null;
+  }
+  const existingWeeks =
+    existing?.weeks && typeof existing.weeks === "object" ? existing.weeks : {};
+  const weeks = { ...existingWeeks };
+  Object.entries(state.weeks || {}).forEach(([weekKey, bucket]) => {
+    weeks[weekKey] = normalizeWeekBucket(bucket);
+  });
+  writeJson(ROUTINE_KEY, {
+    activeWeekKey: state.activeWeekKey || "",
+    weeks,
+  });
+}
+
+saveRoutineWeekState({
+  activeWeekKey: "2025-11-24",
+  weeks: {
+    "2025-11-24": {
+      checks: { morning: { "2025-11-25": true } },
+      cleaning: { laundry: true },
+      exercise: {},
+      memo: "11월 4주차 메모",
+    },
+  },
+});
+
+saveRoutineWeekState({
+  activeWeekKey: "2025-12-01",
+  weeks: {
+    "2025-12-01": {
+      checks: {},
+      cleaning: {},
+      exercise: {},
+      memo: "",
+    },
+  },
+});
+
+const routineState = JSON.parse(localStorage.getItem(ROUTINE_KEY));
+if (!routineState.weeks["2025-11-24"]?.checks?.morning?.["2025-11-25"]) {
+  throw new Error("routine past-week checks were dropped on rollover");
+}
+if (routineState.weeks["2025-11-24"].memo !== "11월 4주차 메모") {
+  throw new Error("routine past-week memo was dropped on rollover");
+}
+if (!routineState.weeks["2025-12-01"]) {
+  throw new Error("routine current week bucket missing after rollover");
+}
+
+saveRoutineWeekState({
+  activeWeekKey: "2025-12-01",
+  weeks: {
+    "2025-11-24": {
+      checks: { morning: { "2025-11-25": true } },
+      cleaning: { laundry: true },
+      exercise: {},
+      memo: "자동저장된 지난주 메모",
+    },
+  },
+});
+
+const flushed = JSON.parse(localStorage.getItem(ROUTINE_KEY));
+if (flushed.weeks["2025-11-24"].memo !== "자동저장된 지난주 메모") {
+  throw new Error("routine memo flush for past week failed");
+}
+if (!flushed.weeks["2025-12-01"]) {
+  throw new Error("flushing past-week memo dropped the current week bucket");
+}
+
+console.log("ok: routine week checks + memos persist across week rollover");

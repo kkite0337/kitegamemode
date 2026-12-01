@@ -1912,6 +1912,7 @@ function setActiveSection(section) {
   }
 
   if (activeSection !== "routine") {
+    flushRoutineMemo();
     closeRoutineSheet();
   }
 
@@ -2137,7 +2138,15 @@ function loadRoutineWeekState() {
 }
 
 function saveRoutineWeekState(state) {
-  const existing = readJson(ROUTINE_WEEK_KEY, null);
+  // Read the latest disk snapshot directly so a partial in-memory write
+  // can never drop older week buckets.
+  let existing = null;
+  try {
+    const raw = localStorage.getItem(ROUTINE_WEEK_KEY);
+    existing = raw ? JSON.parse(raw) : null;
+  } catch {
+    existing = null;
+  }
   const existingWeeks = {
     ...legacyRoutineWeekMap(existing),
     ...normalizeRoutineWeekMap(existing?.weeks),
@@ -2150,7 +2159,7 @@ function saveRoutineWeekState(state) {
     weeks[weekKey] = bucket;
   });
 
-  writeJson(ROUTINE_WEEK_KEY, {
+  return writeJson(ROUTINE_WEEK_KEY, {
     activeWeekKey:
       typeof state?.activeWeekKey === "string" ? state.activeWeekKey : "",
     weeks,
@@ -2189,8 +2198,10 @@ function ensureRoutineWeek({ notify = false, followCurrentWeek = notify } = {}) 
   }
 
   if (followCurrentWeek || !routineViewMonday) {
+    flushRoutineMemo();
     clearRoutineItemEditModes();
     routineViewMonday = startOfWeekMonday();
+    routineMemoLoadedWeek = "";
   }
 
   if (rolled && notify && activeSection === "routine") {
@@ -2284,9 +2295,11 @@ function shiftRoutineWeek(delta) {
   if (!routineViewMonday) {
     routineViewMonday = startOfWeekMonday();
   }
+  flushRoutineMemo();
   const next = new Date(routineViewMonday);
   next.setDate(routineViewMonday.getDate() + delta * 7);
   routineViewMonday = next;
+  routineMemoLoadedWeek = "";
   clearRoutineItemEditModes();
   renderRoutineBoard();
 }
@@ -2619,20 +2632,46 @@ function getRoutineMemo(weekKey = viewedRoutineWeekKey()) {
   return weekBucket(weekKey).memo || "";
 }
 
+function saveRoutineMemoForWeek(weekKey, text) {
+  if (!weekKey) {
+    return false;
+  }
+  const state = loadRoutineWeekState();
+  const weeks = { ...state.weeks };
+  const bucket = normalizeWeekBucket(weeks[weekKey]);
+  bucket.memo = String(text || "");
+  weeks[weekKey] = bucket;
+  return saveRoutineWeekState({
+    activeWeekKey: state.activeWeekKey || weekKey,
+    weeks,
+  });
+}
+
 function saveRoutineMemo(text) {
   ensureRoutineWeek();
   const weekKey = viewedRoutineWeekKey();
-  const state = loadRoutineWeekState();
-  const bucket = normalizeWeekBucket(state.weeks[weekKey]);
-  bucket.memo = text;
-  state.weeks = { ...state.weeks, [weekKey]: bucket };
-  saveRoutineWeekState(state);
+  const saved = saveRoutineMemoForWeek(weekKey, text);
+  routineMemoLoadedWeek = weekKey;
+  return saved;
+}
+
+function flushRoutineMemo() {
+  if (!routineMemoInput || !routineMemoLoadedWeek) {
+    return;
+  }
+  saveRoutineMemoForWeek(routineMemoLoadedWeek, routineMemoInput.value);
 }
 
 function renderRoutineMemo() {
+  if (!routineMemoInput) {
+    return;
+  }
   const weekKey = viewedRoutineWeekKey();
   if (routineMemoLoadedWeek === weekKey) {
     return;
+  }
+  if (routineMemoLoadedWeek) {
+    flushRoutineMemo();
   }
   routineMemoInput.value = getRoutineMemo(weekKey);
   routineMemoLoadedWeek = weekKey;
