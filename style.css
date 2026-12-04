@@ -3873,6 +3873,10 @@ body:has(.shared-page:not([hidden])) {
   word-break: break-word;
 }
 
+#workoutSelectedDayList .schedule-entry__detail {
+  white-space: pre-wrap;
+}
+
 .schedule-entry.schedule-entry--selected {
   display: block;
   width: 100%;
