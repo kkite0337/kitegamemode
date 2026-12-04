@@ -213,7 +213,6 @@ const scheduleTodoSaveBtn = document.getElementById("scheduleTodoSaveBtn");
 const scheduleDayTodoTitle = document.getElementById("scheduleDayTodoTitle");
 const scheduleDayTodoCount = document.getElementById("scheduleDayTodoCount");
 const scheduleDayTodoList = document.getElementById("scheduleDayTodoList");
-const scheduleDayTodoEmpty = document.getElementById("scheduleDayTodoEmpty");
 const scheduleDayTodoAddBtn = document.getElementById("scheduleDayTodoAddBtn");
 const scheduleDayTodoEditBtn = document.getElementById("scheduleDayTodoEditBtn");
 const scheduleDayTodoSaveBtn = document.getElementById("scheduleDayTodoSaveBtn");
@@ -6177,12 +6176,12 @@ function renderScheduleDayTodoList() {
   const bucket = currentScheduleDayTodoBucket();
   const items = bucket.items;
   const doneCount = items.filter((item) => Boolean(bucket.checked[item.id])).length;
-  scheduleDayTodoTitle.textContent = `${parseDateKey(viewKey).getDate()}일 투두`;
+  const viewed = parseDateKey(viewKey);
+  scheduleDayTodoTitle.textContent = sameDay(viewed, todayDate())
+    ? "오늘 투두"
+    : `${viewed.getDate()}일 투두`;
   scheduleDayTodoCount.textContent = `${doneCount}/${items.length}`;
   scheduleDayTodoList.replaceChildren();
-  if (scheduleDayTodoEmpty) {
-    scheduleDayTodoEmpty.hidden = items.length > 0;
-  }
 
   items.forEach((item) => {
     const done = Boolean(bucket.checked[item.id]);
@@ -6699,7 +6698,7 @@ function scheduleSelectedDayLabel(date) {
   if (sameDay(date, today)) {
     return "오늘 일정";
   }
-  return `${date.getMonth() + 1}월 ${date.getDate()}일 일정`;
+  return `${date.getDate()}일 일정`;
 }
 
 function renderScheduleSelectedDayPanel() {
