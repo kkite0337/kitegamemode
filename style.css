@@ -2441,19 +2441,28 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .pdf-table.pdf-table--economy {
-  table-layout: auto;
+  table-layout: fixed;
 }
 
 .pdf-table--economy th:nth-child(1),
-.pdf-table--economy td:nth-child(1) {
-  width: 1%;
+.pdf-table--economy td:nth-child(1),
+.pdf-table--economy th:nth-child(3),
+.pdf-table--economy td:nth-child(3) {
+  width: 68px;
   white-space: nowrap;
   padding-left: 8px;
   padding-right: 8px;
 }
 
+.pdf-table--economy th:nth-child(3),
+.pdf-table--economy td:nth-child(3) {
+  border-left: 1px solid #e7dfd0;
+}
+
 .pdf-table--economy th:nth-child(2),
-.pdf-table--economy td:nth-child(2) {
+.pdf-table--economy td:nth-child(2),
+.pdf-table--economy th:nth-child(4),
+.pdf-table--economy td:nth-child(4) {
   width: auto;
 }
 

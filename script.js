@@ -7776,7 +7776,8 @@ function buildPdfSheet(year, monthIndex) {
   table.className = "pdf-table pdf-table--economy";
 
   const thead = document.createElement("thead");
-  thead.innerHTML = "<tr><th>날짜/분류</th><th>메모상세</th></tr>";
+  thead.innerHTML =
+    "<tr><th>날짜/분류</th><th>메모상세</th><th>날짜/분류</th><th>메모상세</th></tr>";
   table.appendChild(thead);
   const tbody = document.createElement("tbody");
   const monthMemos = memosInMonth(year, monthIndex);
@@ -7784,53 +7785,19 @@ function buildPdfSheet(year, monthIndex) {
   if (!monthMemos.length) {
     const emptyRow = document.createElement("tr");
     emptyRow.innerHTML =
-      '<td colspan="2" style="text-align:center;color:#8a8174;font-weight:700;">이번 달 작성된 메모가 없습니다.</td>';
+      '<td colspan="4" style="text-align:center;color:#8a8174;font-weight:700;">이번 달 작성된 메모가 없습니다.</td>';
     tbody.appendChild(emptyRow);
   } else {
-    monthMemos.forEach((memo) => {
-      const category = categoryById(memo.category);
+    for (let index = 0; index < monthMemos.length; index += 2) {
       const tr = document.createElement("tr");
-
-      const dateCell = document.createElement("td");
-      const dateLine = document.createElement("div");
-      dateLine.className = "pdf-date-line";
-      const month = Number(String(memo.date).slice(5, 7));
-      const day = Number(String(memo.date).slice(8, 10));
-      dateLine.textContent = `${month}월 ${day}일`;
-
-      const cat = document.createElement("span");
-      cat.className = "pdf-cat";
-      const dot = document.createElement("span");
-      dot.className = "category-dot";
-      dot.style.background = category?.color || "#8a8174";
-      const label = document.createElement("span");
-      label.textContent = category?.label || "미분류";
-      cat.append(dot, label);
-      dateCell.append(dateLine, cat);
-
-      const detailCell = document.createElement("td");
-      const detail = document.createElement("div");
-      detail.className = "pdf-memo-detail";
-      if (memo.url) {
-        const url = document.createElement("div");
-        url.className = "pdf-memo-url";
-        url.textContent = memo.url;
-        detail.appendChild(url);
+      tr.append(...buildEconomyPdfMemoCells(monthMemos[index]));
+      if (monthMemos[index + 1]) {
+        tr.append(...buildEconomyPdfMemoCells(monthMemos[index + 1]));
+      } else {
+        tr.append(document.createElement("td"), document.createElement("td"));
       }
-      if (memo.body) {
-        const body = document.createElement("div");
-        body.className = "pdf-memo-body";
-        body.textContent = memo.body;
-        detail.appendChild(body);
-      }
-      if (!memo.url && !memo.body) {
-        detail.textContent = "-";
-      }
-      detailCell.appendChild(detail);
-
-      tr.append(dateCell, detailCell);
       tbody.appendChild(tr);
-    });
+    }
   }
 
   table.appendChild(tbody);
@@ -7838,6 +7805,47 @@ function buildPdfSheet(year, monthIndex) {
   root.appendChild(tableWrap);
   host.appendChild(root);
   return { host, root };
+}
+
+function buildEconomyPdfMemoCells(memo) {
+  const category = categoryById(memo.category);
+  const dateCell = document.createElement("td");
+  const dateLine = document.createElement("div");
+  dateLine.className = "pdf-date-line";
+  const month = Number(String(memo.date).slice(5, 7));
+  const day = Number(String(memo.date).slice(8, 10));
+  dateLine.textContent = `${month}월 ${day}일`;
+
+  const cat = document.createElement("span");
+  cat.className = "pdf-cat";
+  const dot = document.createElement("span");
+  dot.className = "category-dot";
+  dot.style.background = category?.color || "#8a8174";
+  const label = document.createElement("span");
+  label.textContent = category?.label || "미분류";
+  cat.append(dot, label);
+  dateCell.append(dateLine, cat);
+
+  const detailCell = document.createElement("td");
+  const detail = document.createElement("div");
+  detail.className = "pdf-memo-detail";
+  if (memo.url) {
+    const url = document.createElement("div");
+    url.className = "pdf-memo-url";
+    url.textContent = memo.url;
+    detail.appendChild(url);
+  }
+  if (memo.body) {
+    const body = document.createElement("div");
+    body.className = "pdf-memo-body";
+    body.textContent = memo.body;
+    detail.appendChild(body);
+  }
+  if (!memo.url && !memo.body) {
+    detail.textContent = "-";
+  }
+  detailCell.appendChild(detail);
+  return [dateCell, detailCell];
 }
 
 function waitForPaint() {
