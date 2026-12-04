@@ -3333,13 +3333,30 @@ body:has(.shared-page:not([hidden])) {
     min-height: auto;
   }
 
-  /* 일정: 캘린더 → 월별 일정 → 선택일 일정/투두 */
-  #scheduleView .home-right {
+  /* 일정: 달력 → 개별 일정 → 개별 투두 → 월별 투두 → 월별 일정 */
+  #scheduleView .home-right,
+  #scheduleView .side-panel {
+    display: contents;
+  }
+
+  #scheduleView #scheduleCalendar {
     order: 1;
   }
 
-  #scheduleView .side-panel {
+  #scheduleView #scheduleSelectedDayBox {
     order: 2;
+  }
+
+  #scheduleView #scheduleDayTodoBox {
+    order: 3;
+  }
+
+  #scheduleView #scheduleTodoBox {
+    order: 4;
+  }
+
+  #scheduleView #scheduleDayDetail {
+    order: 5;
   }
 
   #workoutView .home-right {
