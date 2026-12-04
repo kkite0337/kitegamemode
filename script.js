@@ -4447,40 +4447,25 @@ function renderRoutineWeekCalendar() {
   daysEl.replaceChildren();
 
   days.forEach((day, index) => {
-    const key = dateKey(day);
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "calendar-cell routine-week-cal__day";
+    const cell = document.createElement("div");
+    cell.className = "calendar-cell routine-week-cal__day";
     const weekday = document.createElement("span");
     weekday.className = "routine-week-cal__weekday";
     weekday.textContent = ROUTINE_DAY_LABELS[index];
     const dateNum = document.createElement("span");
     dateNum.className = "routine-week-cal__date";
     dateNum.textContent = String(day.getDate());
-    button.append(weekday, dateNum);
-    button.setAttribute(
-      "aria-label",
-      `${day.getMonth() + 1}월 ${day.getDate()}일 ${ROUTINE_DAY_LABELS[index]}`,
-    );
+    cell.append(weekday, dateNum);
 
     if (index === 5) {
-      button.classList.add("is-sat");
+      cell.classList.add("is-sat");
     } else if (index === 6) {
-      button.classList.add("is-sun");
+      cell.classList.add("is-sun");
     }
     if (sameDay(day, today)) {
-      button.classList.add("is-today");
+      cell.classList.add("is-today");
     }
-    if (selectedWorkoutDateKey === key) {
-      button.classList.add("is-selected");
-    }
-
-    button.addEventListener("click", () => {
-      selectedWorkoutDateKey = key;
-      renderRoutineWeekCalendar();
-      renderWorkoutSelectedDayPanels();
-    });
-    daysEl.appendChild(button);
+    daysEl.appendChild(cell);
   });
 }
 
