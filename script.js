@@ -8395,7 +8395,7 @@ async function savePdfFromRoot(root, filename, button) {
     await waitForPaint();
     await html2pdf()
       .set({
-        margin: [0, 0, 0, 0],
+        margin: [7.4, 0, 7.4, 0],
         filename,
         image: { type: "jpeg", quality: 0.98 },
         html2canvas: {

@@ -2013,7 +2013,7 @@ body:has(.shared-page:not([hidden])) {
   position: relative;
   width: 100%;
   max-width: 100%;
-  padding: 28px;
+  padding: 0 28px;
   background: #fff;
   color: #222;
   font-family: Pretendard, "Apple SD Gothic Neo", sans-serif;
