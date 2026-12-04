@@ -84,13 +84,14 @@ const CATEGORIES = [
 ];
 
 const WORKOUT_CATEGORIES = [
-  { id: "cardio", label: "유산소", color: "#f97316", soft: "#d0a06f" },
-  { id: "stretch", label: "스트레칭", color: "#22c55e", soft: "#7a9e72" },
-  { id: "upper", label: "상체", color: "#3b82f6", soft: "#6f8fb5" },
-  { id: "lower", label: "하체", color: "#eab308", soft: "#c4ae5a" },
-  { id: "abs", label: "복부", color: "#a855f7", soft: "#9a78ad" },
-  { id: "diet", label: "다이어트", color: "#ef4444", soft: "#c47b6f" },
+  { id: "cardio", label: "유산소", color: "#e53935", soft: "#e7a3a0" },
+  { id: "stretch", label: "스트레칭", color: "#fb8c00", soft: "#e7c08a" },
+  { id: "upper", label: "상체", color: "#fdd835", soft: "#e6d98a" },
+  { id: "lower", label: "하체", color: "#43a047", soft: "#9dc49a" },
+  { id: "abs", label: "복부", color: "#1e88e5", soft: "#8eb6dd" },
+  { id: "diet", label: "다이어트", color: "#8e24aa", soft: "#c49ac8" },
 ];
+const WORKOUT_STRIPE_IDLE = "#f6f4ef";
 
 const SCHEDULE_CATEGORIES = [
   { id: "event", label: "일정", color: "#f97316", soft: "#d0a06f", ink: "#a56b2f" },
@@ -4311,6 +4312,7 @@ function renderRoutineBoard() {
   const today = todayDate();
 
   routineWeekTitle.textContent = formatRoutineWeekTitle(monday);
+  renderWorkoutSelectedDayPanels();
   renderCleaningList();
   renderExerciseList();
   renderRoutineMemo();
@@ -6791,20 +6793,30 @@ function renderWorkoutCalendar() {
       `${workoutViewYear}년 ${workoutViewMonth + 1}월 ${day}일`,
     );
 
+    const entry = workoutEntryForDate(key);
+    const items = entry?.items && typeof entry.items === "object" ? entry.items : {};
+    const stripes = document.createElement("span");
+    stripes.className = "workout-stripes";
+    stripes.setAttribute("aria-hidden", "true");
+    let activeCount = 0;
+    WORKOUT_CATEGORIES.forEach((category) => {
+      const band = document.createElement("span");
+      const active = Object.prototype.hasOwnProperty.call(items, category.id);
+      if (active) {
+        activeCount += 1;
+      }
+      band.style.background = active ? category.color : WORKOUT_STRIPE_IDLE;
+      stripes.appendChild(band);
+    });
+    cell.appendChild(stripes);
+
     const number = document.createElement("span");
     number.className = "calendar-day";
     number.textContent = String(day);
     cell.appendChild(number);
 
-    const entry = workoutEntryForDate(key);
-    const category = entry
-      ? WORKOUT_CATEGORIES.find((item) =>
-          Object.prototype.hasOwnProperty.call(entry.items || {}, item.id),
-        )
-      : null;
-    if (category) {
-      cell.classList.add("has-memo");
-      cell.style.background = category.soft;
+    if (activeCount > 0) {
+      cell.classList.add("has-workout");
     } else if (sameDay(date, today)) {
       cell.classList.add("is-today");
     }
@@ -6820,6 +6832,85 @@ function renderWorkoutCalendar() {
   }
 
   renderWorkoutChart();
+  renderWorkoutSelectedDayPanels();
+}
+
+function ensureWorkoutSelectedDateKey() {
+  if (selectedWorkoutDateKey) {
+    return selectedWorkoutDateKey;
+  }
+  selectedWorkoutDateKey = dateKey(todayDate());
+  return selectedWorkoutDateKey;
+}
+
+function workoutSelectedDayLabel(date) {
+  if (sameDay(date, todayDate())) {
+    return "오늘의 운동";
+  }
+  return `${date.getMonth() + 1}월 ${date.getDate()}일의 운동`;
+}
+
+function fillWorkoutSelectedDayPanel(titleEl, hintEl, contentEl, listEl, key) {
+  if (!titleEl || !hintEl || !contentEl || !listEl) {
+    return;
+  }
+  const selectedDate = parseDateKey(key);
+  titleEl.textContent = workoutSelectedDayLabel(selectedDate);
+  const entry = workoutEntryForDate(key);
+  const items = entry?.items && typeof entry.items === "object" ? entry.items : {};
+  const checked = WORKOUT_CATEGORIES.filter((category) =>
+    Object.prototype.hasOwnProperty.call(items, category.id),
+  );
+
+  if (!checked.length) {
+    hintEl.hidden = false;
+    hintEl.textContent = "이 날짜의 운동이 없습니다.";
+    contentEl.hidden = true;
+    listEl.replaceChildren();
+    return;
+  }
+
+  hintEl.hidden = true;
+  contentEl.hidden = false;
+  listEl.replaceChildren();
+  checked.forEach((category) => {
+    const item = document.createElement("article");
+    item.className = "schedule-entry schedule-entry--selected";
+    const body = document.createElement("div");
+    body.className = "schedule-entry__body";
+    const title = document.createElement("p");
+    title.className = "schedule-entry__title";
+    title.textContent = category.label;
+    title.style.borderLeftColor = category.color;
+    body.appendChild(title);
+    const detailText = String(items[category.id] || "").trim();
+    if (detailText) {
+      const detail = document.createElement("p");
+      detail.className = "schedule-entry__detail";
+      detail.textContent = detailText;
+      body.appendChild(detail);
+    }
+    item.appendChild(body);
+    listEl.appendChild(item);
+  });
+}
+
+function renderWorkoutSelectedDayPanels() {
+  const key = ensureWorkoutSelectedDateKey();
+  fillWorkoutSelectedDayPanel(
+    document.getElementById("workoutSelectedDayTitle"),
+    document.getElementById("workoutSelectedDayHint"),
+    document.getElementById("workoutSelectedDayContent"),
+    document.getElementById("workoutSelectedDayList"),
+    key,
+  );
+  fillWorkoutSelectedDayPanel(
+    document.getElementById("routineWorkoutDayTitle"),
+    document.getElementById("routineWorkoutDayHint"),
+    document.getElementById("routineWorkoutDayContent"),
+    document.getElementById("routineWorkoutDayList"),
+    key,
+  );
 }
 
 function shiftWorkoutMonth(delta) {

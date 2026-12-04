@@ -2933,6 +2933,14 @@ body:has(.shared-page:not([hidden])) {
     order: 2;
   }
 
+  #workoutView .home-right {
+    order: 1;
+  }
+
+  #workoutView .side-panel {
+    order: 2;
+  }
+
   /* 경제/언어: 달성률 → 통계/공부시간 → 캘린더 → 메모 */
   #calendarView .side-panel,
   #languageView .side-panel {
@@ -3096,6 +3104,42 @@ body:has(.shared-page:not([hidden])) {
 
 .calendar-day {
   line-height: 1;
+}
+
+#workoutCalendarGrid .calendar-cell {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  background: #f6f4ef;
+}
+
+#workoutCalendarGrid .workout-stripes {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#workoutCalendarGrid .workout-stripes span {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+#workoutCalendarGrid .calendar-day {
+  position: relative;
+  z-index: 1;
+  font-weight: 800;
+}
+
+#workoutCalendarGrid .calendar-cell.has-workout .calendar-day {
+  color: #fff;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+#workoutView .side-panel__box--day-schedule,
+#routineWorkoutDayBox {
+  flex: 0 1 auto;
+  max-height: none;
 }
 
 .day-detail {
