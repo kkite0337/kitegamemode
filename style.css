@@ -4006,10 +4006,6 @@ body:has(.shared-page:not([hidden])) {
   width: 100%;
 }
 
-#langDayDetail .day-detail__title {
-  text-align: left;
-}
-
 .lang-day-actions {
   display: flex;
   align-items: center;
