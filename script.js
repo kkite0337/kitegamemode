@@ -2982,7 +2982,25 @@ function flushRoutineMemo() {
   saveRoutineDayMemosForWeek(routineMemoLoadedWeek, readRoutineDayMemosFromDom());
 }
 
+function renderRoutineMemoLabels() {
+  if (!routineViewMonday) {
+    return;
+  }
+  const days = weekDateList(routineViewMonday);
+  const today = todayDate();
+  document.querySelectorAll("#routineDayMemos .routine-day-memo__label").forEach((label, index) => {
+    const day = days[index];
+    const dateEl = label.querySelector(".routine-day-memo__date");
+    if (!day || !dateEl) {
+      return;
+    }
+    dateEl.textContent = String(day.getDate());
+    label.classList.toggle("is-today", sameDay(day, today));
+  });
+}
+
 function renderRoutineMemo() {
+  renderRoutineMemoLabels();
   if (!routineDayMemoInputs.length) {
     return;
   }
