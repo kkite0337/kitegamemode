@@ -2955,36 +2955,20 @@ function routineMemoMetrics(input) {
   };
 }
 
-function routinePdfMemoMeasure() {
-  let body = document.getElementById("routinePdfMemoMeasure");
-  if (body) {
-    return body;
-  }
-  body = document.createElement("div");
-  body.id = "routinePdfMemoMeasure";
-  body.className = "pdf-day-memo__body";
-  body.style.position = "fixed";
-  body.style.left = "0";
-  body.style.top = "0";
-  body.style.width = "352px";
-  body.style.height = "auto";
-  body.style.minHeight = "0";
-  body.style.visibility = "hidden";
-  body.style.pointerEvents = "none";
-  document.body.appendChild(body);
-  return body;
+function routineMemoContentHeight(input) {
+  const previousHeight = input.style.height;
+  const previousMin = input.style.minHeight;
+  input.style.minHeight = "0px";
+  input.style.height = "0px";
+  const full = input.scrollHeight;
+  input.style.minHeight = previousMin;
+  input.style.height = previousHeight;
+  return full;
 }
 
 function routineMemoLineCount(input) {
-  const body = routinePdfMemoMeasure();
-  const text = String(input.value || "");
-  body.textContent = text || "\u00a0";
-  const style = getComputedStyle(body);
-  const line = parseFloat(style.lineHeight) || 18;
-  const pad = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
-  const border =
-    (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
-  return Math.max(1, Math.round((body.scrollHeight - pad - border) / line));
+  const { line, pad, border } = routineMemoMetrics(input);
+  return Math.max(1, Math.round((routineMemoContentHeight(input) - pad - border) / line));
 }
 
 function routineMemoLineTotal() {
@@ -2995,10 +2979,12 @@ function fitRoutineDayMemoInput(input) {
   if (!input) {
     return;
   }
-  input.style.height = "auto";
   const { line, pad, border } = routineMemoMetrics(input);
   const min = Math.ceil(line + pad + border);
-  input.style.height = `${Math.max(min, input.scrollHeight)}px`;
+  const full = routineMemoContentHeight(input);
+  const lines = Math.max(1, Math.round((full - pad - border) / line));
+  input.rows = lines;
+  input.style.height = `${Math.max(min, full)}px`;
 }
 
 function enforceRoutineMemoLimit(input) {
@@ -8559,11 +8545,10 @@ function buildRoutinePdfWeek(monday) {
     cell.className = "pdf-week-cal__day";
     if (index === 5) {
       cell.classList.add("is-sat");
+      cell.style.color = "#2563eb";
     } else if (index === 6) {
       cell.classList.add("is-sun");
-    }
-    if (sameDay(day, today)) {
-      cell.classList.add("is-today");
+      cell.style.color = "#c2410c";
     }
     const weekday = document.createElement("span");
     weekday.className = "pdf-week-cal__weekday";
@@ -8614,8 +8599,10 @@ function buildRoutinePdfWeek(monday) {
   days.forEach((day, index) => {
     const cell = document.createElement("span");
     cell.className = "pdf-routine-matrix__day";
-    if (sameDay(day, today)) {
-      cell.classList.add("is-today");
+    if (index === 5) {
+      cell.style.color = "#2563eb";
+    } else if (index === 6) {
+      cell.style.color = "#c2410c";
     }
     const dateNum = document.createElement("span");
     dateNum.className = "pdf-routine-matrix__date";
@@ -8661,8 +8648,12 @@ function buildRoutinePdfWeek(monday) {
     label.className = "pdf-day-memo__label";
     if (index === 5) {
       label.classList.add("is-sat");
+      label.style.color = "#2563eb";
     } else if (index === 6) {
       label.classList.add("is-sun");
+      label.style.color = "#c2410c";
+    } else {
+      label.style.color = "#8a8174";
     }
     const dateNum = document.createElement("span");
     dateNum.className = "pdf-day-memo__date";
@@ -8671,8 +8662,21 @@ function buildRoutinePdfWeek(monday) {
     weekday.className = "pdf-day-memo__weekday";
     weekday.textContent = ROUTINE_DAY_LABELS[index];
     label.append(dateNum, weekday);
-    const body = document.createElement("p");
+    const body = document.createElement("div");
     body.className = "pdf-day-memo__body";
+    body.style.display = "block";
+    body.style.boxSizing = "border-box";
+    body.style.minHeight = "34px";
+    body.style.padding = "8px 10px";
+    body.style.border = "1px solid #e7dfd0";
+    body.style.boxShadow = "inset 0 0 0 1px #e7dfd0";
+    body.style.borderRadius = "10px";
+    body.style.background = "#ffffff";
+    body.style.whiteSpace = "pre-wrap";
+    body.style.fontSize = "14px";
+    body.style.lineHeight = "1.5";
+    body.style.fontWeight = "600";
+    body.style.color = "#222222";
     body.textContent = text || "\u00a0";
     line.append(label, body);
     memoList.appendChild(line);
