@@ -324,7 +324,7 @@ const langAchievePercent = document.getElementById("langAchievePercent");
 const langAchieveCount = document.getElementById("langAchieveCount");
 const langAchieveBarFill = document.getElementById("langAchieveBarFill");
 const langStudyTotal = document.getElementById("langStudyTotal");
-const langStudyHint = document.getElementById("langStudyHint");
+const langStudyCategoryList = document.getElementById("langStudyCategoryList");
 const langCalendarTitle = document.getElementById("langCalendarTitle");
 const langCalendarGrid = document.getElementById("langCalendarGrid");
 const langCalendarPrev = document.getElementById("langCalendarPrev");
@@ -5391,11 +5391,51 @@ function languageMinutesInMonth(year, monthIndex) {
   }, 0);
 }
 
+function languageMinutesByCategory(year, monthIndex) {
+  const prefix = monthPrefix(year, monthIndex);
+  const totals = Object.fromEntries(LANG_CATEGORIES.map((item) => [item.id, 0]));
+  loadLanguageEntries().forEach((entry) => {
+    if (typeof entry.date !== "string" || !entry.date.startsWith(prefix)) {
+      return;
+    }
+    if (!Object.prototype.hasOwnProperty.call(totals, entry.category)) {
+      return;
+    }
+    const start = timeToMinutes(entry.startTime);
+    const end = timeToMinutes(entry.endTime);
+    if (start === null || end === null || end <= start) {
+      return;
+    }
+    totals[entry.category] += end - start;
+  });
+  return totals;
+}
+
 function renderLanguageStudyTimePanel() {
   const totalMinutes = languageMinutesInMonth(langViewYear, langViewMonth);
   langStudyTotal.textContent = formatMinutesLabel(totalMinutes);
-  langStudyHint.textContent =
-    totalMinutes > 0 ? "이번 달 총 공부시간" : "아직 기록된 공부시간이 없습니다";
+  if (!langStudyCategoryList) {
+    return;
+  }
+  const totals = languageMinutesByCategory(langViewYear, langViewMonth);
+  langStudyCategoryList.replaceChildren();
+  LANG_CATEGORIES.forEach((category) => {
+    const row = document.createElement("div");
+    row.className = "lang-study-cat";
+    const name = document.createElement("span");
+    name.className = "lang-study-cat__name";
+    const dot = document.createElement("span");
+    dot.className = "category-dot";
+    dot.style.background = category.color;
+    const label = document.createElement("span");
+    label.textContent = category.label;
+    name.append(dot, label);
+    const time = document.createElement("span");
+    time.className = "lang-study-cat__time";
+    time.textContent = formatMinutesLabel(totals[category.id] || 0);
+    row.append(name, time);
+    langStudyCategoryList.appendChild(row);
+  });
 }
 
 function renderLanguageCalendar() {

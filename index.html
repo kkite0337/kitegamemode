@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-436";
+      const BUILD = "20260301-437";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-436">
+  <link rel="stylesheet" href="style.css?v=20260301-437">
 </head>
 <body>
   <main class="app">
@@ -895,12 +895,17 @@
             </div>
             <div class="side-panel__box side-panel__box--rate" id="langStudyBox">
               <div class="side-box-head">
-                <h2 class="side-box-title">공부시간</h2>
+                <h2 class="side-box-title">이번 달 총 공부시간</h2>
               </div>
               <div class="study-time-body">
                 <p class="study-time-total" id="langStudyTotal">0분</p>
-                <p class="study-time-hint" id="langStudyHint">이번 달 총 공부시간</p>
               </div>
+            </div>
+            <div class="side-panel__box side-panel__box--rate" id="langStudyByCategoryBox">
+              <div class="side-box-head">
+                <h2 class="side-box-title">분류별 공부시간</h2>
+              </div>
+              <div class="lang-study-cats" id="langStudyCategoryList"></div>
             </div>
             <div class="side-panel__box side-panel__box--memo side-panel__box--month-memo" id="langMonthMemoBox">
               <div class="side-box-head">
@@ -1192,6 +1197,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-372"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-436"></script>
+  <script src="script.js?v=20260301-437"></script>
 </body>
 </html>

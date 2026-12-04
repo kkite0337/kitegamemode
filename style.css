@@ -3458,6 +3458,37 @@ body:has(.shared-page:not([hidden])) {
   color: #5c574e;
 }
 
+.lang-study-cats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lang-study-cat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lang-study-cat__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #222;
+}
+
+.lang-study-cat__time {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 800;
+  color: #d97706;
+}
+
 .chart-empty {
   margin: 0;
   text-align: center;
@@ -3743,14 +3774,18 @@ body:has(.shared-page:not([hidden])) {
     order: 2;
   }
 
+  #languageView #langStudyByCategoryBox {
+    order: 3;
+  }
+
   #calendarView .home-right,
   #languageView .home-right {
-    order: 3;
+    order: 4;
   }
 
   #calendarView #economyMonthMemoBox,
   #languageView #langMonthMemoBox {
-    order: 4;
+    order: 5;
   }
 }
 
