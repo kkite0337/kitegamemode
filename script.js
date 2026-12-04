@@ -137,6 +137,7 @@ const addMemoBtn = document.getElementById("addMemoBtn");
 const pdfBtn = document.getElementById("pdfBtn");
 const langPdfBtn = document.getElementById("langPdfBtn");
 const routinePdfBtn = document.getElementById("routinePdfBtn");
+const workoutPdfBtn = document.getElementById("workoutPdfBtn");
 const homeHeader = document.getElementById("homeHeader");
 const calendarView = document.getElementById("calendarView");
 const memoView = document.getElementById("memoView");
@@ -8580,6 +8581,10 @@ async function savePdfFromRoot(root, filename, button) {
     document.body.appendChild = originalAppend;
     button.disabled = false;
   }
+}
+
+function workoutPdfFilename(year = workoutViewYear, monthIndex = workoutViewMonth) {
+  return `운동 _ ${year}년 ${pad2(monthIndex + 1)}월.pdf`;
 }
 
 async function downloadMonthPdf() {
