@@ -278,7 +278,9 @@ const exerciseSaveBtn = document.getElementById("exerciseSaveBtn");
 const routineMatrix = document.getElementById("routineMatrix");
 const routineItemsEditBtn = document.getElementById("routineItemsEditBtn");
 const routineItemsSaveBtn = document.getElementById("routineItemsSaveBtn");
-const routineMemoInput = document.getElementById("routineMemoInput");
+const routineDayMemoInputs = Array.from(
+  document.querySelectorAll("#routineDayMemos textarea"),
+);
 const routineMemoEditBtn = document.getElementById("routineMemoEditBtn");
 const economyMonthMemoInput = document.getElementById("economyMonthMemoInput");
 const economyMonthMemoEditBtn = document.getElementById("economyMonthMemoEditBtn");
@@ -2296,9 +2298,27 @@ function normalizeWeekLabels(raw) {
   };
 }
 
+function normalizeDayMemos(raw) {
+  const next = ["", "", "", "", "", "", ""];
+  if (!Array.isArray(raw)) {
+    return next;
+  }
+  for (let index = 0; index < next.length; index += 1) {
+    next[index] = typeof raw[index] === "string" ? memoPlainText(raw[index]) : "";
+  }
+  return next;
+}
+
 function normalizeWeekBucket(bucket) {
   if (!bucket || typeof bucket !== "object" || Array.isArray(bucket)) {
-    return { checks: {}, cleaning: {}, exercise: {}, memo: "", labels: normalizeWeekLabels(null) };
+    return {
+      checks: {},
+      cleaning: {},
+      exercise: {},
+      memo: "",
+      dayMemos: null,
+      labels: normalizeWeekLabels(null),
+    };
   }
 
   if (
@@ -2306,6 +2326,7 @@ function normalizeWeekBucket(bucket) {
     "cleaning" in bucket ||
     "exercise" in bucket ||
     "memo" in bucket ||
+    "dayMemos" in bucket ||
     "labels" in bucket
   ) {
     return {
@@ -2326,6 +2347,7 @@ function normalizeWeekBucket(bucket) {
           ? bucket.exercise
           : {},
       memo: typeof bucket.memo === "string" ? bucket.memo : "",
+      dayMemos: Array.isArray(bucket.dayMemos) ? normalizeDayMemos(bucket.dayMemos) : null,
       labels: normalizeWeekLabels(bucket.labels),
     };
   }
@@ -2336,6 +2358,7 @@ function normalizeWeekBucket(bucket) {
     cleaning: {},
     exercise: {},
     memo: "",
+    dayMemos: null,
     labels: normalizeWeekLabels(null),
   };
 }
@@ -2888,18 +2911,41 @@ function saveRoutineDefaultsFromEditor() {
   showToast("기본 항목을 저장했습니다");
 }
 
-function getRoutineMemo(weekKey = viewedRoutineWeekKey()) {
-  return weekBucket(weekKey).memo || "";
+function getRoutineDayMemos(weekKey = viewedRoutineWeekKey()) {
+  const bucket = weekBucket(weekKey);
+  if (Array.isArray(bucket.dayMemos)) {
+    return normalizeDayMemos(bucket.dayMemos);
+  }
+  const memos = normalizeDayMemos(null);
+  if (bucket.memo) {
+    memos[0] = memoPlainText(bucket.memo);
+  }
+  return memos;
 }
 
-function saveRoutineMemoForWeek(weekKey, text) {
+function getRoutineMemo(weekKey = viewedRoutineWeekKey()) {
+  return getRoutineDayMemos(weekKey)
+    .map((text, index) => {
+      const body = String(text || "").trim();
+      return body ? `${ROUTINE_DAY_LABELS[index]}\n${body}` : "";
+    })
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+function readRoutineDayMemosFromDom() {
+  return normalizeDayMemos(routineDayMemoInputs.map((input) => input.value));
+}
+
+function saveRoutineDayMemosForWeek(weekKey, texts) {
   if (!weekKey) {
     return false;
   }
   const state = loadRoutineWeekState();
   const weeks = { ...state.weeks };
   const bucket = normalizeWeekBucket(weeks[weekKey]);
-  bucket.memo = String(text || "");
+  bucket.dayMemos = normalizeDayMemos(texts);
+  bucket.memo = "";
   weeks[weekKey] = bucket;
   return saveRoutineWeekState({
     activeWeekKey: state.activeWeekKey || weekKey,
@@ -2907,38 +2953,45 @@ function saveRoutineMemoForWeek(weekKey, text) {
   });
 }
 
-function saveRoutineMemo(text) {
-  ensureRoutineWeek();
-  const weekKey = viewedRoutineWeekKey();
-  const saved = saveRoutineMemoForWeek(weekKey, text);
-  routineMemoLoadedWeek = weekKey;
-  return saved;
+function fitRoutineDayMemoInput(input) {
+  if (!input) {
+    return;
+  }
+  const style = getComputedStyle(input);
+  const line = parseFloat(style.lineHeight) || 21;
+  const pad = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+  const border =
+    (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
+  const min = line * 3 + pad + border;
+  input.style.height = "0px";
+  input.style.height = `${Math.max(min, input.scrollHeight)}px`;
 }
 
 function flushRoutineMemo() {
-  if (!routineMemoInput || !routineMemoLoadedWeek) {
+  if (!routineDayMemoInputs.length || !routineMemoLoadedWeek) {
     return;
   }
-  saveRoutineMemoForWeek(
-    routineMemoLoadedWeek,
-    memoPlainText(routineMemoInput.value),
-  );
+  saveRoutineDayMemosForWeek(routineMemoLoadedWeek, readRoutineDayMemosFromDom());
 }
 
 function renderRoutineMemo() {
-  if (!routineMemoInput) {
+  if (!routineDayMemoInputs.length) {
     return;
   }
   const weekKey = viewedRoutineWeekKey();
   if (routineMemoLoadedWeek === weekKey) {
+    routineDayMemoInputs.forEach((input) => fitRoutineDayMemoInput(input));
     return;
   }
   if (routineMemoLoadedWeek) {
     flushRoutineMemo();
   }
-  routineMemoInput.value = memoPlainText(getRoutineMemo(weekKey));
+  const memos = getRoutineDayMemos(weekKey);
+  routineDayMemoInputs.forEach((input, index) => {
+    input.value = memos[index] || "";
+    fitRoutineDayMemoInput(input);
+  });
   routineMemoLoadedWeek = weekKey;
-  routineMemoInput.readOnly = false;
 }
 
 function createOrganizePageId() {
@@ -3082,10 +3135,11 @@ function collectPersonalHomeState() {
   }
 
   const routineWeek = loadRoutineWeekState();
-  if (routineMemoInput && routineMemoLoadedWeek) {
+  if (routineDayMemoInputs.length && routineMemoLoadedWeek) {
     const weeks = { ...routineWeek.weeks };
     const bucket = normalizeWeekBucket(weeks[routineMemoLoadedWeek]);
-    bucket.memo = memoPlainText(routineMemoInput.value);
+    bucket.dayMemos = readRoutineDayMemosFromDom();
+    bucket.memo = "";
     weeks[routineMemoLoadedWeek] = bucket;
     routineWeek.weeks = weeks;
   }
@@ -3565,11 +3619,8 @@ function autosavePersonalMemos() {
   if (organizeLoadedPageId) {
     flushOrganizeMemos();
   }
-  if (routineMemoInput && routineMemoLoadedWeek) {
-    saveRoutineMemoForWeek(
-      routineMemoLoadedWeek,
-      memoPlainText(routineMemoInput.value),
-    );
+  if (routineDayMemoInputs.length && routineMemoLoadedWeek) {
+    saveRoutineDayMemosForWeek(routineMemoLoadedWeek, readRoutineDayMemosFromDom());
   }
   if (economyMonthMemoInput && economyMemoLoadedMonth) {
     const loaded = parseMonthMemoLoadedKey(economyMemoLoadedMonth);
@@ -4392,7 +4443,13 @@ function renderRoutineWeekCalendar() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "calendar-cell routine-week-cal__day";
-    button.textContent = String(day.getDate());
+    const weekday = document.createElement("span");
+    weekday.className = "routine-week-cal__weekday";
+    weekday.textContent = ROUTINE_DAY_LABELS[index];
+    const dateNum = document.createElement("span");
+    dateNum.className = "routine-week-cal__date";
+    dateNum.textContent = String(day.getDate());
+    button.append(weekday, dateNum);
     button.setAttribute(
       "aria-label",
       `${day.getMonth() + 1}월 ${day.getDate()}일 ${ROUTINE_DAY_LABELS[index]}`,
@@ -8399,11 +8456,22 @@ function buildRoutinePdfWeek(monday) {
   memoCard.className = "pdf-card pdf-card--memo";
   const memoTitle = document.createElement("h2");
   memoTitle.className = "pdf-card__title";
-  memoTitle.textContent = "메모";
-  const memoBody = document.createElement("p");
-  memoBody.className = "pdf-week-memo";
-  memoBody.textContent = getRoutineMemo(weekKey);
-  memoCard.append(memoTitle, memoBody);
+  memoTitle.textContent = "기록";
+  const memoList = document.createElement("div");
+  memoList.className = "pdf-day-memos";
+  getRoutineDayMemos(weekKey).forEach((text, index) => {
+    const line = document.createElement("div");
+    line.className = "pdf-day-memo";
+    const label = document.createElement("span");
+    label.className = "pdf-day-memo__label";
+    label.textContent = ROUTINE_DAY_LABELS[index];
+    const body = document.createElement("p");
+    body.className = "pdf-day-memo__body";
+    body.textContent = text;
+    line.append(label, body);
+    memoList.appendChild(line);
+  });
+  memoCard.append(memoTitle, memoList);
 
   row.append(cleaningCard, routineCard, memoCard);
   week.appendChild(row);
@@ -8830,13 +8898,13 @@ routineItemsSaveBtn.addEventListener("click", () => {
   saveRoutineItemsFromEditor();
 });
 routineMemoEditBtn?.addEventListener("click", () => {
-  routineMemoInput.readOnly = false;
-  routineMemoInput.focus();
-  const length = routineMemoInput.value.length;
-  routineMemoInput.setSelectionRange(length, length);
-});
-routineMemoInput?.addEventListener("focus", () => {
-  routineMemoInput.readOnly = false;
+  const input = routineDayMemoInputs[0];
+  if (!input) {
+    return;
+  }
+  input.focus();
+  const length = input.value.length;
+  input.setSelectionRange(length, length);
 });
 economyMonthMemoEditBtn?.addEventListener("click", () => {
   economyMonthMemoInput.readOnly = false;
@@ -8875,7 +8943,6 @@ if (routineDefaultsSaveBtn) {
 [
   organizePlanInput,
   organizeImproveInput,
-  routineMemoInput,
   economyMonthMemoInput,
   langMonthMemoInput,
 ].forEach((input) => {
@@ -8883,6 +8950,15 @@ if (routineDefaultsSaveBtn) {
     queueMemoAutosave();
   });
   input?.addEventListener("blur", () => {
+    flushMemoAutosaveNow();
+  });
+});
+routineDayMemoInputs.forEach((input) => {
+  input.addEventListener("input", () => {
+    fitRoutineDayMemoInput(input);
+    queueMemoAutosave();
+  });
+  input.addEventListener("blur", () => {
     flushMemoAutosaveNow();
   });
 });

@@ -1578,43 +1578,87 @@ body:has(.shared-page:not([hidden])) {
 }
 
 #routineMemoBox {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-height: 0;
 }
 
-.routine-week-cal__weekdays,
+.routine-day-memos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.routine-day-memo {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.routine-day-memo__label {
+  padding-top: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.5;
+  color: #222;
+  text-align: center;
+}
+
+.routine-day-memo__label.is-sat {
+  color: #2563eb;
+}
+
+.routine-day-memo__label.is-sun {
+  color: #c2410c;
+}
+
+.routine-day-memo__input {
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  overflow: hidden;
+  min-height: calc(1.5em * 3 + 16px);
+  height: calc(1.5em * 3 + 16px);
+  padding: 8px 10px;
+  border: 1px solid #e7dfd0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #222;
+  background: #fff;
+}
+
+.routine-day-memo__input:focus {
+  outline: 2px solid #d97706;
+  outline-offset: 1px;
+}
+
 .routine-week-cal__days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
 }
 
-.routine-week-cal__weekdays {
-  margin-bottom: 6px;
-}
-
-.routine-week-cal__weekdays span {
-  text-align: center;
-  font-size: 12px;
-  font-weight: 700;
-  color: #8a8174;
-  padding: 0;
-}
-
-.routine-week-cal__weekdays span:nth-child(6) {
-  color: #2563eb;
-}
-
-.routine-week-cal__weekdays span:nth-child(7) {
-  color: #c2410c;
-}
-
 .routine-week-cal__day {
   aspect-ratio: auto;
-  height: 36px;
+  height: 48px;
   min-height: 0;
   border-radius: 8px;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.1;
+}
+
+.routine-week-cal__weekday {
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.routine-week-cal__date {
   font-size: 14px;
+  font-weight: 700;
 }
 
 .routine-week-cal__days .routine-week-cal__day:nth-child(6):not(.has-schedule):not(.is-today) {
@@ -1929,7 +1973,7 @@ body:has(.shared-page:not([hidden])) {
 
   #routineMemoBox {
     flex: 0 0 auto;
-    min-height: 220px;
+    min-height: 0;
   }
 
   .routine-matrix__head,
@@ -2131,12 +2175,33 @@ body:has(.shared-page:not([hidden])) {
   padding: 10px;
 }
 
-.pdf-card--memo .pdf-week-memo {
+.pdf-card--memo .pdf-week-memo,
+.pdf-day-memo__body {
   margin: 0;
   white-space: pre-wrap;
   font-size: 12px;
   line-height: 1.5;
   font-weight: 600;
+  color: #222;
+}
+
+.pdf-day-memos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pdf-day-memo {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+}
+
+.pdf-day-memo__label {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.5;
   color: #222;
 }
 

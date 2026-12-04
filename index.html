@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-398";
+      const BUILD = "20260301-399";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-398">
+  <link rel="stylesheet" href="style.css?v=20260301-399">
 </head>
 <body>
   <main class="app">
@@ -689,15 +689,6 @@
                   <h2 class="side-box-title" id="routineWeekCalendarTitle">주간</h2>
                 </div>
                 <div class="routine-week-cal" id="routineWeekCalendar">
-                  <div class="routine-week-cal__weekdays" aria-hidden="true">
-                    <span>월</span>
-                    <span>화</span>
-                    <span>수</span>
-                    <span>목</span>
-                    <span>금</span>
-                    <span>토</span>
-                    <span>일</span>
-                  </div>
                   <div class="routine-week-cal__days" id="routineWeekCalendarDays"></div>
                 </div>
               </div>
@@ -725,17 +716,41 @@
             <div class="routine-col" id="routineRight" aria-label="메모">
               <div class="side-panel__box side-panel__box--memo" id="routineMemoBox">
                 <div class="side-box-head">
-                  <h2 class="side-box-title">메모</h2>
+                  <h2 class="side-box-title">기록</h2>
                   <div class="side-box-actions">
                     <button class="btn-text" type="button" id="routineMemoEditBtn">수정</button>
                   </div>
                 </div>
-                <textarea
-                  id="routineMemoInput"
-                  class="routine-memo-input"
-                  rows="6"
-                  placeholder="이번 주 메모를 작성하세요"
-                ></textarea>
+                <div class="routine-day-memos" id="routineDayMemos">
+                  <label class="routine-day-memo">
+                    <span class="routine-day-memo__label">월</span>
+                    <textarea class="routine-day-memo__input" rows="3" data-day-index="0" aria-label="월요일 기록" placeholder="월요일 기록"></textarea>
+                  </label>
+                  <label class="routine-day-memo">
+                    <span class="routine-day-memo__label">화</span>
+                    <textarea class="routine-day-memo__input" rows="3" data-day-index="1" aria-label="화요일 기록" placeholder="화요일 기록"></textarea>
+                  </label>
+                  <label class="routine-day-memo">
+                    <span class="routine-day-memo__label">수</span>
+                    <textarea class="routine-day-memo__input" rows="3" data-day-index="2" aria-label="수요일 기록" placeholder="수요일 기록"></textarea>
+                  </label>
+                  <label class="routine-day-memo">
+                    <span class="routine-day-memo__label">목</span>
+                    <textarea class="routine-day-memo__input" rows="3" data-day-index="3" aria-label="목요일 기록" placeholder="목요일 기록"></textarea>
+                  </label>
+                  <label class="routine-day-memo">
+                    <span class="routine-day-memo__label">금</span>
+                    <textarea class="routine-day-memo__input" rows="3" data-day-index="4" aria-label="금요일 기록" placeholder="금요일 기록"></textarea>
+                  </label>
+                  <label class="routine-day-memo">
+                    <span class="routine-day-memo__label is-sat">토</span>
+                    <textarea class="routine-day-memo__input" rows="3" data-day-index="5" aria-label="토요일 기록" placeholder="토요일 기록"></textarea>
+                  </label>
+                  <label class="routine-day-memo">
+                    <span class="routine-day-memo__label is-sun">일</span>
+                    <textarea class="routine-day-memo__input" rows="3" data-day-index="6" aria-label="일요일 기록" placeholder="일요일 기록"></textarea>
+                  </label>
+                </div>
               </div>
             </div>
           </div>
@@ -1158,6 +1173,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-372"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-398"></script>
+  <script src="script.js?v=20260301-399"></script>
 </body>
 </html>
