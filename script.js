@@ -291,7 +291,6 @@ const economyMonthMemoInput = document.getElementById("economyMonthMemoInput");
 const economyMonthMemoEditBtn = document.getElementById("economyMonthMemoEditBtn");
 const langMonthMemoInput = document.getElementById("langMonthMemoInput");
 const langMonthMemoEditBtn = document.getElementById("langMonthMemoEditBtn");
-const addLangBtn = document.getElementById("addLangBtn");
 const languageView = document.getElementById("languageView");
 const langFormView = document.getElementById("langFormView");
 const langFormBackBtn = document.getElementById("langFormBackBtn");
@@ -9538,7 +9537,6 @@ pageTabs.forEach((tab) => {
   });
 });
 addMemoBtn.addEventListener("click", () => openMemoForm());
-addLangBtn.addEventListener("click", () => openLangForm());
 langDayAddBtn?.addEventListener("click", openLangDayAdd);
 langDayEditBtn?.addEventListener("click", beginLangDayEdit);
 langDaySaveBtn?.addEventListener("click", saveLangDayEdits);
