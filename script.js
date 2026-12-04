@@ -340,7 +340,6 @@ const dayPickerBtn = document.getElementById("dayPickerBtn");
 const yearPickerPanel = document.getElementById("yearPickerPanel");
 const monthPickerPanel = document.getElementById("monthPickerPanel");
 const dayPickerPanel = document.getElementById("dayPickerPanel");
-const memoUrl = document.getElementById("memoUrl");
 const categoryBtn = document.getElementById("categoryBtn");
 const categoryDot = document.getElementById("categoryDot");
 const categoryLabel = document.getElementById("categoryLabel");
@@ -5264,22 +5263,12 @@ function renderDayDetail() {
       badge.append(dot, label);
       head.appendChild(badge);
 
-      if (memo.url) {
-        const link = document.createElement("a");
-        link.className = "day-memo__url";
-        link.href = memo.url;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = memo.url;
-        head.appendChild(link);
-      }
-
       card.appendChild(head);
 
       if (memo.body) {
         const body = document.createElement("p");
         body.className = "day-memo__body";
-        body.textContent = memo.body;
+        fillMemoBody(body, memo.body, category?.color || "#333");
         card.appendChild(body);
       }
 
@@ -7146,7 +7135,7 @@ function syncCategoryButton() {
 function getFormValues() {
   return {
     date: dateKey(formDate),
-    url: memoUrl.value.trim(),
+    url: "",
     category: selectedCategory,
     body: memoBody.value.trim(),
   };
@@ -7154,7 +7143,6 @@ function getFormValues() {
 
 function fillForm(values) {
   formDate = values.date ? parseDateKey(values.date) : yesterdayDate();
-  memoUrl.value = values.url || "";
   selectedCategory = values.category || "";
   memoBody.value = values.body || "";
   syncDateButtons();
@@ -7243,7 +7231,7 @@ function renderDraftList() {
 
 function saveDraft() {
   const values = getFormValues();
-  if (!values.url && !values.body && !values.category) {
+  if (!values.body && !values.category) {
     showToast("저장할 내용을 입력해 주세요");
     return;
   }
@@ -7278,8 +7266,8 @@ function saveMemo() {
     showToast("분류를 선택해 주세요");
     return;
   }
-  if (!values.body && !values.url) {
-    showToast("URL 또는 메모를 입력해 주세요");
+  if (!values.body) {
+    showToast("메모를 입력해 주세요");
     return;
   }
 
@@ -7803,23 +7791,24 @@ function buildPdfSheet(year, monthIndex) {
   return { host, root };
 }
 
-function isYoutubeUrl(value) {
-  const text = String(value || "").trim();
-  if (!text) {
-    return false;
+function splitMemoLead(text) {
+  const raw = String(text || "");
+  const breakAt = raw.indexOf("\n");
+  if (breakAt === -1) {
+    return { lead: raw, rest: "" };
   }
-  try {
-    const withProtocol = /^https?:\/\//i.test(text) ? text : `https://${text}`;
-    const host = new URL(withProtocol).hostname.replace(/^www\./i, "").toLowerCase();
-    return (
-      host === "youtu.be" ||
-      host === "youtube.com" ||
-      host.endsWith(".youtube.com") ||
-      host === "youtube-nocookie.com" ||
-      host.endsWith(".youtube-nocookie.com")
-    );
-  } catch {
-    return /(?:youtube\.com|youtu\.be)/i.test(text);
+  return { lead: raw.slice(0, breakAt), rest: raw.slice(breakAt + 1) };
+}
+
+function fillMemoBody(container, text, color) {
+  const { lead, rest } = splitMemoLead(text);
+  const leadEl = document.createElement("span");
+  leadEl.className = "memo-lead";
+  leadEl.style.color = color || "#333";
+  leadEl.textContent = lead;
+  container.appendChild(leadEl);
+  if (rest) {
+    container.appendChild(document.createTextNode(`\n${rest}`));
   }
 }
 
@@ -7857,21 +7846,13 @@ function buildEconomyPdfMemoCells(memo) {
   const detailCell = document.createElement("td");
   const detail = document.createElement("div");
   detail.className = "pdf-memo-detail";
-  const showUrl = memo.url && !isYoutubeUrl(memo.url);
   const bodyText = stripYoutubeLinks(memo.body);
-  if (showUrl) {
-    const url = document.createElement("div");
-    url.className = "pdf-memo-url";
-    url.textContent = memo.url;
-    detail.appendChild(url);
-  }
   if (bodyText) {
     const body = document.createElement("div");
     body.className = "pdf-memo-body";
-    body.textContent = bodyText;
+    fillMemoBody(body, bodyText, category?.color || "#333");
     detail.appendChild(body);
-  }
-  if (!showUrl && !bodyText) {
+  } else {
     detail.textContent = "-";
   }
   detailCell.appendChild(detail);

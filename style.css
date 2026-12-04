@@ -2499,6 +2499,10 @@ body:has(.shared-page:not([hidden])) {
   line-height: 1.45;
 }
 
+.pdf-memo-body .memo-lead {
+  font-weight: 800;
+}
+
 .home-main {
   flex: 1;
   width: 100%;
@@ -3492,6 +3496,10 @@ body:has(.shared-page:not([hidden])) {
   line-height: 1.55;
   white-space: pre-wrap;
   color: #333;
+}
+
+.memo-lead {
+  font-weight: 800;
 }
 
 .memo-view {
