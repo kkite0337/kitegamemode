@@ -2955,15 +2955,24 @@ function routineMemoMetrics(input) {
   };
 }
 
-function routineMemoContentHeight(input) {
-  const previousHeight = input.style.height;
-  const previousMin = input.style.minHeight;
-  input.style.minHeight = "0px";
-  input.style.height = "0px";
-  const full = input.scrollHeight;
-  input.style.minHeight = previousMin;
-  input.style.height = previousHeight;
-  return full;
+function routineMemoMirror() {
+  let mirror = document.getElementById("routineMemoMirror");
+  if (mirror) {
+    return mirror;
+  }
+  mirror = document.createElement("div");
+  mirror.id = "routineMemoMirror";
+  mirror.style.position = "fixed";
+  mirror.style.left = "0";
+  mirror.style.top = "0";
+  mirror.style.visibility = "hidden";
+  mirror.style.pointerEvents = "none";
+  mirror.style.boxSizing = "border-box";
+  mirror.style.whiteSpace = "pre-wrap";
+  mirror.style.wordBreak = "break-word";
+  mirror.style.overflowWrap = "break-word";
+  document.body.appendChild(mirror);
+  return mirror;
 }
 
 function routinePdfMemoMeasure() {
@@ -3025,15 +3034,27 @@ function routineMemoLineTotal() {
 }
 
 function fitRoutineDayMemoInput(input) {
-  if (!input) {
+  if (!input || input.offsetWidth === 0) {
     return;
   }
+  const style = getComputedStyle(input);
+  const mirror = routineMemoMirror();
+  mirror.style.width = `${input.offsetWidth}px`;
+  mirror.style.font = style.font;
+  mirror.style.fontSize = style.fontSize;
+  mirror.style.fontWeight = style.fontWeight;
+  mirror.style.lineHeight = style.lineHeight;
+  mirror.style.letterSpacing = style.letterSpacing;
+  mirror.style.padding = style.padding;
+  mirror.style.borderStyle = "solid";
+  mirror.style.borderColor = "transparent";
+  mirror.style.borderWidth = `${style.borderTopWidth} ${style.borderRightWidth} ${style.borderBottomWidth} ${style.borderLeftWidth}`;
+  const text = String(input.value || "");
+  mirror.textContent = text.endsWith("\n") ? `${text}\u00a0` : text || "\u00a0";
   const { line, pad, border } = routineMemoMetrics(input);
   const min = Math.ceil(line + pad + border);
-  const full = routineMemoContentHeight(input);
-  const lines = Math.max(1, Math.round((full - pad - border) / line));
-  input.rows = lines;
-  input.style.height = `${Math.max(min, full)}px`;
+  input.style.overflow = "hidden";
+  input.style.height = `${Math.max(min, mirror.offsetHeight)}px`;
 }
 
 function enforceRoutineMemoLimit(input) {
