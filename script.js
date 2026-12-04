@@ -6810,7 +6810,8 @@ function renderWorkoutCalendar() {
 
     if (activeCount > 0) {
       cell.classList.add("has-workout");
-    } else if (sameDay(date, today)) {
+    }
+    if (sameDay(date, today)) {
       cell.classList.add("is-today");
     }
     if (selectedWorkoutDateKey === key) {
