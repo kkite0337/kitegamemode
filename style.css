@@ -1633,8 +1633,8 @@ body:has(.shared-page:not([hidden])) {
   box-sizing: border-box;
   resize: none;
   overflow: hidden;
-  min-height: calc(1.5em * 3 + 16px);
-  height: calc(1.5em * 3 + 16px);
+  min-height: calc(1.5em + 16px);
+  height: calc(1.5em + 16px);
   padding: 8px 10px;
   border: 1px solid #e7dfd0;
   border-radius: 10px;
@@ -2208,37 +2208,107 @@ body:has(.shared-page:not([hidden])) {
   grid-template-columns: 0.28fr 0.28fr 0.44fr;
 }
 
-.pdf-row--routine {
-  grid-template-columns: max-content minmax(220px, 1fr) minmax(250px, 1.55fr);
+.pdf-routine-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 12px;
   align-items: stretch;
 }
 
-.pdf-row--routine .pdf-card {
-  min-height: 100%;
+.pdf-routine-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pdf-routine-side > .pdf-card {
+  width: 100%;
 }
 
 .pdf-week {
+  display: flex;
+  flex-direction: column;
+  height: 1064px;
+  box-sizing: border-box;
   break-inside: avoid;
   page-break-inside: avoid;
   margin: 0;
+  overflow: hidden;
 }
 
 .pdf-week .pdf-title {
-  margin: 0 0 8px;
+  margin: 0 0 4px;
   font-size: 16px;
 }
 
 .pdf-card--cleaning {
-  width: max-content;
-  max-width: 168px;
   padding: 10px;
 }
 
-.pdf-card--memo .pdf-week-memo,
-.pdf-day-memo__body {
+.pdf-week-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.pdf-week-cal__day {
+  height: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 8px;
+  line-height: 1.1;
+  color: #222;
+}
+
+.pdf-week-cal__weekday {
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.pdf-week-cal__date {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pdf-week-cal__day.is-sat {
+  color: #2563eb;
+}
+
+.pdf-week-cal__day.is-sun {
+  color: #c2410c;
+}
+
+.pdf-week-cal__day.is-today {
+  background: #c4a574;
+  color: #fff;
+}
+
+.pdf-card--memo .pdf-week-memo {
   margin: 0;
   white-space: pre-wrap;
   font-size: 12px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: #222;
+}
+
+.pdf-card--memo {
+  height: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.pdf-day-memo__body {
+  margin: 0;
+  min-height: 1.5em;
+  white-space: pre-wrap;
+  font-size: 14px;
   line-height: 1.5;
   font-weight: 600;
   color: #222;
@@ -2252,16 +2322,33 @@ body:has(.shared-page:not([hidden])) {
 
 .pdf-day-memo {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  gap: 6px;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 8px;
   align-items: start;
 }
 
 .pdf-day-memo__label {
-  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding-top: 2px;
   font-weight: 800;
-  line-height: 1.5;
-  color: #222;
+  line-height: 1.1;
+  color: #8a8174;
+  text-align: center;
+}
+
+.pdf-day-memo__date {
+  font-size: 12px;
+}
+
+.pdf-day-memo__weekday {
+  font-size: 10px;
+}
+
+.pdf-day-memo__label.is-today {
+  color: #d97706;
 }
 
 .pdf-check {
@@ -2286,9 +2373,11 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .pdf-clean-list {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(5, auto);
+  grid-auto-flow: column;
+  gap: 3px 14px;
 }
 
 .pdf-clean-item {
@@ -2371,8 +2460,8 @@ body:has(.shared-page:not([hidden])) {
 .pdf-routine-matrix__head,
 .pdf-routine-matrix__row {
   display: grid;
-  grid-template-columns: minmax(52px, 1.1fr) repeat(7, minmax(14px, 1fr));
-  gap: 3px;
+  grid-template-columns: max-content repeat(7, 16px);
+  column-gap: 6px;
   align-items: center;
 }
 

@@ -2940,18 +2940,75 @@ function saveRoutineDayMemosForWeek(weekKey, texts) {
   });
 }
 
+const ROUTINE_MEMO_MAX_LINES = 45;
+
+function routineMemoMetrics(input) {
+  const style = getComputedStyle(input);
+  return {
+    line: parseFloat(style.lineHeight) || 21,
+    pad: (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0),
+    border:
+      (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0),
+  };
+}
+
+function routineMemoLineCount(input) {
+  const { line, pad, border } = routineMemoMetrics(input);
+  const previous = input.style.height;
+  input.style.height = "0px";
+  const lines = Math.max(1, Math.round((input.scrollHeight - pad - border) / line));
+  input.style.height = previous;
+  return lines;
+}
+
+function routineMemoLineTotal() {
+  return routineDayMemoInputs.reduce((sum, input) => sum + routineMemoLineCount(input), 0);
+}
+
 function fitRoutineDayMemoInput(input) {
   if (!input) {
     return;
   }
-  const style = getComputedStyle(input);
-  const line = parseFloat(style.lineHeight) || 21;
-  const pad = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
-  const border =
-    (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
-  const min = line * 3 + pad + border;
+  const { line, pad, border } = routineMemoMetrics(input);
+  const min = line + pad + border;
   input.style.height = "0px";
   input.style.height = `${Math.max(min, input.scrollHeight)}px`;
+}
+
+function enforceRoutineMemoLimit(input) {
+  if (routineMemoLineTotal() <= ROUTINE_MEMO_MAX_LINES) {
+    input.dataset.acceptedValue = input.value;
+    fitRoutineDayMemoInput(input);
+    return;
+  }
+  const attempted = input.value;
+  const previous = input.dataset.acceptedValue ?? "";
+  input.value = previous;
+  if (routineMemoLineTotal() > ROUTINE_MEMO_MAX_LINES) {
+    input.dataset.acceptedValue = previous;
+    fitRoutineDayMemoInput(input);
+    showToast("한 주 기록은 45줄까지 적을 수 있습니다");
+    return;
+  }
+  let low = 0;
+  let high = attempted.length;
+  let best = previous;
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    input.value = attempted.slice(0, mid);
+    if (routineMemoLineTotal() <= ROUTINE_MEMO_MAX_LINES) {
+      best = input.value;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+  input.value = best;
+  input.dataset.acceptedValue = best;
+  const end = best.length;
+  input.setSelectionRange(end, end);
+  fitRoutineDayMemoInput(input);
+  showToast("한 주 기록은 45줄까지 적을 수 있습니다");
 }
 
 function flushRoutineMemo() {
@@ -2994,6 +3051,7 @@ function renderRoutineMemo() {
   const memos = getRoutineDayMemos(weekKey);
   routineDayMemoInputs.forEach((input, index) => {
     input.value = memos[index] || "";
+    input.dataset.acceptedValue = input.value;
     fitRoutineDayMemoInput(input);
   });
   routineMemoLoadedWeek = weekKey;
@@ -8338,8 +8396,40 @@ function buildRoutinePdfWeek(monday) {
   title.textContent = formatRoutineWeekTitle(monday);
   week.appendChild(title);
 
-  const row = document.createElement("div");
-  row.className = "pdf-row pdf-row--routine";
+  const layout = document.createElement("div");
+  layout.className = "pdf-routine-layout";
+  const side = document.createElement("div");
+  side.className = "pdf-routine-side";
+
+  const calendarCard = document.createElement("section");
+  calendarCard.className = "pdf-card";
+  const calendarTitle = document.createElement("h2");
+  calendarTitle.className = "pdf-card__title";
+  calendarTitle.textContent = formatRoutineWeekRange(monday);
+  const calendar = document.createElement("div");
+  calendar.className = "pdf-week-cal";
+  const today = todayDate();
+  days.forEach((day, index) => {
+    const cell = document.createElement("div");
+    cell.className = "pdf-week-cal__day";
+    if (index === 5) {
+      cell.classList.add("is-sat");
+    } else if (index === 6) {
+      cell.classList.add("is-sun");
+    }
+    if (sameDay(day, today)) {
+      cell.classList.add("is-today");
+    }
+    const weekday = document.createElement("span");
+    weekday.className = "pdf-week-cal__weekday";
+    weekday.textContent = ROUTINE_DAY_LABELS[index];
+    const dateNum = document.createElement("span");
+    dateNum.className = "pdf-week-cal__date";
+    dateNum.textContent = String(day.getDate());
+    cell.append(weekday, dateNum);
+    calendar.appendChild(cell);
+  });
+  calendarCard.append(calendarTitle, calendar);
 
   const cleaningCard = document.createElement("section");
   cleaningCard.className = "pdf-card pdf-card--cleaning";
@@ -8425,17 +8515,27 @@ function buildRoutinePdfWeek(monday) {
     line.className = "pdf-day-memo";
     const label = document.createElement("span");
     label.className = "pdf-day-memo__label";
-    label.textContent = ROUTINE_DAY_LABELS[index];
+    if (sameDay(days[index], today)) {
+      label.classList.add("is-today");
+    }
+    const dateNum = document.createElement("span");
+    dateNum.className = "pdf-day-memo__date";
+    dateNum.textContent = String(days[index].getDate());
+    const weekday = document.createElement("span");
+    weekday.className = "pdf-day-memo__weekday";
+    weekday.textContent = ROUTINE_DAY_LABELS[index];
+    label.append(dateNum, weekday);
     const body = document.createElement("p");
     body.className = "pdf-day-memo__body";
-    body.textContent = text;
+    body.textContent = text || "\u00a0";
     line.append(label, body);
     memoList.appendChild(line);
   });
   memoCard.append(memoTitle, memoList);
 
-  row.append(cleaningCard, routineCard, memoCard);
-  week.appendChild(row);
+  side.append(calendarCard, cleaningCard, routineCard);
+  layout.append(side, memoCard);
+  week.appendChild(layout);
   return week;
 }
 
@@ -9118,8 +9218,21 @@ langMonthMemoInput?.addEventListener("focus", () => {
   });
 });
 routineDayMemoInputs.forEach((input) => {
+  input.dataset.acceptedValue = input.value;
+  input.addEventListener("compositionstart", () => {
+    input.dataset.composing = "1";
+  });
+  input.addEventListener("compositionend", () => {
+    delete input.dataset.composing;
+    enforceRoutineMemoLimit(input);
+    queueMemoAutosave();
+  });
   input.addEventListener("input", () => {
-    fitRoutineDayMemoInput(input);
+    if (input.dataset.composing === "1") {
+      fitRoutineDayMemoInput(input);
+      return;
+    }
+    enforceRoutineMemoLimit(input);
     queueMemoAutosave();
   });
   input.addEventListener("blur", () => {
