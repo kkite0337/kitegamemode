@@ -22,6 +22,7 @@ const ROUTINE_ITEMS_KEY = "kitegamemode-routine-items";
 const ECONOMY_MONTH_MEMO_KEY = "kitegamemode-economy-month-memos";
 const LANGUAGE_MONTH_MEMO_KEY = "kitegamemode-language-month-memos";
 const WORKOUT_ENTRIES_KEY = "kitegamemode-workout-entries";
+const WORKOUT_GOALS_KEY = "kitegamemode-workout-goals";
 const ROUTINE_DAY_LABELS = ["월", "화", "수", "목", "금", "토", "일"];
 const ROUTINE_MATRIX_GROUPS = [
   [
@@ -374,6 +375,7 @@ let workoutViewMonth = new Date().getMonth();
 let selectedScheduleDateKey = null;
 let selectedWorkoutDateKey = null;
 let workoutChartIndex = 0;
+let workoutGoalEdit = false;
 let workoutFormDate = todayDate();
 let editingWorkoutId = null;
 let scheduleFormDate = todayDate();
@@ -521,6 +523,7 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   ECONOMY_MONTH_MEMO_KEY,
   LANGUAGE_MONTH_MEMO_KEY,
   WORKOUT_ENTRIES_KEY,
+  WORKOUT_GOALS_KEY,
 ]);
 
 function writeJson(key, value) {
@@ -3251,6 +3254,7 @@ function collectPersonalHomeState() {
     languageDrafts: readJson(LANGUAGE_DRAFTS_KEY, []),
     languageMonthMemos,
     workoutEntries: loadWorkoutEntries(),
+    workoutGoals: loadWorkoutGoals(),
   };
 }
 
@@ -3288,6 +3292,8 @@ function applyPersonalHomeState(payload) {
     writePersonalStorageKey(LANGUAGE_DRAFTS_KEY, next.languageDrafts);
     writePersonalStorageKey(LANGUAGE_MONTH_MEMO_KEY, next.languageMonthMemos);
     writePersonalStorageKey(WORKOUT_ENTRIES_KEY, next.workoutEntries);
+    writePersonalStorageKey(WORKOUT_GOALS_KEY, next.workoutGoals);
+    workoutGoalEdit = false;
 
     organizeActivePageId = next.organize.activePageId || "";
     organizeLoadedPageId = "";
@@ -3366,6 +3372,10 @@ function normalizePersonalHomePayload(raw) {
     workoutEntries: personalHomeArray(source.workoutEntries).filter(
       (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
     ),
+    workoutGoals:
+      source.workoutGoals == null
+        ? loadWorkoutGoals()
+        : normalizeWorkoutGoals(source.workoutGoals),
   };
 }
 
@@ -7218,6 +7228,62 @@ function closeWorkoutForm() {
   }
 }
 
+function loadWorkoutGoals() {
+  return normalizeWorkoutGoals(readJson(WORKOUT_GOALS_KEY, {}));
+}
+
+function normalizeWorkoutGoals(raw) {
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const next = {};
+  Object.entries(source).forEach(([month, goals]) => {
+    if (!/^\d{4}-\d{2}$/.test(month) || !goals || typeof goals !== "object" || Array.isArray(goals)) {
+      return;
+    }
+    const monthGoals = {};
+    WORKOUT_CATEGORIES.forEach((category) => {
+      const value = Number(goals[category.id]);
+      if (Number.isInteger(value) && value >= 1 && value <= 31) {
+        monthGoals[category.id] = value;
+      }
+    });
+    if (Object.keys(monthGoals).length) {
+      next[month] = monthGoals;
+    }
+  });
+  return next;
+}
+
+function workoutGoalMonthKey(year, monthIndex) {
+  return `${year}-${pad2(monthIndex + 1)}`;
+}
+
+function workoutGoalFor(categoryId, year = workoutViewYear, monthIndex = workoutViewMonth) {
+  const max = daysInMonth(year, monthIndex);
+  const stored = loadWorkoutGoals()[workoutGoalMonthKey(year, monthIndex)]?.[categoryId];
+  if (!Number.isInteger(stored) || stored < 1 || stored > max) {
+    return max;
+  }
+  return stored;
+}
+
+function saveWorkoutGoal(categoryId, days) {
+  const key = workoutGoalMonthKey(workoutViewYear, workoutViewMonth);
+  const all = loadWorkoutGoals();
+  const month = { ...(all[key] || {}) };
+  const max = daysInMonth(workoutViewYear, workoutViewMonth);
+  if (!Number.isInteger(days) || days < 1 || days > max || days === max) {
+    delete month[categoryId];
+  } else {
+    month[categoryId] = days;
+  }
+  if (Object.keys(month).length) {
+    all[key] = month;
+  } else {
+    delete all[key];
+  }
+  return writeJson(WORKOUT_GOALS_KEY, all);
+}
+
 function workoutCountsInMonth(year, monthIndex) {
   const prefix = monthPrefix(year, monthIndex);
   const counts = Object.fromEntries(WORKOUT_CATEGORIES.map((item) => [item.id, 0]));
@@ -7246,10 +7312,11 @@ function renderWorkoutChart() {
   workoutChartTitle.textContent = `${category.label} 달성률`;
   workoutChartBody.replaceChildren();
 
-  const totalDays = daysInMonth(workoutViewYear, workoutViewMonth);
+  const monthDays = daysInMonth(workoutViewYear, workoutViewMonth);
+  const goal = workoutGoalFor(category.id);
   const { counts } = workoutCountsInMonth(workoutViewYear, workoutViewMonth);
   const achieved = counts[category.id] || 0;
-  const percent = totalDays ? Math.round((achieved / totalDays) * 100) : 0;
+  const percent = goal ? Math.round((achieved / goal) * 100) : 0;
 
   const body = document.createElement("div");
   body.className = "achieve-body";
@@ -7261,21 +7328,77 @@ function renderWorkoutChart() {
   percentEl.append(percentValue, "%");
   const countEl = document.createElement("p");
   countEl.className = "achieve-count";
-  countEl.textContent = `${achieved}일 / ${totalDays}일`;
+  if (workoutGoalEdit) {
+    countEl.append(`${achieved}일 / `);
+    const input = document.createElement("input");
+    input.type = "number";
+    input.className = "workout-goal-input";
+    input.min = "1";
+    input.max = String(monthDays);
+    input.value = String(goal);
+    input.setAttribute("aria-label", `${category.label} 목표 일수`);
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        saveWorkoutGoalFromEditor(category);
+      } else if (event.key === "Escape") {
+        workoutGoalEdit = false;
+        renderWorkoutChart();
+      }
+    });
+    countEl.append(input, "일");
+  } else {
+    countEl.textContent = `${achieved}일 / ${goal}일`;
+  }
   const bar = document.createElement("div");
   bar.className = "achieve-bar";
   bar.setAttribute("aria-hidden", "true");
   const fill = document.createElement("div");
   fill.className = "achieve-bar__fill";
-  fill.style.width = `${percent}%`;
+  fill.style.width = `${Math.min(percent, 100)}%`;
   bar.appendChild(fill);
-  body.append(percentEl, countEl, bar);
+  const actions = document.createElement("div");
+  actions.className = "workout-goal-actions";
+  const editBtn = document.createElement("button");
+  editBtn.type = "button";
+  editBtn.className = "btn-text";
+  editBtn.textContent = workoutGoalEdit ? "저장" : "수정";
+  editBtn.addEventListener("click", () => {
+    if (!workoutGoalEdit) {
+      workoutGoalEdit = true;
+      renderWorkoutChart();
+      const field = workoutChartBody.querySelector(".workout-goal-input");
+      field?.focus();
+      field?.select();
+      return;
+    }
+    saveWorkoutGoalFromEditor(category);
+  });
+  actions.appendChild(editBtn);
+  body.append(percentEl, countEl, bar, actions);
   workoutChartBody.appendChild(body);
+}
+
+function saveWorkoutGoalFromEditor(category) {
+  const input = workoutChartBody?.querySelector(".workout-goal-input");
+  const monthDays = daysInMonth(workoutViewYear, workoutViewMonth);
+  const next = Number(input?.value);
+  if (!Number.isInteger(next) || next < 1 || next > monthDays) {
+    showToast(`목표는 1일부터 ${monthDays}일까지 입력해 주세요`);
+    return;
+  }
+  if (!saveWorkoutGoal(category.id, next)) {
+    return;
+  }
+  workoutGoalEdit = false;
+  renderWorkoutChart();
+  showToast(`${category.label} 목표를 저장했습니다`);
 }
 
 function shiftWorkoutChart(delta) {
   const size = WORKOUT_CATEGORIES.length;
   workoutChartIndex = (workoutChartIndex + delta + size) % size;
+  workoutGoalEdit = false;
   renderWorkoutChart();
 }
 
@@ -7469,6 +7592,7 @@ function renderWorkoutSelectedDayPanels() {
 }
 
 function shiftWorkoutMonth(delta) {
+  workoutGoalEdit = false;
   const next = new Date(workoutViewYear, workoutViewMonth + delta, 1);
   workoutViewYear = next.getFullYear();
   workoutViewMonth = next.getMonth();
@@ -8826,11 +8950,14 @@ function buildWorkoutPdfSheet(year, monthIndex) {
 
   const achieve = document.createElement("div");
   achieve.className = "pdf-workout-achieve";
-  const totalDays = daysInMonth(year, monthIndex);
   const { counts } = workoutCountsInMonth(year, monthIndex);
   WORKOUT_CATEGORIES.forEach((category) => {
     achieve.appendChild(
-      buildWorkoutAchieveCard(category, counts[category.id] || 0, totalDays),
+      buildWorkoutAchieveCard(
+        category,
+        counts[category.id] || 0,
+        workoutGoalFor(category.id, year, monthIndex),
+      ),
     );
   });
   root.appendChild(achieve);
