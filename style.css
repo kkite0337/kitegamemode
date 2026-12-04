@@ -1550,6 +1550,33 @@ body:has(.shared-page:not([hidden])) {
   gap: 4px;
 }
 
+#cleaningList.clean-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(2, auto);
+  gap: 6px 8px;
+  align-items: stretch;
+}
+
+#cleaningList .clean-item {
+  width: auto;
+  min-width: 0;
+  gap: 6px;
+  padding: 6px 2px;
+}
+
+#cleaningList .clean-item__label {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#cleaningList .clean-item__input {
+  font-size: 12px;
+  padding: 3px 6px;
+}
+
 .clean-item {
   display: flex;
   align-items: center;
