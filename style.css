@@ -2043,8 +2043,8 @@ body:has(.shared-page:not([hidden])) {
   left: 0;
   top: 0;
   width: 794px;
-  max-height: 100vh;
-  overflow: hidden;
+  max-height: none;
+  overflow: visible;
   opacity: 0.02;
   pointer-events: none;
   z-index: 2147483000;
@@ -2052,8 +2052,9 @@ body:has(.shared-page:not([hidden])) {
 
 .pdf-root {
   position: relative;
-  width: 794px;
-  padding: 40px;
+  width: 100%;
+  max-width: 100%;
+  padding: 28px;
   background: #fff;
   color: #222;
   font-family: Pretendard, "Apple SD Gothic Neo", sans-serif;

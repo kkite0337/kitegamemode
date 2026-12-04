@@ -8051,11 +8051,26 @@ async function savePdfFromRoot(root, filename, button) {
   }
 
   button.disabled = true;
+  const originalAppend = document.body.appendChild.bind(document.body);
+  document.body.appendChild = function (node) {
+    const result = originalAppend(node);
+    if (node.classList && node.classList.contains("html2pdf__overlay")) {
+      node.style.overflow = "visible";
+      const container = node.querySelector(".html2pdf__container");
+      if (container) {
+        container.style.left = "0";
+        container.style.right = "auto";
+        container.style.margin = "0";
+        container.style.width = "794px";
+      }
+    }
+    return result;
+  };
   try {
     await waitForPaint();
     await html2pdf()
       .set({
-        margin: [8, 8, 8, 8],
+        margin: [0, 0, 0, 0],
         filename,
         image: { type: "jpeg", quality: 0.98 },
         html2canvas: {
@@ -8065,11 +8080,11 @@ async function savePdfFromRoot(root, filename, button) {
           logging: false,
           scrollX: 0,
           scrollY: 0,
-          windowWidth: root.scrollWidth,
+          windowWidth: 794,
           windowHeight: root.scrollHeight,
         },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        pagebreak: { mode: ["avoid-all"] },
+        pagebreak: { mode: ["css", "legacy"] },
       })
       .from(root)
       .save();
@@ -8077,6 +8092,7 @@ async function savePdfFromRoot(root, filename, button) {
   } catch (error) {
     showToast("PDF 저장에 실패했습니다");
   } finally {
+    document.body.appendChild = originalAppend;
     button.disabled = false;
   }
 }
@@ -8095,7 +8111,7 @@ async function downloadMonthPdf() {
 async function downloadLanguageMonthPdf() {
   const { host, root } = buildLanguagePdfSheet(langViewYear, langViewMonth);
   document.body.appendChild(host);
-  const filename = `kitegamemode-language-${langViewYear}-${pad2(langViewMonth + 1)}.pdf`;
+  const filename = `언어 _ ${langViewYear}년 ${pad2(langViewMonth + 1)}월.pdf`;
   try {
     await savePdfFromRoot(root, filename, langPdfBtn);
   } finally {
