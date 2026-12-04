@@ -4006,13 +4006,6 @@ body:has(.shared-page:not([hidden])) {
   width: 100%;
 }
 
-.lang-day-bar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 16px;
-}
-
 #langDayDetail .day-detail__title {
   text-align: left;
 }
@@ -4020,8 +4013,8 @@ body:has(.shared-page:not([hidden])) {
 .lang-day-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 4px;
-  flex-shrink: 0;
 }
 
 #langDayEditBtn.is-active {
