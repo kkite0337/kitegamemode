@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-443";
+      const BUILD = "20260301-444";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-443">
+  <link rel="stylesheet" href="style.css?v=20260301-444">
 </head>
 <body>
   <main class="app">
@@ -909,9 +909,6 @@
             <div class="side-panel__box side-panel__box--memo side-panel__box--month-memo" id="langMonthMemoBox">
               <div class="side-box-head">
                 <h2 class="side-box-title">메모</h2>
-                <div class="side-box-actions">
-                  <button class="btn-text" type="button" id="langMonthMemoEditBtn">수정</button>
-                </div>
               </div>
               <textarea
                 id="langMonthMemoInput"
@@ -1195,6 +1192,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-372"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-443"></script>
+  <script src="script.js?v=20260301-444"></script>
 </body>
 </html>

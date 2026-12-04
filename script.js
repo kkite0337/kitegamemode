@@ -290,7 +290,6 @@ const routineDayMemoInputs = Array.from(
 const economyMonthMemoInput = document.getElementById("economyMonthMemoInput");
 const economyMonthMemoEditBtn = document.getElementById("economyMonthMemoEditBtn");
 const langMonthMemoInput = document.getElementById("langMonthMemoInput");
-const langMonthMemoEditBtn = document.getElementById("langMonthMemoEditBtn");
 const languageView = document.getElementById("languageView");
 const langFormView = document.getElementById("langFormView");
 const langFormBackBtn = document.getElementById("langFormBackBtn");
@@ -9644,12 +9643,6 @@ economyMonthMemoEditBtn?.addEventListener("click", () => {
 });
 economyMonthMemoInput?.addEventListener("focus", () => {
   economyMonthMemoInput.readOnly = false;
-});
-langMonthMemoEditBtn?.addEventListener("click", () => {
-  langMonthMemoInput.readOnly = false;
-  langMonthMemoInput.focus();
-  const length = langMonthMemoInput.value.length;
-  langMonthMemoInput.setSelectionRange(length, length);
 });
 langMonthMemoInput?.addEventListener("focus", () => {
   langMonthMemoInput.readOnly = false;
