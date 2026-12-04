@@ -7248,6 +7248,7 @@ function renderWorkoutChart() {
   body.className = "achieve-body";
   const percentEl = document.createElement("p");
   percentEl.className = "achieve-percent";
+  percentEl.style.color = category.color;
   const percentValue = document.createElement("span");
   percentValue.textContent = String(percent);
   percentEl.append(percentValue, "%");

@@ -3582,6 +3582,17 @@ body:has(.shared-page:not([hidden])) {
   color: #dc2626;
 }
 
+#workoutCalendarGrid .calendar-cell.is-selected {
+  box-shadow: none;
+}
+
+#workoutCalendarGrid .calendar-cell.is-selected:not(.is-today),
+#workoutCalendarGrid .calendar-cell.is-selected:not(.is-today):hover,
+#workoutCalendarGrid .calendar-cell.is-selected:not(.is-today):focus-visible,
+#workoutCalendarGrid .calendar-cell.is-selected:not(.is-today) .calendar-day {
+  color: #0ea5e9;
+}
+
 #workoutView .side-panel__box--day-schedule {
   flex: 0 1 auto;
   max-height: none;
