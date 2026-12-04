@@ -1641,10 +1641,8 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .routine-day-memo__label.is-today {
-  color: #fff;
-  background: #c4a574;
-  border-radius: 8px;
-  padding: 6px 0 4px;
+  color: #d97706;
+  background: transparent;
 }
 
 .routine-day-memo__input {
