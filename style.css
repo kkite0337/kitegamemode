@@ -1575,6 +1575,11 @@ body:has(.shared-page:not([hidden])) {
   flex: 1 1 0;
 }
 
+#cleaningBox,
+#routineBox {
+  flex: 1 1 auto;
+}
+
 .clean-list {
   display: flex;
   flex-direction: column;
@@ -1869,6 +1874,11 @@ body:has(.shared-page:not([hidden])) {
   #routineRight {
     width: 100%;
     flex: none;
+  }
+
+  #cleaningBox,
+  #routineBox {
+    flex: 0 0 auto;
   }
 
   .routine-matrix__head,
