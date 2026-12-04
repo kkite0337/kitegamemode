@@ -4312,6 +4312,7 @@ function renderRoutineBoard() {
   const today = todayDate();
 
   routineWeekTitle.textContent = formatRoutineWeekTitle(monday);
+  renderRoutineWeekCalendar();
   renderWorkoutSelectedDayPanels();
   renderCleaningList();
   renderExerciseList();
@@ -6892,6 +6893,64 @@ function fillWorkoutSelectedDayPanel(titleEl, hintEl, contentEl, listEl, key) {
     }
     item.appendChild(body);
     listEl.appendChild(item);
+  });
+}
+
+function formatRoutineWeekRange(monday) {
+  const days = weekDateList(monday);
+  const first = days[0];
+  const last = days[6];
+  if (first.getMonth() === last.getMonth()) {
+    return `${first.getMonth() + 1}월 ${first.getDate()}일 – ${last.getDate()}일`;
+  }
+  return `${first.getMonth() + 1}월 ${first.getDate()}일 – ${last.getMonth() + 1}월 ${last.getDate()}일`;
+}
+
+function renderRoutineWeekCalendar() {
+  const daysEl = document.getElementById("routineWeekCalendarDays");
+  const titleEl = document.getElementById("routineWeekCalendarTitle");
+  if (!daysEl) {
+    return;
+  }
+  if (!routineViewMonday) {
+    routineViewMonday = startOfWeekMonday();
+  }
+  const days = weekDateList(routineViewMonday);
+  const today = todayDate();
+  if (titleEl) {
+    titleEl.textContent = formatRoutineWeekRange(routineViewMonday);
+  }
+  daysEl.replaceChildren();
+
+  days.forEach((day, index) => {
+    const key = dateKey(day);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "calendar-cell routine-week-cal__day";
+    button.textContent = String(day.getDate());
+    button.setAttribute(
+      "aria-label",
+      `${day.getMonth() + 1}월 ${day.getDate()}일 ${ROUTINE_DAY_LABELS[index]}`,
+    );
+
+    const entries = scheduleEntriesForDay(day.getFullYear(), day.getMonth(), day.getDate());
+    const category = entries.length ? primaryScheduleCategory(entries) : null;
+    if (category) {
+      button.classList.add("has-schedule");
+      button.style.background = category.soft;
+    } else if (sameDay(day, today)) {
+      button.classList.add("is-today");
+    }
+    if (selectedWorkoutDateKey === key) {
+      button.classList.add("is-selected");
+    }
+
+    button.addEventListener("click", () => {
+      selectedWorkoutDateKey = key;
+      renderRoutineWeekCalendar();
+      renderWorkoutSelectedDayPanels();
+    });
+    daysEl.appendChild(button);
   });
 }
 

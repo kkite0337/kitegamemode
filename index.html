@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-377";
+      const BUILD = "20260301-378";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-377">
+  <link rel="stylesheet" href="style.css?v=20260301-378">
 </head>
 <body>
   <main class="app">
@@ -653,7 +653,7 @@
             <button class="calendar-nav" type="button" id="routineWeekNext" aria-label="다음 주">›</button>
           </div>
           <div class="routine-main">
-            <aside class="routine-col" id="routineLeft" aria-label="루틴 왼쪽">
+            <aside class="routine-col" id="routineLeft" aria-label="청소">
               <div class="side-panel__box side-panel__box--rate" id="cleaningBox">
                 <div class="side-box-head">
                   <h2 class="side-box-title">청소 <span class="side-box-count" id="cleaningCount">0/10</span></h2>
@@ -675,7 +675,7 @@
                 <div class="exercise-list" id="exerciseList"></div>
               </div>
             </aside>
-            <div class="routine-col" id="routineRight" aria-label="루틴 오른쪽">
+            <div class="routine-col" id="routineCenter" aria-label="루틴">
               <div class="side-panel__box side-panel__box--day-schedule" id="routineWorkoutDayBox">
                 <div class="side-box-head">
                   <h2 class="side-box-title" id="routineWorkoutDayTitle">오늘의 운동</h2>
@@ -694,6 +694,25 @@
                   </div>
                 </div>
                 <div class="routine-matrix" id="routineMatrix"></div>
+              </div>
+            </div>
+            <div class="routine-col" id="routineRight" aria-label="주간">
+              <div class="side-panel__box side-panel__box--rate" id="routineWeekCalendarBox">
+                <div class="side-box-head">
+                  <h2 class="side-box-title" id="routineWeekCalendarTitle">주간</h2>
+                </div>
+                <div class="routine-week-cal" id="routineWeekCalendar">
+                  <div class="routine-week-cal__weekdays" aria-hidden="true">
+                    <span>월</span>
+                    <span>화</span>
+                    <span>수</span>
+                    <span>목</span>
+                    <span>금</span>
+                    <span>토</span>
+                    <span>일</span>
+                  </div>
+                  <div class="routine-week-cal__days" id="routineWeekCalendarDays"></div>
+                </div>
               </div>
               <div class="side-panel__box side-panel__box--memo" id="routineMemoBox">
                 <div class="side-box-head">
@@ -1135,6 +1154,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-372"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-377"></script>
+  <script src="script.js?v=20260301-378"></script>
 </body>
 </html>
