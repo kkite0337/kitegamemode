@@ -403,6 +403,7 @@ let langFormDate = new Date();
 let selectedLangCategory = "";
 let selectedLangDateKey = null;
 let langDayEditing = false;
+let langDayNewDrafts = [];
 let editingLangDraftId = null;
 let editingLangEntryId = null;
 let toastTimer = 0;
@@ -5169,6 +5170,7 @@ function renderLangRecordEditor(entry) {
     if (!window.confirm("이 내용을 삭제할까요?")) {
       return;
     }
+    langDayNewDrafts = langDayNewDrafts.filter((item) => item.id !== entry.id);
     block.remove();
   });
 
@@ -5177,10 +5179,34 @@ function renderLangRecordEditor(entry) {
   return block;
 }
 
+function readLangEditorRow(row) {
+  return {
+    id: row.dataset.entryId,
+    category: row.querySelector("select")?.value || "",
+    startTime: row.querySelector("[data-lang-start]")?.value || "",
+    endTime: row.querySelector("[data-lang-end]")?.value || "",
+    body: row.querySelector("textarea")?.value || "",
+  };
+}
+
+function syncLangDayNewDraftsFromDom() {
+  if (!langDayDetailList || !langDayNewDrafts.length) {
+    return;
+  }
+  const byId = new Map(
+    [...langDayDetailList.querySelectorAll(".lang-record")].map((row) => [
+      row.dataset.entryId,
+      readLangEditorRow(row),
+    ]),
+  );
+  langDayNewDrafts = langDayNewDrafts.map((draft) => byId.get(draft.id) || draft);
+}
+
 function renderLanguageDayDetail() {
   if (!selectedLangDateKey) {
     selectedLangDateKey = dateKey(todayDate());
   }
+  syncLangDayNewDraftsFromDom();
   const date = parseDateKey(selectedLangDateKey);
   const dayEntries = languageEntriesForSelectedDay();
   langDayDetailHint.hidden = true;
@@ -5193,17 +5219,28 @@ function renderLanguageDayDetail() {
       langDayEditing ? renderLangRecordEditor(entry) : renderLangRecordView(entry),
     );
   });
+  langDayNewDrafts.forEach((draft) => {
+    langDayDetailList.appendChild(renderLangRecordEditor(draft));
+  });
 }
 
 function openLangDayAdd() {
-  if (langDayEditing) {
-    showToast("수정 중인 내용을 먼저 저장해 주세요");
-    return;
-  }
   if (!selectedLangDateKey) {
     selectedLangDateKey = dateKey(todayDate());
   }
-  openLangForm({ date: selectedLangDateKey });
+  syncLangDayNewDraftsFromDom();
+  const draft = {
+    id: `lang-new-${Date.now()}`,
+    category: LANG_CATEGORIES[0].id,
+    startTime: "",
+    endTime: "",
+    body: "",
+  };
+  langDayNewDrafts.push(draft);
+  renderLanguageDayDetail();
+  const row = langDayDetailList.querySelector(`[data-entry-id="${draft.id}"]`);
+  row?.scrollIntoView({ block: "nearest" });
+  row?.querySelector("select")?.focus();
 }
 
 function beginLangDayEdit() {
@@ -5216,11 +5253,13 @@ function beginLangDayEdit() {
 }
 
 function saveLangDayEdits() {
-  if (!langDayEditing) {
-    showToast("수정 버튼을 누른 뒤 저장해 주세요");
+  const rows = [...langDayDetailList.querySelectorAll(".lang-record")].filter((row) =>
+    row.querySelector("select"),
+  );
+  if (!langDayEditing && !rows.length) {
+    showToast("추가하거나 수정한 뒤 저장해 주세요");
     return;
   }
-  const rows = [...langDayDetailList.querySelectorAll(".lang-record")];
   const kept = [];
   for (const row of rows) {
     const category = row.querySelector("select")?.value || "";
@@ -5254,7 +5293,6 @@ function saveLangDayEdits() {
 
   const entries = loadLanguageEntries();
   const now = Date.now();
-  const others = entries.filter((entry) => entry.date !== selectedLangDateKey);
   const updated = kept.map((item) => {
     const prev = entries.find((entry) => entry.id === item.id) || {
       id: item.id,
@@ -5270,17 +5308,22 @@ function saveLangDayEdits() {
       updatedAt: now,
     };
   });
+  const others = langDayEditing
+    ? entries.filter((entry) => entry.date !== selectedLangDateKey)
+    : entries;
   if (!saveLanguageEntries([...others, ...updated])) {
     showToast("저장하지 못했습니다");
     return;
   }
   langDayEditing = false;
+  langDayNewDrafts = [];
   showToast("저장했습니다");
   renderLanguageCalendar();
 }
 
 function selectLangDay(year, monthIndex, day) {
   langDayEditing = false;
+  langDayNewDrafts = [];
   selectedLangDateKey = `${year}-${pad2(monthIndex + 1)}-${pad2(day)}`;
   renderLanguageCalendar();
 }
@@ -5504,6 +5547,7 @@ function shiftLanguageMonth(delta) {
   langViewYear = next.getFullYear();
   langViewMonth = next.getMonth();
   langDayEditing = false;
+  langDayNewDrafts = [];
   selectedLangDateKey = null;
   langMemoLoadedMonth = "";
   renderLanguageCalendar();
