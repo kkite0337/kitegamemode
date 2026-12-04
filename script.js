@@ -8667,13 +8667,7 @@ function buildWorkoutDayPair(left, right) {
     dateRow.appendChild(cell);
   });
 
-  const columnRow = document.createElement("tr");
-  ["분류", "상세 기록", "분류", "상세 기록"].forEach((text) => {
-    const cell = document.createElement("th");
-    cell.textContent = text;
-    columnRow.appendChild(cell);
-  });
-  thead.append(dateRow, columnRow);
+  thead.appendChild(dateRow);
 
   const tbody = document.createElement("tbody");
   const rowCount = Math.max(left?.items.length || 0, right?.items.length || 0, 1);

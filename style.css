@@ -2746,17 +2746,8 @@ body:has(.shared-page:not([hidden])) {
   background: #fff;
 }
 
-.pdf-workout-days thead tr:nth-child(2) th {
-  font-weight: 800;
-  text-align: center;
-  background: #f6f4ef;
-  color: #222;
-}
-
 .pdf-workout-days td:nth-child(1),
-.pdf-workout-days td:nth-child(3),
-.pdf-workout-days thead tr:nth-child(2) th:nth-child(1),
-.pdf-workout-days thead tr:nth-child(2) th:nth-child(3) {
+.pdf-workout-days td:nth-child(3) {
   width: 10%;
   padding-left: 4px;
   padding-right: 4px;
@@ -2766,9 +2757,7 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .pdf-workout-days td:nth-child(2),
-.pdf-workout-days td:nth-child(4),
-.pdf-workout-days thead tr:nth-child(2) th:nth-child(2),
-.pdf-workout-days thead tr:nth-child(2) th:nth-child(4) {
+.pdf-workout-days td:nth-child(4) {
   width: 40%;
 }
 
@@ -2779,14 +2768,11 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .pdf-workout-days td:nth-child(2),
-.pdf-workout-days td:nth-child(4),
-.pdf-workout-days thead tr:nth-child(2) th:nth-child(2),
-.pdf-workout-days thead tr:nth-child(2) th:nth-child(4) {
+.pdf-workout-days td:nth-child(4) {
   border-left: 1px solid #efe8da;
 }
 
 .pdf-workout-days td:nth-child(3),
-.pdf-workout-days thead tr:nth-child(2) th:nth-child(3),
 .pdf-workout-days__date th + th {
   border-left: 1px solid #e7dfd0;
 }
