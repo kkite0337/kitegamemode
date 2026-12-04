@@ -2254,6 +2254,21 @@ function formatRoutineWeekTitle(monday) {
   return `${shortYear}년 ${monthIndex + 1}월 ${week}주차`;
 }
 
+function mondaysInMajorityMonth(monday) {
+  const { year, monthIndex } = majorityMonthOfWeek(monday);
+  const cursor = new Date(firstMajorityWeekMonday(year, monthIndex));
+  const mondays = [];
+  for (let guard = 0; guard < 6; guard += 1) {
+    const majority = majorityMonthOfWeek(cursor);
+    if (majority.year !== year || majority.monthIndex !== monthIndex) {
+      break;
+    }
+    mondays.push(new Date(cursor));
+    cursor.setDate(cursor.getDate() + 7);
+  }
+  return mondays;
+}
+
 function normalizeWeekLabelMap(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return {};
@@ -8222,29 +8237,25 @@ function buildPdfCheckMark(done) {
   return mark;
 }
 
-function buildRoutinePdfSheet(monday) {
+function buildRoutinePdfWeek(monday) {
   const weekKey = dateKey(monday);
   const days = weekDateList(monday);
-  const host = document.createElement("div");
-  host.className = "pdf-host";
-  host.setAttribute("aria-hidden", "true");
-
-  const root = document.createElement("div");
-  root.className = "pdf-root";
+  const week = document.createElement("section");
+  week.className = "pdf-week";
 
   const title = document.createElement("h1");
   title.className = "pdf-title";
   title.textContent = formatRoutineWeekTitle(monday);
-  root.appendChild(title);
+  week.appendChild(title);
 
   const row = document.createElement("div");
   row.className = "pdf-row pdf-row--routine";
 
   const cleaningCard = document.createElement("section");
-  cleaningCard.className = "pdf-card";
+  cleaningCard.className = "pdf-card pdf-card--cleaning";
   const cleaningTitle = document.createElement("h2");
   cleaningTitle.className = "pdf-card__title";
-  const cleaningItems = getCleaningItems();
+  const cleaningItems = getCleaningItems(weekKey);
   const cleaningDone = cleaningItems.filter((item) =>
     isCleaningChecked(item.id, weekKey),
   ).length;
@@ -8264,46 +8275,6 @@ function buildRoutinePdfSheet(monday) {
     cleaningListEl.appendChild(line);
   });
   cleaningCard.appendChild(cleaningListEl);
-
-  const exerciseCard = document.createElement("section");
-  exerciseCard.className = "pdf-card";
-  const exerciseTitle = document.createElement("h2");
-  exerciseTitle.className = "pdf-card__title";
-  exerciseTitle.textContent = "운동";
-  exerciseCard.appendChild(exerciseTitle);
-
-  const exerciseBody = document.createElement("div");
-  exerciseBody.className = "pdf-exercise-list";
-  getExerciseGroups().forEach((group, groupIndex) => {
-    if (groupIndex > 0) {
-      const divider = document.createElement("div");
-      divider.className = "pdf-routine-divider";
-      exerciseBody.appendChild(divider);
-    }
-    group.forEach((item) => {
-      const count = exerciseCheckedCount(item.id, weekKey);
-      const done = count >= EXERCISE_DONE_MIN;
-      const line = document.createElement("div");
-      line.className = done ? "pdf-exercise-row is-done" : "pdf-exercise-row";
-      const label = document.createElement("span");
-      label.className = "pdf-exercise-label";
-      label.textContent = item.label;
-      line.appendChild(label);
-      const dayGroup = document.createElement("div");
-      dayGroup.className = "pdf-exercise-days";
-      days.forEach((day, index) => {
-        const dayKey = dateKey(day);
-        const checked = isExerciseDayChecked(item.id, dayKey, weekKey);
-        const cell = document.createElement("span");
-        cell.className = checked ? "pdf-day-check is-done" : "pdf-day-check";
-        cell.textContent = checked ? "✓" : ROUTINE_DAY_LABELS[index];
-        dayGroup.appendChild(cell);
-      });
-      line.appendChild(dayGroup);
-      exerciseBody.appendChild(line);
-    });
-  });
-  exerciseCard.appendChild(exerciseBody);
 
   const routineCard = document.createElement("section");
   routineCard.className = "pdf-card";
@@ -8329,7 +8300,7 @@ function buildRoutinePdfSheet(monday) {
   });
   matrix.appendChild(head);
 
-  getRoutineGroups().forEach((group, groupIndex) => {
+  getRoutineGroups(weekKey).forEach((group, groupIndex) => {
     if (groupIndex > 0) {
       const divider = document.createElement("div");
       divider.className = "pdf-routine-divider";
@@ -8352,20 +8323,45 @@ function buildRoutinePdfSheet(monday) {
   });
   routineCard.appendChild(matrix);
 
-  row.append(cleaningCard, exerciseCard, routineCard);
-  root.appendChild(row);
+  const memoCard = document.createElement("section");
+  memoCard.className = "pdf-card pdf-card--memo";
+  const memoTitle = document.createElement("h2");
+  memoTitle.className = "pdf-card__title";
+  memoTitle.textContent = "메모";
+  const memoBody = document.createElement("p");
+  memoBody.className = "pdf-week-memo";
+  memoBody.textContent = getRoutineMemo(weekKey);
+  memoCard.append(memoTitle, memoBody);
+
+  row.append(cleaningCard, routineCard, memoCard);
+  week.appendChild(row);
+  return week;
+}
+
+function buildRoutinePdfSheet(monday) {
+  const host = document.createElement("div");
+  host.className = "pdf-host";
+  host.setAttribute("aria-hidden", "true");
+
+  const root = document.createElement("div");
+  root.className = "pdf-root pdf-root--routine";
+  mondaysInMajorityMonth(monday).forEach((weekMonday) => {
+    root.appendChild(buildRoutinePdfWeek(weekMonday));
+  });
   host.appendChild(root);
   return { host, root };
 }
 
 async function downloadRoutineWeekPdf() {
+  flushRoutineMemo();
   if (!routineViewMonday) {
     routineViewMonday = startOfWeekMonday();
   }
   const monday = routineViewMonday;
+  const { year, monthIndex } = majorityMonthOfWeek(monday);
   const { host, root } = buildRoutinePdfSheet(monday);
   document.body.appendChild(host);
-  const filename = `kitegamemode-routine-${dateKey(monday)}.pdf`;
+  const filename = `루틴 _ ${year}년 ${pad2(monthIndex + 1)}월.pdf`;
   try {
     await savePdfFromRoot(root, filename, routinePdfBtn);
   } finally {
@@ -8413,7 +8409,7 @@ async function savePdfFromRoot(root, filename, button) {
           windowHeight: root.scrollHeight,
         },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        pagebreak: { mode: ["css", "legacy"] },
+        pagebreak: { mode: ["css", "legacy"], avoid: [".pdf-week"] },
       })
       .from(root)
       .save();
