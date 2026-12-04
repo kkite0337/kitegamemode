@@ -9278,7 +9278,6 @@ if (workoutCalendarNext) {
   workoutCalendarNext.addEventListener("click", () => shiftWorkoutMonth(1));
 }
 addWorkoutBtn?.addEventListener("click", () => openWorkoutForm());
-document.getElementById("workoutDayEditBtn")?.addEventListener("click", () => openWorkoutForm());
 workoutFormBackBtn?.addEventListener("click", () => closeWorkoutForm());
 workoutFormSaveBtn?.addEventListener("click", () => saveWorkoutEntry());
 workoutChartPrev?.addEventListener("click", () => shiftWorkoutChart(-1));
