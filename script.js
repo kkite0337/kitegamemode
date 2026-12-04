@@ -5213,6 +5213,9 @@ function renderLanguageDayDetail() {
   langDayDetailContent.hidden = false;
   langDayDetailTitle.textContent = `${date.getMonth() + 1}월 ${date.getDate()}일`;
   langDayEditBtn?.classList.toggle("is-active", langDayEditing);
+  if (langDayAddBtn) {
+    langDayAddBtn.hidden = !langDayEditing;
+  }
   langDayDetailList.replaceChildren();
   dayEntries.forEach((entry) => {
     langDayDetailList.appendChild(
@@ -5244,10 +5247,6 @@ function openLangDayAdd() {
 }
 
 function beginLangDayEdit() {
-  if (!languageEntriesForSelectedDay().length) {
-    showToast("수정할 내용이 없습니다");
-    return;
-  }
   langDayEditing = true;
   renderLanguageDayDetail();
 }

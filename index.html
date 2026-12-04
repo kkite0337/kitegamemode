@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-440";
+      const BUILD = "20260301-441";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-440">
+  <link rel="stylesheet" href="style.css?v=20260301-441">
 </head>
 <body>
   <main class="app">
@@ -945,8 +945,10 @@
               <div class="day-detail__content" id="langDayDetailContent">
                 <h2 class="day-detail__title" id="langDayDetailTitle"></h2>
                 <div class="day-detail__list" id="langDayDetailList"></div>
+                <div class="lang-day-add">
+                  <button class="btn-text" type="button" id="langDayAddBtn" hidden>추가</button>
+                </div>
                 <div class="lang-day-actions">
-                  <button class="btn-text" type="button" id="langDayAddBtn">추가</button>
                   <button class="btn-text" type="button" id="langDayEditBtn">수정</button>
                   <button class="btn-text" type="button" id="langDaySaveBtn">저장</button>
                 </div>
@@ -1195,6 +1197,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-372"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-440"></script>
+  <script src="script.js?v=20260301-441"></script>
 </body>
 </html>

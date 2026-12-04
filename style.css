@@ -4006,6 +4006,15 @@ body:has(.shared-page:not([hidden])) {
   width: 100%;
 }
 
+.lang-day-add {
+  display: flex;
+  justify-content: center;
+}
+
+.lang-day-add:has(button[hidden]) {
+  display: none;
+}
+
 .lang-day-actions {
   display: flex;
   align-items: center;
