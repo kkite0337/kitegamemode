@@ -1564,11 +1564,18 @@ body:has(.shared-page:not([hidden])) {
 }
 
 #routineLeft {
-  flex: 1.65 1 0;
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: 100%;
 }
 
 #routineRight {
   flex: 1 1 0;
+  min-width: 0;
+}
+
+#routineLeft > .side-panel__box {
+  width: 100%;
 }
 
 #routineWeekCalendarBox,
@@ -1637,13 +1644,15 @@ body:has(.shared-page:not([hidden])) {
 
 .routine-week-cal__days {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(32px, 1fr));
   gap: 4px;
 }
 
-.routine-week-cal__day {
+#routineWeekCalendarDays .calendar-cell.routine-week-cal__day {
   aspect-ratio: auto;
-  height: 48px;
+  width: auto;
+  height: 44px;
+  min-width: 0;
   min-height: 0;
   border-radius: 8px;
   flex-direction: column;
@@ -1677,7 +1686,7 @@ body:has(.shared-page:not([hidden])) {
 
 #cleaningList.clean-list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: max-content max-content;
   grid-template-rows: repeat(5, auto);
   grid-auto-flow: column;
   gap: 2px 18px;
@@ -1686,6 +1695,10 @@ body:has(.shared-page:not([hidden])) {
 #cleaningList .clean-item {
   width: auto;
   min-width: 0;
+}
+
+#cleaningList .clean-item__label {
+  white-space: nowrap;
 }
 
 .clean-item {
@@ -1790,7 +1803,11 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .routine-matrix__input {
-  width: 72px;
+  width: auto;
+  min-width: 6.6em;
+  max-width: 12em;
+  box-sizing: border-box;
+  field-sizing: content;
   flex-shrink: 0;
 }
 
@@ -1873,7 +1890,7 @@ body:has(.shared-page:not([hidden])) {
 .routine-matrix__head,
 .routine-matrix__row {
   display: grid;
-  grid-template-columns: minmax(72px, 1.15fr) repeat(7, minmax(24px, 1fr));
+  grid-template-columns: max-content repeat(7, 28px);
   gap: 4px;
   align-items: center;
 }
@@ -1914,6 +1931,7 @@ body:has(.shared-page:not([hidden])) {
   color: #222;
   line-height: 1.25;
   min-width: 0;
+  white-space: nowrap;
 }
 
 .routine-matrix__divider {
