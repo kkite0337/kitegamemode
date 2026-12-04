@@ -2966,9 +2966,58 @@ function routineMemoContentHeight(input) {
   return full;
 }
 
+function routinePdfMemoMeasure() {
+  let body = document.getElementById("routinePdfMemoMeasure");
+  if (body) {
+    return body;
+  }
+  body = document.createElement("div");
+  body.id = "routinePdfMemoMeasure";
+  body.className = "pdf-day-memo__body";
+  body.style.position = "fixed";
+  body.style.left = "0";
+  body.style.top = "0";
+  body.style.width = "384px";
+  body.style.height = "auto";
+  body.style.minHeight = "0";
+  body.style.visibility = "hidden";
+  body.style.pointerEvents = "none";
+  body.style.whiteSpace = "pre-wrap";
+  body.style.overflowWrap = "anywhere";
+  document.body.appendChild(body);
+  return body;
+}
+
 function routineMemoLineCount(input) {
-  const { line, pad, border } = routineMemoMetrics(input);
-  return Math.max(1, Math.round((routineMemoContentHeight(input) - pad - border) / line));
+  const body = routinePdfMemoMeasure();
+  body.textContent = String(input.value || "") || "\u00a0";
+  const style = getComputedStyle(body);
+  const line = parseFloat(style.lineHeight) || 16;
+  const pad = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+  const border =
+    (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
+  return Math.max(1, Math.round((body.scrollHeight - pad - border) / line));
+}
+
+function fitRoutinePdfSides(root) {
+  root.querySelectorAll(".pdf-routine-side").forEach((side) => {
+    const labels = side.querySelectorAll(".pdf-clean-item span, .pdf-routine-matrix__label");
+    let size = 11;
+    const apply = (px) => {
+      labels.forEach((label) => {
+        label.style.fontSize = `${px}px`;
+        label.style.lineHeight = "1.15";
+      });
+      side.style.gap = px < 9 ? "4px" : "10px";
+    };
+    apply(size);
+    let guard = 0;
+    while (side.scrollHeight > side.clientHeight + 1 && size > 7 && guard < 16) {
+      size -= 0.5;
+      apply(size);
+      guard += 1;
+    }
+  });
 }
 
 function routineMemoLineTotal() {
@@ -8666,15 +8715,16 @@ function buildRoutinePdfWeek(monday) {
     body.className = "pdf-day-memo__body";
     body.style.display = "block";
     body.style.boxSizing = "border-box";
-    body.style.minHeight = "34px";
-    body.style.padding = "8px 10px";
+    body.style.margin = "0";
+    body.style.minHeight = "0";
+    body.style.padding = "3px 8px";
     body.style.border = "1px solid #e7dfd0";
-    body.style.boxShadow = "inset 0 0 0 1px #e7dfd0";
-    body.style.borderRadius = "10px";
+    body.style.borderRadius = "8px";
     body.style.background = "#ffffff";
     body.style.whiteSpace = "pre-wrap";
-    body.style.fontSize = "14px";
-    body.style.lineHeight = "1.5";
+    body.style.overflowWrap = "anywhere";
+    body.style.fontSize = "12px";
+    body.style.lineHeight = "1.35";
     body.style.fontWeight = "600";
     body.style.color = "#222222";
     body.textContent = text || "\u00a0";
@@ -8716,6 +8766,8 @@ async function downloadRoutineWeekPdf() {
   const { year, monthIndex } = majorityMonthOfWeek(monday);
   const { host, root } = buildRoutinePdfSheet(monday);
   document.body.appendChild(host);
+  await waitForPaint();
+  fitRoutinePdfSides(root);
   const filename = `루틴 _ ${year}년 ${pad2(monthIndex + 1)}월.pdf`;
   try {
     await savePdfFromRoot(root, filename, routinePdfBtn);
