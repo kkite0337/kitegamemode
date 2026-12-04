@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-387";
+      const BUILD = "20260301-390";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-387">
+  <link rel="stylesheet" href="style.css?v=20260301-390">
 </head>
 <body>
   <main class="app">
@@ -514,7 +514,7 @@
             <div class="side-panel__box side-panel__box--solo" id="scheduleTodoBox">
               <div class="side-box-head">
                 <h2 class="side-box-title">
-                  TO DO <span class="side-box-count" id="scheduleTodoCount">0/0</span>
+                  월별 투두 <span class="side-box-count" id="scheduleTodoCount">0/0</span>
                 </h2>
                 <div class="side-box-actions">
                   <button class="btn-text" type="button" id="scheduleTodoAddBtn">추가</button>
@@ -524,6 +524,37 @@
               </div>
               <div class="clean-list" id="scheduleTodoList"></div>
               <p class="schedule-todo-empty" id="scheduleTodoEmpty">할 일을 추가해 보세요</p>
+            </div>
+            <div class="side-panel__box" id="scheduleDayTodoBox">
+              <div class="side-box-head">
+                <h2 class="side-box-title">
+                  <span id="scheduleDayTodoTitle">오늘 투두</span>
+                  <span class="side-box-count" id="scheduleDayTodoCount">0/0</span>
+                </h2>
+                <div class="side-box-actions">
+                  <button class="btn-text" type="button" id="scheduleDayTodoAddBtn">추가</button>
+                  <button class="btn-text" type="button" id="scheduleDayTodoEditBtn">수정</button>
+                  <button class="btn-text is-strong" type="button" id="scheduleDayTodoSaveBtn">저장</button>
+                </div>
+              </div>
+              <div class="clean-list" id="scheduleDayTodoList"></div>
+              <p class="schedule-todo-empty" id="scheduleDayTodoEmpty">할 일을 추가해 보세요</p>
+            </div>
+            <div class="day-todo-move" id="scheduleDayTodoMove" hidden>
+              <p class="day-todo-move__prompt">언제로 이동할까요?</p>
+              <div class="day-todo-move__head">
+                <button class="calendar-nav day-todo-move__nav" type="button" id="scheduleDayTodoMovePrev" aria-label="이전 달">‹</button>
+                <strong id="scheduleDayTodoMoveLabel"></strong>
+                <button class="calendar-nav day-todo-move__nav" type="button" id="scheduleDayTodoMoveNext" aria-label="다음 달">›</button>
+              </div>
+              <div class="day-todo-move__weekdays" aria-hidden="true">
+                <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+              </div>
+              <div class="day-todo-move__grid" id="scheduleDayTodoMoveGrid"></div>
+              <div class="day-todo-move__actions">
+                <button class="btn-text" type="button" id="scheduleDayTodoMoveCancel">취소</button>
+                <button class="btn-text is-strong" type="button" id="scheduleDayTodoMoveConfirm">확인</button>
+              </div>
             </div>
           </aside>
         </div>
@@ -677,24 +708,7 @@
                 <div class="routine-matrix" id="routineMatrix"></div>
               </div>
             </div>
-            <div class="routine-col" id="routineRight" aria-label="주간">
-              <div class="side-panel__box side-panel__box--rate" id="routineWeekCalendarBox">
-                <div class="side-box-head">
-                  <h2 class="side-box-title" id="routineWeekCalendarTitle">주간</h2>
-                </div>
-                <div class="routine-week-cal" id="routineWeekCalendar">
-                  <div class="routine-week-cal__weekdays" aria-hidden="true">
-                    <span>월</span>
-                    <span>화</span>
-                    <span>수</span>
-                    <span>목</span>
-                    <span>금</span>
-                    <span>토</span>
-                    <span>일</span>
-                  </div>
-                  <div class="routine-week-cal__days" id="routineWeekCalendarDays"></div>
-                </div>
-              </div>
+            <div class="routine-col" id="routineRight" aria-label="메모">
               <div class="side-panel__box side-panel__box--memo" id="routineMemoBox">
                 <div class="side-box-head">
                   <h2 class="side-box-title">메모</h2>
@@ -1130,6 +1144,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-372"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-387"></script>
+  <script src="script.js?v=20260301-390"></script>
 </body>
 </html>

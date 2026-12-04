@@ -15,6 +15,7 @@ const LANGUAGE_ENTRIES_KEY = "kitegamemode-language-entries";
 const LANGUAGE_DRAFTS_KEY = "kitegamemode-language-drafts";
 const SCHEDULE_ENTRIES_KEY = "kitegamemode-schedule-entries";
 const SCHEDULE_TODOS_KEY = "kitegamemode-schedule-todos";
+const SCHEDULE_DAY_TODOS_KEY = "kitegamemode-schedule-day-todos";
 const ORGANIZE_PAGES_KEY = "kitegamemode-organize-pages";
 const ROUTINE_WEEK_KEY = "kitegamemode-routine-week";
 const ROUTINE_ITEMS_KEY = "kitegamemode-routine-items";
@@ -209,6 +210,20 @@ const scheduleTodoEmpty = document.getElementById("scheduleTodoEmpty");
 const scheduleTodoAddBtn = document.getElementById("scheduleTodoAddBtn");
 const scheduleTodoEditBtn = document.getElementById("scheduleTodoEditBtn");
 const scheduleTodoSaveBtn = document.getElementById("scheduleTodoSaveBtn");
+const scheduleDayTodoTitle = document.getElementById("scheduleDayTodoTitle");
+const scheduleDayTodoCount = document.getElementById("scheduleDayTodoCount");
+const scheduleDayTodoList = document.getElementById("scheduleDayTodoList");
+const scheduleDayTodoEmpty = document.getElementById("scheduleDayTodoEmpty");
+const scheduleDayTodoAddBtn = document.getElementById("scheduleDayTodoAddBtn");
+const scheduleDayTodoEditBtn = document.getElementById("scheduleDayTodoEditBtn");
+const scheduleDayTodoSaveBtn = document.getElementById("scheduleDayTodoSaveBtn");
+const scheduleDayTodoMove = document.getElementById("scheduleDayTodoMove");
+const scheduleDayTodoMoveLabel = document.getElementById("scheduleDayTodoMoveLabel");
+const scheduleDayTodoMoveGrid = document.getElementById("scheduleDayTodoMoveGrid");
+const scheduleDayTodoMovePrev = document.getElementById("scheduleDayTodoMovePrev");
+const scheduleDayTodoMoveNext = document.getElementById("scheduleDayTodoMoveNext");
+const scheduleDayTodoMoveCancel = document.getElementById("scheduleDayTodoMoveCancel");
+const scheduleDayTodoMoveConfirm = document.getElementById("scheduleDayTodoMoveConfirm");
 const scheduleYearPickerBtn = document.getElementById("scheduleYearPickerBtn");
 const scheduleMonthPickerBtn = document.getElementById("scheduleMonthPickerBtn");
 const scheduleDayPickerBtn = document.getElementById("scheduleDayPickerBtn");
@@ -372,6 +387,13 @@ let selectedScheduleCategory = "";
 let scheduleTodoEditMode = false;
 let scheduleTodoDraft = null;
 let scheduleTodoLoadedMonth = "";
+let scheduleDayTodoEditMode = false;
+let scheduleDayTodoDraft = null;
+let scheduleDayTodoLoadedDate = "";
+let scheduleDayTodoMoveItemId = "";
+let scheduleDayTodoMoveYear = 0;
+let scheduleDayTodoMoveMonth = 0;
+let scheduleDayTodoMoveKey = "";
 let selectedDateKey = null;
 let editingDraftId = null;
 let editingMemoId = null;
@@ -499,6 +521,7 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   LANGUAGE_DRAFTS_KEY,
   SCHEDULE_ENTRIES_KEY,
   SCHEDULE_TODOS_KEY,
+  SCHEDULE_DAY_TODOS_KEY,
   ORGANIZE_PAGES_KEY,
   ROUTINE_WEEK_KEY,
   ROUTINE_ITEMS_KEY,
@@ -2114,6 +2137,8 @@ function setActiveSection(section) {
 
   if (activeSection !== "schedule") {
     flushScheduleTodos();
+    flushScheduleDayTodos();
+    closeScheduleDayTodoMove();
     if (scheduleFormView && !scheduleFormView.hidden) {
       closeScheduleForm();
     }
@@ -2126,6 +2151,7 @@ function setActiveSection(section) {
   if (activeSection === "schedule") {
     renderScheduleCalendar();
     renderScheduleTodoList();
+    renderScheduleDayTodoList();
   }
 
   if (activeSection === "organize") {
@@ -3072,9 +3098,18 @@ function collectPersonalHomeState() {
     );
   }
 
+  const scheduleDayTodos = { ...loadScheduleDayTodoMap() };
+  if (scheduleDayTodoLoadedDate && scheduleDayTodoEditMode && scheduleDayTodoDraft) {
+    syncScheduleDayTodoDraftFromDom();
+    scheduleDayTodos[scheduleDayTodoLoadedDate] = normalizeScheduleTodoBucket(
+      scheduleDayTodoDraft,
+    );
+  }
+
   return {
     scheduleEntries: loadScheduleEntries(),
     scheduleTodos,
+    scheduleDayTodos,
     organize,
     routineWeek,
     routineItems: readStoredObject(ROUTINE_ITEMS_KEY),
@@ -3111,6 +3146,7 @@ function applyPersonalHomeState(payload) {
   try {
     writePersonalStorageKey(SCHEDULE_ENTRIES_KEY, next.scheduleEntries);
     writePersonalStorageKey(SCHEDULE_TODOS_KEY, next.scheduleTodos);
+    writePersonalStorageKey(SCHEDULE_DAY_TODOS_KEY, next.scheduleDayTodos);
     writePersonalStorageKey(ORGANIZE_PAGES_KEY, next.organize);
     writePersonalStorageKey(ROUTINE_WEEK_KEY, next.routineWeek);
     writePersonalStorageKey(ROUTINE_ITEMS_KEY, next.routineItems);
@@ -3131,6 +3167,10 @@ function applyPersonalHomeState(payload) {
     economyMemoLoadedMonth = "";
     langMemoLoadedMonth = "";
     scheduleTodoLoadedMonth = "";
+    scheduleDayTodoLoadedDate = "";
+    scheduleDayTodoEditMode = false;
+    scheduleDayTodoDraft = null;
+    closeScheduleDayTodoMove();
     routineItemsConfig = null;
     loadRoutineItemsConfig();
     refreshPersonalUiFromStorage();
@@ -3169,6 +3209,10 @@ function normalizePersonalHomePayload(raw) {
       (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
     ),
     scheduleTodos: personalHomeObject(source.scheduleTodos),
+    scheduleDayTodos:
+      source.scheduleDayTodos == null
+        ? normalizeScheduleDayTodoMap(readStoredObject(SCHEDULE_DAY_TODOS_KEY))
+        : normalizeScheduleDayTodoMap(source.scheduleDayTodos),
     organize: normalizeOrganizeState(organizeSource),
     routineWeek: {
       activeWeekKey:
@@ -3201,6 +3245,7 @@ function refreshPersonalUiFromStorage() {
   if (activeSection === "schedule") {
     renderScheduleCalendar();
     renderScheduleTodoList();
+    renderScheduleDayTodoList();
     return;
   }
   if (activeSection === "organize") {
@@ -4314,8 +4359,6 @@ function renderRoutineBoard() {
   const today = todayDate();
 
   routineWeekTitle.textContent = formatRoutineWeekTitle(monday);
-  renderRoutineWeekCalendar();
-  renderWorkoutSelectedDayPanels();
   renderCleaningList();
   renderExerciseList();
   renderRoutineMemo();
@@ -5394,6 +5437,7 @@ function snapHomeCalendarsToCurrentMonth() {
   economyMemoLoadedMonth = "";
   langMemoLoadedMonth = "";
   scheduleTodoLoadedMonth = "";
+  scheduleDayTodoLoadedDate = "";
 }
 
 function createScheduleTodoId() {
@@ -5591,7 +5635,7 @@ function saveScheduleTodosFromEditor() {
   scheduleTodoLoadedMonth = scheduleTodoMonthKey();
   updateScheduleTodoEditButtons();
   renderScheduleTodoList();
-  showToast("이번 달 TO DO를 저장했습니다");
+  showToast("월별 투두를 저장했습니다");
 }
 
 function setScheduleTodoChecked(itemId, done) {
@@ -5793,6 +5837,415 @@ function renderScheduleTodoList() {
     });
     scheduleTodoList.appendChild(button);
   });
+}
+
+function normalizeScheduleDayTodoMap(raw) {
+  const source = personalHomeObject(raw);
+  const next = {};
+  Object.keys(source).forEach((key) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) {
+      return;
+    }
+    next[key] = normalizeScheduleTodoBucket(source[key]);
+  });
+  return next;
+}
+
+function loadScheduleDayTodoMap() {
+  return normalizeScheduleDayTodoMap(readStoredObject(SCHEDULE_DAY_TODOS_KEY));
+}
+
+function saveScheduleDayTodoMap(map) {
+  return writeJson(SCHEDULE_DAY_TODOS_KEY, normalizeScheduleDayTodoMap(map));
+}
+
+function getScheduleDayTodoBucket(dateKeyValue) {
+  return normalizeScheduleTodoBucket(loadScheduleDayTodoMap()[dateKeyValue]);
+}
+
+function saveScheduleDayTodoBucket(bucket, dateKeyValue) {
+  const map = { ...loadScheduleDayTodoMap() };
+  map[dateKeyValue] = normalizeScheduleTodoBucket(bucket);
+  return saveScheduleDayTodoMap(map);
+}
+
+function flushScheduleDayTodos() {
+  if (!scheduleDayTodoLoadedDate) {
+    return;
+  }
+  if (scheduleDayTodoEditMode && scheduleDayTodoDraft) {
+    syncScheduleDayTodoDraftFromDom();
+    saveScheduleDayTodoBucket(scheduleDayTodoDraft, scheduleDayTodoLoadedDate);
+    scheduleDayTodoEditMode = false;
+    scheduleDayTodoDraft = null;
+    updateScheduleDayTodoEditButtons();
+  }
+}
+
+function currentScheduleDayTodoBucket() {
+  if (scheduleDayTodoEditMode && scheduleDayTodoDraft) {
+    return scheduleDayTodoDraft;
+  }
+  return getScheduleDayTodoBucket(dateKey(todayDate()));
+}
+
+function updateScheduleDayTodoEditButtons() {
+  scheduleDayTodoEditBtn?.classList.toggle("is-active", scheduleDayTodoEditMode);
+}
+
+function closeScheduleDayTodoMove() {
+  scheduleDayTodoMoveItemId = "";
+  if (scheduleDayTodoMove) {
+    scheduleDayTodoMove.hidden = true;
+  }
+}
+
+function syncScheduleDayTodoDraftFromDom() {
+  if (!scheduleDayTodoEditMode || !scheduleDayTodoDraft || !scheduleDayTodoList) {
+    return;
+  }
+  const labels = new Map();
+  scheduleDayTodoList.querySelectorAll(".clean-item__input").forEach((input) => {
+    const id = input.dataset.itemId;
+    if (!id) {
+      return;
+    }
+    labels.set(id, String(input.value || ""));
+  });
+  scheduleDayTodoDraft.items = scheduleDayTodoDraft.items.map((item) => ({
+    ...item,
+    label: labels.has(item.id) ? labels.get(item.id) : item.label,
+  }));
+}
+
+function enterScheduleDayTodoEditMode({ focusLast = false } = {}) {
+  if (!scheduleDayTodoEditMode || !scheduleDayTodoDraft) {
+    scheduleDayTodoDraft = cloneScheduleTodoBucket(
+      getScheduleDayTodoBucket(dateKey(todayDate())),
+    );
+  }
+  scheduleDayTodoEditMode = true;
+  updateScheduleDayTodoEditButtons();
+  renderScheduleDayTodoList();
+  const inputs = scheduleDayTodoList?.querySelectorAll(".clean-item__input");
+  const target = focusLast ? inputs?.[inputs.length - 1] : inputs?.[0];
+  target?.focus();
+  target?.select();
+}
+
+function addScheduleDayTodoItem() {
+  closeScheduleDayTodoMove();
+  if (!scheduleDayTodoEditMode || !scheduleDayTodoDraft) {
+    scheduleDayTodoDraft = cloneScheduleTodoBucket(
+      getScheduleDayTodoBucket(dateKey(todayDate())),
+    );
+    scheduleDayTodoEditMode = true;
+  } else {
+    syncScheduleDayTodoDraftFromDom();
+  }
+  scheduleDayTodoDraft.items.push({
+    id: createScheduleTodoId(),
+    label: "새 할 일",
+  });
+  updateScheduleDayTodoEditButtons();
+  renderScheduleDayTodoList();
+  const inputs = scheduleDayTodoList?.querySelectorAll(".clean-item__input");
+  const last = inputs?.[inputs.length - 1];
+  last?.focus();
+  last?.select();
+}
+
+function saveScheduleDayTodosFromEditor() {
+  if (!scheduleDayTodoEditMode || !scheduleDayTodoDraft) {
+    showToast("수정을 누른 뒤 저장해 주세요");
+    return;
+  }
+  syncScheduleDayTodoDraftFromDom();
+  const nextItems = scheduleDayTodoDraft.items
+    .map((item) => ({
+      id: item.id,
+      label: String(item.label || "").trim(),
+    }))
+    .filter((item) => item.label);
+  const nextChecked = {};
+  nextItems.forEach((item) => {
+    if (scheduleDayTodoDraft.checked?.[item.id]) {
+      nextChecked[item.id] = true;
+    }
+  });
+  const key = scheduleDayTodoLoadedDate || dateKey(todayDate());
+  saveScheduleDayTodoBucket({ items: nextItems, checked: nextChecked }, key);
+  scheduleDayTodoDraft = null;
+  scheduleDayTodoEditMode = false;
+  scheduleDayTodoLoadedDate = key;
+  closeScheduleDayTodoMove();
+  updateScheduleDayTodoEditButtons();
+  renderScheduleDayTodoList();
+  const day = parseDateKey(key).getDate();
+  showToast(`${day}일 투두를 저장했습니다`);
+}
+
+function setScheduleDayTodoChecked(itemId, done) {
+  const key = scheduleDayTodoLoadedDate || dateKey(todayDate());
+  const bucket = cloneScheduleTodoBucket(getScheduleDayTodoBucket(key));
+  if (done) {
+    bucket.checked[itemId] = true;
+  } else {
+    delete bucket.checked[itemId];
+  }
+  saveScheduleDayTodoBucket(bucket, key);
+  scheduleDayTodoLoadedDate = key;
+}
+
+function removeScheduleDayTodoDraftItem(itemId) {
+  if (!scheduleDayTodoDraft) {
+    return;
+  }
+  syncScheduleDayTodoDraftFromDom();
+  scheduleDayTodoDraft.items = scheduleDayTodoDraft.items.filter(
+    (item) => item.id !== itemId,
+  );
+  delete scheduleDayTodoDraft.checked[itemId];
+  if (scheduleDayTodoMoveItemId === itemId) {
+    closeScheduleDayTodoMove();
+  }
+  renderScheduleDayTodoList();
+}
+
+function placeScheduleDayTodoMove(anchor) {
+  if (!scheduleDayTodoMove || !anchor) {
+    return;
+  }
+  const rect = anchor.getBoundingClientRect();
+  const width = Math.min(280, window.innerWidth - 24);
+  let left = rect.right - width;
+  left = Math.max(12, Math.min(left, window.innerWidth - width - 12));
+  let top = rect.bottom + 8;
+  scheduleDayTodoMove.hidden = false;
+  const height = scheduleDayTodoMove.offsetHeight || 340;
+  if (top + height > window.innerHeight - 12) {
+    top = Math.max(12, rect.top - height - 8);
+  }
+  scheduleDayTodoMove.style.left = `${left}px`;
+  scheduleDayTodoMove.style.top = `${top}px`;
+}
+
+function renderScheduleDayTodoMoveCalendar() {
+  if (!scheduleDayTodoMoveGrid || !scheduleDayTodoMoveLabel) {
+    return;
+  }
+  scheduleDayTodoMoveLabel.textContent = `${scheduleDayTodoMoveYear}년 ${scheduleDayTodoMoveMonth + 1}월`;
+  scheduleDayTodoMoveGrid.replaceChildren();
+  const today = todayDate();
+  const startWeekday = new Date(scheduleDayTodoMoveYear, scheduleDayTodoMoveMonth, 1).getDay();
+  const totalDays = daysInMonth(scheduleDayTodoMoveYear, scheduleDayTodoMoveMonth);
+  for (let i = 0; i < startWeekday; i += 1) {
+    const pad = document.createElement("span");
+    scheduleDayTodoMoveGrid.appendChild(pad);
+  }
+  for (let day = 1; day <= totalDays; day += 1) {
+    const date = new Date(scheduleDayTodoMoveYear, scheduleDayTodoMoveMonth, day, 12);
+    const key = dateKey(date);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "day-todo-move__day";
+    button.textContent = String(day);
+    if (sameDay(date, today)) {
+      button.classList.add("is-today");
+    }
+    if (key === scheduleDayTodoMoveKey) {
+      button.classList.add("is-selected");
+    }
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      scheduleDayTodoMoveKey = key;
+      renderScheduleDayTodoMoveCalendar();
+    });
+    scheduleDayTodoMoveGrid.appendChild(button);
+  }
+}
+
+function openScheduleDayTodoMove(itemId, anchor) {
+  syncScheduleDayTodoDraftFromDom();
+  const item = scheduleDayTodoDraft?.items.find((entry) => entry.id === itemId);
+  if (!item || !String(item.label || "").trim()) {
+    showToast("할 일을 입력한 뒤 이동해 주세요");
+    return;
+  }
+  scheduleDayTodoMoveItemId = itemId;
+  const today = todayDate();
+  scheduleDayTodoMoveYear = today.getFullYear();
+  scheduleDayTodoMoveMonth = today.getMonth();
+  scheduleDayTodoMoveKey = dateKey(today);
+  renderScheduleDayTodoMoveCalendar();
+  placeScheduleDayTodoMove(anchor);
+}
+
+function shiftScheduleDayTodoMoveMonth(delta) {
+  const next = new Date(scheduleDayTodoMoveYear, scheduleDayTodoMoveMonth + delta, 1);
+  scheduleDayTodoMoveYear = next.getFullYear();
+  scheduleDayTodoMoveMonth = next.getMonth();
+  renderScheduleDayTodoMoveCalendar();
+}
+
+function confirmScheduleDayTodoMove() {
+  if (!scheduleDayTodoEditMode || !scheduleDayTodoDraft || !scheduleDayTodoMoveItemId) {
+    closeScheduleDayTodoMove();
+    return;
+  }
+  syncScheduleDayTodoDraftFromDom();
+  const item = scheduleDayTodoDraft.items.find(
+    (entry) => entry.id === scheduleDayTodoMoveItemId,
+  );
+  if (!item) {
+    closeScheduleDayTodoMove();
+    return;
+  }
+  const label = String(item.label || "").trim();
+  if (!label) {
+    showToast("할 일을 입력한 뒤 이동해 주세요");
+    return;
+  }
+  const fromKey = scheduleDayTodoLoadedDate || dateKey(todayDate());
+  if (scheduleDayTodoMoveKey === fromKey) {
+    closeScheduleDayTodoMove();
+    showToast("이미 이 날짜의 투두입니다");
+    return;
+  }
+  const done = Boolean(scheduleDayTodoDraft.checked?.[item.id]);
+  scheduleDayTodoDraft.items = scheduleDayTodoDraft.items.filter(
+    (entry) => entry.id !== item.id,
+  );
+  delete scheduleDayTodoDraft.checked[item.id];
+
+  const saved = cloneScheduleTodoBucket(getScheduleDayTodoBucket(fromKey));
+  saved.items = saved.items.filter((entry) => entry.id !== item.id);
+  delete saved.checked[item.id];
+  saveScheduleDayTodoBucket(saved, fromKey);
+
+  const target = cloneScheduleTodoBucket(getScheduleDayTodoBucket(scheduleDayTodoMoveKey));
+  target.items = target.items.filter((entry) => entry.id !== item.id);
+  target.items.push({ id: item.id, label });
+  if (done) {
+    target.checked[item.id] = true;
+  } else {
+    delete target.checked[item.id];
+  }
+  const movedKey = scheduleDayTodoMoveKey;
+  if (!saveScheduleDayTodoBucket(target, movedKey)) {
+    return;
+  }
+  closeScheduleDayTodoMove();
+  renderScheduleDayTodoList();
+  const moved = parseDateKey(movedKey);
+  showToast(`${moved.getMonth() + 1}월 ${moved.getDate()}일로 이동했습니다`);
+}
+
+function renderScheduleDayTodoList() {
+  if (!scheduleDayTodoList || !scheduleDayTodoCount || !scheduleDayTodoTitle) {
+    return;
+  }
+  const todayKey = dateKey(todayDate());
+  if (scheduleDayTodoLoadedDate && scheduleDayTodoLoadedDate !== todayKey) {
+    flushScheduleDayTodos();
+    closeScheduleDayTodoMove();
+  }
+  if (!scheduleDayTodoEditMode) {
+    scheduleDayTodoLoadedDate = todayKey;
+  } else if (!scheduleDayTodoLoadedDate) {
+    scheduleDayTodoLoadedDate = todayKey;
+  }
+  const bucket = currentScheduleDayTodoBucket();
+  const items = bucket.items;
+  const doneCount = items.filter((item) => Boolean(bucket.checked[item.id])).length;
+  scheduleDayTodoTitle.textContent = `${parseDateKey(todayKey).getDate()}일 투두`;
+  scheduleDayTodoCount.textContent = `${doneCount}/${items.length}`;
+  scheduleDayTodoList.replaceChildren();
+  if (scheduleDayTodoEmpty) {
+    scheduleDayTodoEmpty.hidden = items.length > 0;
+  }
+
+  items.forEach((item) => {
+    const done = Boolean(bucket.checked[item.id]);
+    if (scheduleDayTodoEditMode) {
+      const row = document.createElement("div");
+      row.className = "clean-item is-editing has-day-actions";
+      if (done) {
+        row.classList.add("is-done");
+      }
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "clean-item__input";
+      input.dataset.itemId = item.id;
+      input.value = item.label;
+      input.maxLength = 40;
+      input.setAttribute("aria-label", "할 일 이름");
+
+      const move = document.createElement("button");
+      move.type = "button";
+      move.className = "day-todo-move-btn";
+      move.dataset.dayTodoMove = item.id;
+      move.textContent = "이동";
+      move.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        openScheduleDayTodoMove(item.id, move);
+      });
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "clean-item__remove";
+      remove.setAttribute("aria-label", "할 일 삭제");
+      remove.textContent = "×";
+      remove.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        removeScheduleDayTodoDraftItem(item.id);
+      });
+
+      row.append(input, move, remove);
+      scheduleDayTodoList.appendChild(row);
+      return;
+    }
+
+    const box = document.createElement("span");
+    box.className = "clean-item__box";
+    box.setAttribute("aria-hidden", "true");
+    box.textContent = done ? "✓" : "";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "clean-item";
+    if (done) {
+      button.classList.add("is-done");
+    }
+    button.setAttribute("aria-pressed", done ? "true" : "false");
+    const label = document.createElement("span");
+    label.className = "clean-item__label";
+    label.textContent = item.label;
+    button.append(box, label);
+    button.addEventListener("click", () => {
+      setScheduleDayTodoChecked(item.id, !done);
+      renderScheduleDayTodoList();
+    });
+    scheduleDayTodoList.appendChild(button);
+  });
+}
+
+function startScheduleDayTodoWatcher() {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      renderScheduleDayTodoList();
+    }
+  });
+  const arm = () => {
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
+    window.setTimeout(() => {
+      renderScheduleDayTodoList();
+      arm();
+    }, Math.max(1000, next.getTime() - now.getTime()));
+  };
+  arm();
 }
 
 function loadScheduleEntries() {
@@ -6826,64 +7279,6 @@ function fillWorkoutSelectedDayPanel(titleEl, hintEl, contentEl, listEl, key) {
     }
     item.appendChild(body);
     listEl.appendChild(item);
-  });
-}
-
-function formatRoutineWeekRange(monday) {
-  const days = weekDateList(monday);
-  const first = days[0];
-  const last = days[6];
-  if (first.getMonth() === last.getMonth()) {
-    return `${first.getMonth() + 1}월 ${first.getDate()}일 – ${last.getDate()}일`;
-  }
-  return `${first.getMonth() + 1}월 ${first.getDate()}일 – ${last.getMonth() + 1}월 ${last.getDate()}일`;
-}
-
-function renderRoutineWeekCalendar() {
-  const daysEl = document.getElementById("routineWeekCalendarDays");
-  const titleEl = document.getElementById("routineWeekCalendarTitle");
-  if (!daysEl) {
-    return;
-  }
-  if (!routineViewMonday) {
-    routineViewMonday = startOfWeekMonday();
-  }
-  const days = weekDateList(routineViewMonday);
-  const today = todayDate();
-  if (titleEl) {
-    titleEl.textContent = formatRoutineWeekRange(routineViewMonday);
-  }
-  daysEl.replaceChildren();
-
-  days.forEach((day, index) => {
-    const key = dateKey(day);
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "calendar-cell routine-week-cal__day";
-    button.textContent = String(day.getDate());
-    button.setAttribute(
-      "aria-label",
-      `${day.getMonth() + 1}월 ${day.getDate()}일 ${ROUTINE_DAY_LABELS[index]}`,
-    );
-
-    const entries = scheduleEntriesForDay(day.getFullYear(), day.getMonth(), day.getDate());
-    const category = entries.length ? primaryScheduleCategory(entries) : null;
-    if (category) {
-      button.classList.add("has-schedule");
-      button.style.background = category.soft;
-    } else if (sameDay(day, today)) {
-      button.classList.add("is-today");
-    }
-    if (selectedWorkoutDateKey === key) {
-      button.classList.add("is-selected");
-    }
-
-    button.addEventListener("click", () => {
-      selectedWorkoutDateKey = key;
-      renderRoutineWeekCalendar();
-      renderWorkoutSelectedDayPanels();
-    });
-    daysEl.appendChild(button);
   });
 }
 
@@ -8520,6 +8915,30 @@ scheduleTodoEditBtn?.addEventListener("click", () => {
 scheduleTodoSaveBtn?.addEventListener("click", () => {
   saveScheduleTodosFromEditor();
 });
+scheduleDayTodoAddBtn?.addEventListener("click", () => {
+  addScheduleDayTodoItem();
+});
+scheduleDayTodoEditBtn?.addEventListener("click", () => {
+  enterScheduleDayTodoEditMode();
+});
+scheduleDayTodoSaveBtn?.addEventListener("click", () => {
+  saveScheduleDayTodosFromEditor();
+});
+scheduleDayTodoMovePrev?.addEventListener("click", () => shiftScheduleDayTodoMoveMonth(-1));
+scheduleDayTodoMoveNext?.addEventListener("click", () => shiftScheduleDayTodoMoveMonth(1));
+scheduleDayTodoMoveCancel?.addEventListener("click", () => closeScheduleDayTodoMove());
+scheduleDayTodoMoveConfirm?.addEventListener("click", () => confirmScheduleDayTodoMove());
+document.addEventListener("click", (event) => {
+  if (!scheduleDayTodoMove || scheduleDayTodoMove.hidden) {
+    return;
+  }
+  if (event.target.closest("#scheduleDayTodoMove, [data-day-todo-move]")) {
+    return;
+  }
+  closeScheduleDayTodoMove();
+});
+
+startScheduleDayTodoWatcher();
 
 startRoutineWeekWatcher();
 restoreSession();
