@@ -3583,10 +3583,23 @@ body:has(.shared-page:not([hidden])) {
 }
 
 #calendar .calendar-cell,
-#langCalendar .calendar-cell {
+#langCalendar .calendar-cell,
+#workoutCalendarGrid .calendar-cell {
   aspect-ratio: auto;
   height: 32px;
   border-radius: 8px;
+}
+
+#workoutCalendar .calendar-header {
+  margin-bottom: 6px;
+}
+
+#workoutCalendar .calendar-weekdays {
+  margin-bottom: 2px;
+}
+
+#workoutCalendar .calendar-weekdays span {
+  padding: 0;
 }
 
 #calendarView .calendar,
