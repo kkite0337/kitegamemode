@@ -333,6 +333,9 @@ const langDayDetailHint = document.getElementById("langDayDetailHint");
 const langDayDetailContent = document.getElementById("langDayDetailContent");
 const langDayDetailTitle = document.getElementById("langDayDetailTitle");
 const langDayDetailList = document.getElementById("langDayDetailList");
+const langDayAddBtn = document.getElementById("langDayAddBtn");
+const langDayEditBtn = document.getElementById("langDayEditBtn");
+const langDaySaveBtn = document.getElementById("langDaySaveBtn");
 const dayDetailHint = document.getElementById("dayDetailHint");
 const dayDetailContent = document.getElementById("dayDetailContent");
 const dayDetailTitle = document.getElementById("dayDetailTitle");
@@ -399,6 +402,7 @@ let selectedCategory = "";
 let langFormDate = new Date();
 let selectedLangCategory = "";
 let selectedLangDateKey = null;
+let langDayEditing = false;
 let editingLangDraftId = null;
 let editingLangEntryId = null;
 let toastTimer = 0;
@@ -5055,104 +5059,228 @@ function deleteLangEntry(entryId) {
   renderLanguageCalendar();
 }
 
-function renderLanguageDayDetail() {
+function languageEntriesForSelectedDay() {
   if (!selectedLangDateKey) {
-    langDayDetailHint.hidden = false;
-    langDayDetailHint.textContent = "날짜를 선택하면 저장된 내용이 여기에 표시됩니다.";
-    langDayDetailContent.hidden = true;
-    langDayDetailList.replaceChildren();
-    return;
+    return [];
   }
-
-  const date = parseDateKey(selectedLangDateKey);
-  const dayEntries = loadLanguageEntries()
+  return loadLanguageEntries()
     .filter((entry) => entry.date === selectedLangDateKey)
     .slice()
     .sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)));
+}
 
-  langDayDetailTitle.textContent = `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`;
+function langRecordCategory(entry, target) {
+  const category = langCategoryById(entry?.category);
+  const badge = document.createElement("span");
+  badge.className = "lang-record__category";
+  const dot = document.createElement("span");
+  dot.className = "category-dot";
+  dot.style.background = category?.color || "#8a8174";
+  const label = document.createElement("span");
+  label.textContent = category?.label || "미분류";
+  badge.append(dot, label);
+  target.appendChild(badge);
+}
 
-  if (!dayEntries.length) {
-    langDayDetailHint.hidden = false;
-    langDayDetailHint.textContent = "이 날짜에 저장된 내용이 없습니다.";
-    langDayDetailContent.hidden = true;
-    langDayDetailList.replaceChildren();
-    return;
+function langTimeLine(startTime, endTime) {
+  const line = document.createElement("p");
+  line.className = "lang-record__time";
+  const durationText = formatStudyDuration(startTime, endTime);
+  line.append("시간: ", `${startTime || "--:--"}~${endTime || "--:--"}`);
+  if (durationText) {
+    const duration = document.createElement("span");
+    duration.className = "lang-record__duration";
+    duration.textContent = ` (${durationText})`;
+    line.appendChild(duration);
   }
+  return line;
+}
 
+function renderLangRecordView(entry) {
+  const block = document.createElement("div");
+  block.className = "lang-record";
+  langRecordCategory(entry, block);
+  const box = document.createElement("article");
+  box.className = "lang-record__box";
+  box.appendChild(langTimeLine(entry.startTime, entry.endTime));
+  if (entry.body) {
+    const body = document.createElement("p");
+    body.className = "lang-record__body";
+    body.textContent = entry.body;
+    box.appendChild(body);
+  }
+  block.appendChild(box);
+  return block;
+}
+
+function renderLangRecordEditor(entry) {
+  const block = document.createElement("div");
+  block.className = "lang-record";
+  block.dataset.entryId = entry.id;
+
+  const select = document.createElement("select");
+  select.className = "lang-record__select";
+  select.setAttribute("aria-label", "분류");
+  LANG_CATEGORIES.forEach((category) => {
+    const option = document.createElement("option");
+    option.value = category.id;
+    option.textContent = category.label;
+    select.appendChild(option);
+  });
+  select.value = langCategoryById(entry.category) ? entry.category : LANG_CATEGORIES[0].id;
+  block.appendChild(select);
+
+  const box = document.createElement("article");
+  box.className = "lang-record__box";
+  const times = document.createElement("div");
+  times.className = "lang-record__times";
+  const start = document.createElement("input");
+  start.type = "time";
+  start.value = entry.startTime || "";
+  start.dataset.langStart = "1";
+  start.setAttribute("aria-label", "시작 시간");
+  const end = document.createElement("input");
+  end.type = "time";
+  end.value = entry.endTime || "";
+  end.dataset.langEnd = "1";
+  end.setAttribute("aria-label", "종료 시간");
+  const duration = document.createElement("span");
+  duration.className = "lang-record__duration";
+  const syncDuration = () => {
+    const text = formatStudyDuration(start.value, end.value);
+    duration.textContent = text ? `(${text})` : "";
+  };
+  start.addEventListener("input", syncDuration);
+  end.addEventListener("input", syncDuration);
+  syncDuration();
+  times.append("시간: ", start, "~", end, duration);
+
+  const body = document.createElement("textarea");
+  body.value = entry.body || "";
+  body.rows = 3;
+  body.placeholder = "기록을 작성하세요";
+  body.setAttribute("aria-label", "기록");
+
+  const deleteBtn = document.createElement("button");
+  deleteBtn.type = "button";
+  deleteBtn.className = "btn-text lang-record__delete";
+  deleteBtn.textContent = "삭제";
+  deleteBtn.addEventListener("click", () => {
+    if (!window.confirm("이 내용을 삭제할까요?")) {
+      return;
+    }
+    block.remove();
+  });
+
+  box.append(times, body, deleteBtn);
+  block.appendChild(box);
+  return block;
+}
+
+function renderLanguageDayDetail() {
+  if (!selectedLangDateKey) {
+    selectedLangDateKey = dateKey(todayDate());
+  }
+  const date = parseDateKey(selectedLangDateKey);
+  const dayEntries = languageEntriesForSelectedDay();
   langDayDetailHint.hidden = true;
   langDayDetailContent.hidden = false;
+  langDayDetailTitle.textContent = `${date.getMonth() + 1}월 ${date.getDate()}일`;
+  langDayEditBtn?.classList.toggle("is-active", langDayEditing);
   langDayDetailList.replaceChildren();
-
   dayEntries.forEach((entry) => {
-    const category = langCategoryById(entry.category);
-    const block = document.createElement("div");
-    block.className = "day-memo-block";
-
-    const card = document.createElement("article");
-    card.className = "day-memo";
-
-    const head = document.createElement("div");
-    head.className = "day-memo__head";
-
-    const badge = document.createElement("span");
-    badge.className = "day-memo__badge";
-    const dot = document.createElement("span");
-    dot.className = "category-dot";
-    dot.style.background = category?.color || "#8a8174";
-    const label = document.createElement("span");
-    label.textContent = category?.label || "미분류";
-    badge.append(dot, label);
-    head.appendChild(badge);
-
-    const time = document.createElement("p");
-    time.className = "day-memo__time";
-    time.textContent = `${entry.startTime}~${entry.endTime}`;
-    head.appendChild(time);
-
-    const durationText = formatStudyDuration(entry.startTime, entry.endTime);
-    if (durationText) {
-      const duration = document.createElement("p");
-      duration.className = "day-memo__duration";
-      duration.textContent = durationText;
-      head.appendChild(duration);
-    }
-
-    card.appendChild(head);
-
-    if (entry.body) {
-      const body = document.createElement("p");
-      body.className = "day-memo__body";
-      body.textContent = entry.body;
-      card.appendChild(body);
-    }
-
-    const actions = document.createElement("div");
-    actions.className = "day-memo__actions";
-
-    const editBtn = document.createElement("button");
-    editBtn.type = "button";
-    editBtn.className = "day-memo__action";
-    editBtn.textContent = "수정";
-    editBtn.addEventListener("click", () => {
-      openLangForm(entry, null, entry.id);
-    });
-
-    const deleteBtn = document.createElement("button");
-    deleteBtn.type = "button";
-    deleteBtn.className = "day-memo__action is-danger";
-    deleteBtn.textContent = "삭제";
-    deleteBtn.addEventListener("click", () => {
-      deleteLangEntry(entry.id);
-    });
-
-    actions.append(editBtn, deleteBtn);
-    block.append(card, actions);
-    langDayDetailList.appendChild(block);
+    langDayDetailList.appendChild(
+      langDayEditing ? renderLangRecordEditor(entry) : renderLangRecordView(entry),
+    );
   });
 }
 
+function openLangDayAdd() {
+  if (langDayEditing) {
+    showToast("수정 중인 내용을 먼저 저장해 주세요");
+    return;
+  }
+  if (!selectedLangDateKey) {
+    selectedLangDateKey = dateKey(todayDate());
+  }
+  openLangForm({ date: selectedLangDateKey });
+}
+
+function beginLangDayEdit() {
+  if (!languageEntriesForSelectedDay().length) {
+    showToast("수정할 내용이 없습니다");
+    return;
+  }
+  langDayEditing = true;
+  renderLanguageDayDetail();
+}
+
+function saveLangDayEdits() {
+  if (!langDayEditing) {
+    showToast("수정 버튼을 누른 뒤 저장해 주세요");
+    return;
+  }
+  const rows = [...langDayDetailList.querySelectorAll(".lang-record")];
+  const kept = [];
+  for (const row of rows) {
+    const category = row.querySelector("select")?.value || "";
+    const startTime = row.querySelector("[data-lang-start]")?.value || "";
+    const endTime = row.querySelector("[data-lang-end]")?.value || "";
+    const body = row.querySelector("textarea")?.value.trim() || "";
+    if (!category) {
+      showToast("분류를 선택해 주세요");
+      return;
+    }
+    if (!startTime || !endTime) {
+      showToast("시작·종료 시간을 입력해 주세요");
+      return;
+    }
+    if (startTime >= endTime) {
+      showToast("종료 시간은 시작 시간 이후여야 합니다");
+      return;
+    }
+    if (!body) {
+      showToast("메모를 작성해 주세요");
+      return;
+    }
+    kept.push({
+      id: row.dataset.entryId,
+      category,
+      startTime,
+      endTime,
+      body,
+    });
+  }
+
+  const entries = loadLanguageEntries();
+  const now = Date.now();
+  const others = entries.filter((entry) => entry.date !== selectedLangDateKey);
+  const updated = kept.map((item) => {
+    const prev = entries.find((entry) => entry.id === item.id) || {
+      id: item.id,
+      createdAt: now,
+    };
+    return {
+      ...prev,
+      date: selectedLangDateKey,
+      startTime: item.startTime,
+      endTime: item.endTime,
+      category: item.category,
+      body: item.body,
+      updatedAt: now,
+    };
+  });
+  if (!saveLanguageEntries([...others, ...updated])) {
+    showToast("저장하지 못했습니다");
+    return;
+  }
+  langDayEditing = false;
+  showToast("저장했습니다");
+  renderLanguageCalendar();
+}
+
 function selectLangDay(year, monthIndex, day) {
+  langDayEditing = false;
   selectedLangDateKey = `${year}-${pad2(monthIndex + 1)}-${pad2(day)}`;
   renderLanguageCalendar();
 }
@@ -5271,7 +5399,10 @@ function renderLanguageStudyTimePanel() {
 }
 
 function renderLanguageCalendar() {
-  const today = new Date();
+  if (!selectedLangDateKey) {
+    selectedLangDateKey = dateKey(todayDate());
+  }
+  const today = todayDate();
   const firstDay = new Date(langViewYear, langViewMonth, 1);
   const totalDays = daysInMonth(langViewYear, langViewMonth);
   const startWeekday = firstDay.getDay();
@@ -5332,6 +5463,7 @@ function shiftLanguageMonth(delta) {
   const next = new Date(langViewYear, langViewMonth + delta, 1);
   langViewYear = next.getFullYear();
   langViewMonth = next.getMonth();
+  langDayEditing = false;
   selectedLangDateKey = null;
   langMemoLoadedMonth = "";
   renderLanguageCalendar();
@@ -9324,6 +9456,9 @@ pageTabs.forEach((tab) => {
 });
 addMemoBtn.addEventListener("click", () => openMemoForm());
 addLangBtn.addEventListener("click", () => openLangForm());
+langDayAddBtn?.addEventListener("click", openLangDayAdd);
+langDayEditBtn?.addEventListener("click", beginLangDayEdit);
+langDaySaveBtn?.addEventListener("click", saveLangDayEdits);
 if (addScheduleBtn) {
   addScheduleBtn.addEventListener("click", () => openScheduleForm());
 }
