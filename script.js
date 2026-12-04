@@ -4222,6 +4222,9 @@ function renderCleaningList() {
 }
 
 function renderExerciseList() {
+  if (!exerciseList) {
+    return;
+  }
   if (!routineViewMonday) {
     routineViewMonday = startOfWeekMonday();
   }
@@ -6963,13 +6966,6 @@ function renderWorkoutSelectedDayPanels() {
     document.getElementById("workoutSelectedDayList"),
     key,
   );
-  fillWorkoutSelectedDayPanel(
-    document.getElementById("routineWorkoutDayTitle"),
-    document.getElementById("routineWorkoutDayHint"),
-    document.getElementById("routineWorkoutDayContent"),
-    document.getElementById("routineWorkoutDayList"),
-    key,
-  );
 }
 
 function shiftWorkoutMonth(delta) {
@@ -8366,10 +8362,10 @@ cleaningSaveBtn.addEventListener("click", () => {
   }
   saveCleaningItemsFromEditor();
 });
-exerciseEditBtn.addEventListener("click", () => {
+exerciseEditBtn?.addEventListener("click", () => {
   enterExerciseEditMode();
 });
-exerciseSaveBtn.addEventListener("click", () => {
+exerciseSaveBtn?.addEventListener("click", () => {
   if (!exerciseEditMode) {
     showToast("수정을 누른 뒤 저장해 주세요");
     return;

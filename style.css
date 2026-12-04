@@ -3206,8 +3206,7 @@ body:has(.shared-page:not([hidden])) {
   text-shadow: 0 0 2px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 
-#workoutView .side-panel__box--day-schedule,
-#routineWorkoutDayBox {
+#workoutView .side-panel__box--day-schedule {
   flex: 0 1 auto;
   max-height: none;
 }
