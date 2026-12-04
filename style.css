@@ -2689,24 +2689,32 @@ body:has(.shared-page:not([hidden])) {
   font-size: 22px;
 }
 
-.pdf-workout-days {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: auto;
-  border: 1.5px solid #222;
-  margin: 0 0 14px;
-  font-size: 11px;
+.pdf-workout-days-wrap {
+  border: 1px solid #ddd4c4;
+  border-radius: 10px;
+  overflow: hidden;
   background: #fff;
+  margin: 0 0 14px;
   break-inside: avoid;
   page-break-inside: avoid;
 }
 
+.pdf-workout-days {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  border: 0;
+  margin: 0;
+  font-size: 11px;
+  background: #fff;
+}
+
 .pdf-workout-days__cat {
-  width: 1%;
+  width: 10%;
 }
 
 .pdf-workout-days__memo {
-  width: 50%;
+  width: 40%;
 }
 
 .pdf-workout-days .pdf-cat {
@@ -2720,10 +2728,15 @@ body:has(.shared-page:not([hidden])) {
 
 .pdf-workout-days th,
 .pdf-workout-days td {
-  border: 1px solid #222;
+  border: 0;
+  border-bottom: 1px solid #efe8da;
   padding: 6px 8px;
   vertical-align: middle;
   word-break: break-word;
+}
+
+.pdf-workout-days tr:last-child td {
+  border-bottom: 0;
 }
 
 .pdf-workout-days__date th {
@@ -2744,7 +2757,7 @@ body:has(.shared-page:not([hidden])) {
 .pdf-workout-days td:nth-child(3),
 .pdf-workout-days thead tr:nth-child(2) th:nth-child(1),
 .pdf-workout-days thead tr:nth-child(2) th:nth-child(3) {
-  width: 1%;
+  width: 10%;
   padding-left: 4px;
   padding-right: 4px;
   text-align: center;
@@ -2753,18 +2766,29 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .pdf-workout-days td:nth-child(2),
+.pdf-workout-days td:nth-child(4),
+.pdf-workout-days thead tr:nth-child(2) th:nth-child(2),
+.pdf-workout-days thead tr:nth-child(2) th:nth-child(4) {
+  width: 40%;
+}
+
+.pdf-workout-days td:nth-child(2),
 .pdf-workout-days td:nth-child(4) {
   text-align: left;
   white-space: pre-wrap;
 }
 
-.pdf-workout-days td:nth-child(3),
-.pdf-workout-days thead tr:nth-child(2) th:nth-child(3) {
-  border-left: 1.5px solid #222;
+.pdf-workout-days td:nth-child(2),
+.pdf-workout-days td:nth-child(4),
+.pdf-workout-days thead tr:nth-child(2) th:nth-child(2),
+.pdf-workout-days thead tr:nth-child(2) th:nth-child(4) {
+  border-left: 1px solid #efe8da;
 }
 
+.pdf-workout-days td:nth-child(3),
+.pdf-workout-days thead tr:nth-child(2) th:nth-child(3),
 .pdf-workout-days__date th + th {
-  border-left: 1.5px solid #222;
+  border-left: 1px solid #e7dfd0;
 }
 
 .home-main {

@@ -8554,7 +8554,7 @@ async function savePdfFromRoot(root, filename, button) {
           windowHeight: root.scrollHeight,
         },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        pagebreak: { mode: ["css", "legacy"], avoid: [".pdf-week", ".pdf-workout-days"] },
+        pagebreak: { mode: ["css", "legacy"], avoid: [".pdf-week", ".pdf-workout-days-wrap"] },
       })
       .from(root)
       .save();
@@ -8685,7 +8685,10 @@ function buildWorkoutDayPair(left, right) {
   }
 
   table.append(thead, tbody);
-  return table;
+  const wrap = document.createElement("div");
+  wrap.className = "pdf-workout-days-wrap";
+  wrap.appendChild(table);
+  return wrap;
 }
 
 function buildWorkoutPdfSheet(year, monthIndex) {
