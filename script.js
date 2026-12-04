@@ -5778,7 +5778,6 @@ function renderScheduleTodoList() {
   const doneCount = items.filter((item) => Boolean(bucket.checked[item.id])).length;
   scheduleTodoCount.textContent = `${doneCount}/${items.length}`;
   scheduleTodoList.replaceChildren();
-  scheduleTodoList.classList.toggle("is-editing", scheduleTodoEditMode);
   if (scheduleTodoEmpty) {
     scheduleTodoEmpty.hidden = true;
   }
@@ -5853,17 +5852,6 @@ function renderScheduleTodoList() {
     });
     scheduleTodoList.appendChild(button);
   });
-
-  const slotCount = Math.max(0, 5 - items.length);
-  for (let i = 0; i < slotCount; i += 1) {
-    const slot = document.createElement("div");
-    slot.className = "clean-item is-slot";
-    slot.setAttribute("aria-hidden", "true");
-    const slotBox = document.createElement("span");
-    slotBox.className = "clean-item__box";
-    slot.appendChild(slotBox);
-    scheduleTodoList.appendChild(slot);
-  }
 }
 
 function normalizeScheduleDayTodoMap(raw) {

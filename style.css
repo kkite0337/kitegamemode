@@ -2554,26 +2554,13 @@ body:has(.shared-page:not([hidden])) {
 #scheduleTodoList {
   flex: 0 0 auto;
   overflow: visible;
+  min-height: 176px;
 }
 
 #scheduleDayTodoList {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-}
-
-#scheduleTodoList .clean-item.is-slot {
-  pointer-events: none;
-  cursor: default;
-}
-
-#scheduleTodoList .clean-item.is-slot:hover,
-#scheduleTodoList .clean-item.is-slot:focus-visible {
-  background: transparent;
-}
-
-#scheduleTodoList.is-editing .clean-item.is-slot {
-  min-height: 36px;
 }
 
 .clean-item.is-editing.has-day-actions {
