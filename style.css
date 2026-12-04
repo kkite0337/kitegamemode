@@ -2220,11 +2220,7 @@ body:has(.shared-page:not([hidden])) {
 .pdf-week {
   break-inside: avoid;
   page-break-inside: avoid;
-  margin: 0 0 18px;
-}
-
-.pdf-week:last-child {
-  margin-bottom: 0;
+  margin: 0;
 }
 
 .pdf-week .pdf-title {

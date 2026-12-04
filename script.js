@@ -8446,8 +8446,12 @@ function buildRoutinePdfSheet(monday) {
 
   const root = document.createElement("div");
   root.className = "pdf-root pdf-root--routine";
-  mondaysInMajorityMonth(monday).forEach((weekMonday) => {
-    root.appendChild(buildRoutinePdfWeek(weekMonday));
+  mondaysInMajorityMonth(monday).forEach((weekMonday, index) => {
+    const week = buildRoutinePdfWeek(weekMonday);
+    if (index > 0) {
+      week.classList.add("pdf-page-break");
+    }
+    root.appendChild(week);
   });
   host.appendChild(root);
   return { host, root };
