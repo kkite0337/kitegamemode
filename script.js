@@ -8271,6 +8271,7 @@ function buildPdfSheet(year, monthIndex) {
   } else {
     for (let index = 0; index < monthMemos.length; index += 2) {
       const tr = document.createElement("tr");
+      tr.className = "pdf-record";
       tr.append(...buildEconomyPdfMemoCells(monthMemos[index]));
       if (monthMemos[index + 1]) {
         tr.append(...buildEconomyPdfMemoCells(monthMemos[index + 1]));
@@ -8554,7 +8555,7 @@ async function savePdfFromRoot(root, filename, button) {
           windowHeight: root.scrollHeight,
         },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        pagebreak: { mode: ["css", "legacy"], avoid: [".pdf-week", ".pdf-workout-days-wrap"] },
+        pagebreak: { mode: ["css", "legacy"], avoid: [".pdf-week", ".pdf-workout-day", ".pdf-record"] },
       })
       .from(root)
       .save();
@@ -8646,7 +8647,31 @@ function appendWorkoutPairCells(tr, day, rowIndex) {
   tr.append(categoryCell, memoCell);
 }
 
-function buildWorkoutDayPair(left, right) {
+function buildWorkoutDayBody(left, right) {
+  const body = document.createElement("tbody");
+  body.className = "pdf-workout-day";
+  const dateRow = document.createElement("tr");
+  dateRow.className = "pdf-workout-days__date";
+  [left, right].forEach((day) => {
+    const cell = document.createElement("th");
+    cell.colSpan = 2;
+    cell.textContent = day ? day.label : "";
+    dateRow.appendChild(cell);
+  });
+  body.appendChild(dateRow);
+  const rowCount = Math.max(left?.items.length || 0, right?.items.length || 0, 1);
+  for (let index = 0; index < rowCount; index += 1) {
+    const row = document.createElement("tr");
+    appendWorkoutPairCells(row, left, index);
+    appendWorkoutPairCells(row, right, index);
+    body.appendChild(row);
+  }
+  return body;
+}
+
+function buildWorkoutDaysTable(days) {
+  const wrap = document.createElement("div");
+  wrap.className = "pdf-workout-days-wrap";
   const table = document.createElement("table");
   table.className = "pdf-workout-days";
   const colgroup = document.createElement("colgroup");
@@ -8656,33 +8681,75 @@ function buildWorkoutDayPair(left, right) {
     colgroup.appendChild(col);
   });
   table.appendChild(colgroup);
-  const thead = document.createElement("thead");
-
-  const dateRow = document.createElement("tr");
-  dateRow.className = "pdf-workout-days__date";
-  [left, right].forEach((day) => {
-    const cell = document.createElement("th");
-    cell.colSpan = 2;
-    cell.textContent = day ? day.label : "";
-    dateRow.appendChild(cell);
-  });
-
-  thead.appendChild(dateRow);
-
-  const tbody = document.createElement("tbody");
-  const rowCount = Math.max(left?.items.length || 0, right?.items.length || 0, 1);
-  for (let index = 0; index < rowCount; index += 1) {
-    const row = document.createElement("tr");
-    appendWorkoutPairCells(row, left, index);
-    appendWorkoutPairCells(row, right, index);
-    tbody.appendChild(row);
+  for (let index = 0; index < days.length; index += 2) {
+    table.appendChild(buildWorkoutDayBody(days[index], days[index + 1] || null));
   }
-
-  table.append(thead, tbody);
-  const wrap = document.createElement("div");
-  wrap.className = "pdf-workout-days-wrap";
   wrap.appendChild(table);
   return wrap;
+}
+
+const PDF_PAGE_PX = Math.floor((794 * (297 - 14.8)) / 210);
+const PDF_PAGE_SLACK = 28;
+
+function groupPdfBlocks(blocks, firstAvail, nextAvail) {
+  const groups = [];
+  let group = [];
+  let used = 0;
+  let avail = firstAvail;
+  blocks.forEach((block) => {
+    const height = Math.ceil(block.getBoundingClientRect().height);
+    if (!group.length && height > avail && avail < nextAvail) {
+      avail = nextAvail;
+    }
+    if (group.length && used + height > avail) {
+      groups.push(group);
+      group = [];
+      used = 0;
+      avail = nextAvail;
+    }
+    group.push(block);
+    used += height;
+  });
+  if (group.length) groups.push(group);
+  return groups;
+}
+
+function clonePdfTableShell(table) {
+  const clone = table.cloneNode(false);
+  const colgroup = table.querySelector("colgroup");
+  if (colgroup) clone.appendChild(colgroup.cloneNode(true));
+  const thead = table.querySelector("thead");
+  if (thead) clone.appendChild(thead.cloneNode(true));
+  return clone;
+}
+
+function splitWrappedTable(root, wrapSelector, blockSelector) {
+  const wrap = root.querySelector(wrapSelector);
+  if (!wrap) return;
+  const table = wrap.querySelector("table");
+  if (!table) return;
+  const blocks = [...table.querySelectorAll(blockSelector)];
+  if (blocks.length <= 1) return;
+
+  const rootTop = root.getBoundingClientRect().top;
+  const wrapTop = wrap.getBoundingClientRect().top;
+  const firstAvail = PDF_PAGE_PX - (wrapTop - rootTop) - PDF_PAGE_SLACK;
+  const nextAvail = PDF_PAGE_PX - PDF_PAGE_SLACK;
+  const groups = groupPdfBlocks(blocks, firstAvail, nextAvail);
+  if (groups.length <= 1) return;
+
+  let after = wrap;
+  groups.forEach((group, index) => {
+    const targetWrap = index === 0 ? wrap : wrap.cloneNode(false);
+    const targetTable = index === 0 ? table : clonePdfTableShell(table);
+    if (index > 0) {
+      targetWrap.classList.add("pdf-page-break");
+      targetWrap.appendChild(targetTable);
+      after.after(targetWrap);
+      after = targetWrap;
+    }
+    group.forEach((block) => targetTable.appendChild(block));
+  });
 }
 
 function buildWorkoutPdfSheet(year, monthIndex) {
@@ -8716,9 +8783,7 @@ function buildWorkoutPdfSheet(year, monthIndex) {
     empty.textContent = "이번 달 작성된 운동이 없습니다.";
     root.appendChild(empty);
   } else {
-    for (let index = 0; index < days.length; index += 2) {
-      root.appendChild(buildWorkoutDayPair(days[index], days[index + 1] || null));
-    }
+    root.appendChild(buildWorkoutDaysTable(days));
   }
 
   host.appendChild(root);
@@ -8729,6 +8794,8 @@ async function downloadWorkoutMonthPdf() {
   const { host, root } = buildWorkoutPdfSheet(workoutViewYear, workoutViewMonth);
   document.body.appendChild(host);
   try {
+    await waitForPaint();
+    splitWrappedTable(root, ".pdf-workout-days-wrap", ".pdf-workout-day");
     await savePdfFromRoot(root, workoutPdfFilename(), workoutPdfBtn);
   } finally {
     host.remove();
@@ -8740,6 +8807,8 @@ async function downloadMonthPdf() {
   document.body.appendChild(host);
   const filename = `경제 _ ${viewYear}년 ${pad2(viewMonth + 1)}월.pdf`;
   try {
+    await waitForPaint();
+    splitWrappedTable(root, ".pdf-table-wrap", ".pdf-record");
     await savePdfFromRoot(root, filename, pdfBtn);
   } finally {
     host.remove();

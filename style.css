@@ -2694,7 +2694,16 @@ body:has(.shared-page:not([hidden])) {
   border-radius: 10px;
   overflow: hidden;
   background: #fff;
-  margin: 0 0 14px;
+  margin: 0;
+}
+
+.pdf-page-break {
+  break-before: page;
+  page-break-before: always;
+}
+
+.pdf-workout-day,
+.pdf-record {
   break-inside: avoid;
   page-break-inside: avoid;
 }
@@ -2735,15 +2744,19 @@ body:has(.shared-page:not([hidden])) {
   word-break: break-word;
 }
 
-.pdf-workout-days tr:last-child td {
+.pdf-workout-days > tbody:last-child > tr:last-child td {
   border-bottom: 0;
+}
+
+.pdf-workout-day + .pdf-workout-day .pdf-workout-days__date th {
+  border-top: 1px solid #e7dfd0;
 }
 
 .pdf-workout-days__date th {
   font-size: 13px;
   font-weight: 800;
   text-align: center;
-  background: #fff;
+  background: #f6f4ef;
 }
 
 .pdf-workout-days td:nth-child(1),
