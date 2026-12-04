@@ -2530,15 +2530,6 @@ body:has(.shared-page:not([hidden])) {
   flex: 1;
 }
 
-.schedule-entry--selected {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.schedule-entry--selected .schedule-entry__title {
-  border-left: 3px solid #c4baa8;
-  padding-left: 8px;
-}
-
 .side-panel__box--chart {
   flex: 0 0 auto;
 }
@@ -3212,6 +3203,22 @@ body:has(.shared-page:not([hidden])) {
   color: #8a8174;
   line-height: 1.4;
   word-break: break-word;
+}
+
+.schedule-entry.schedule-entry--selected {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.schedule-entry.schedule-entry--selected .schedule-entry__body {
+  width: 100%;
+  min-width: 0;
+}
+
+.schedule-entry.schedule-entry--selected .schedule-entry__title {
+  border-left: 3px solid #c4baa8;
+  padding-left: 8px;
 }
 
 .day-memo__head {
