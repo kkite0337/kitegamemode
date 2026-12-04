@@ -134,7 +134,6 @@ const sharedPeriodStartInput = document.getElementById("sharedPeriodStartInput")
 const sharedPeriodEndInput = document.getElementById("sharedPeriodEndInput");
 const sharedMeetDateText = document.getElementById("sharedMeetDateText");
 const sharedMeetDateInput = document.getElementById("sharedMeetDateInput");
-const addMemoBtn = document.getElementById("addMemoBtn");
 const pdfBtn = document.getElementById("pdfBtn");
 const langPdfBtn = document.getElementById("langPdfBtn");
 const routinePdfBtn = document.getElementById("routinePdfBtn");
@@ -337,6 +336,8 @@ const dayDetailHint = document.getElementById("dayDetailHint");
 const dayDetailContent = document.getElementById("dayDetailContent");
 const dayDetailTitle = document.getElementById("dayDetailTitle");
 const dayDetailList = document.getElementById("dayDetailList");
+const economyDayAddBtn = document.getElementById("economyDayAddBtn");
+const economyDayEditBtn = document.getElementById("economyDayEditBtn");
 const achievePercent = document.getElementById("achievePercent");
 const achieveCount = document.getElementById("achieveCount");
 const achieveBarFill = document.getElementById("achieveBarFill");
@@ -392,6 +393,8 @@ let scheduleDayTodoMoveYear = 0;
 let scheduleDayTodoMoveMonth = 0;
 let scheduleDayTodoMoveKey = "";
 let selectedDateKey = null;
+let economyDayEditing = false;
+let economyDayNewDrafts = [];
 let editingDraftId = null;
 let editingMemoId = null;
 let formDate = yesterdayDate();
@@ -5699,87 +5702,203 @@ function renderChartPanel() {
   chartBody.appendChild(layout);
 }
 
+function economyMemosForSelectedDay() {
+  if (!selectedDateKey) {
+    return [];
+  }
+  return loadMemos()
+    .filter((memo) => memo.date === selectedDateKey)
+    .slice()
+    .sort((a, b) => a.createdAt - b.createdAt);
+}
+
+function renderEconomyMemoView(memo) {
+  const category = categoryById(memo.category);
+  const block = document.createElement("div");
+  block.className = "day-memo-block";
+  const card = document.createElement("article");
+  card.className = "day-memo";
+  const badge = document.createElement("span");
+  badge.className = "day-memo__badge";
+  const dot = document.createElement("span");
+  dot.className = "category-dot";
+  dot.style.background = category?.color || "#8a8174";
+  const label = document.createElement("span");
+  label.textContent = category?.label || "미분류";
+  badge.append(dot, label);
+  card.appendChild(badge);
+  if (memo.body) {
+    const body = document.createElement("p");
+    body.className = "day-memo__body";
+    fillMemoBody(body, memo.body, category?.color || "#333");
+    card.appendChild(body);
+  }
+  block.appendChild(card);
+  return block;
+}
+
+function renderEconomyMemoEditor(memo) {
+  const block = document.createElement("div");
+  block.className = "lang-record";
+  block.dataset.memoId = memo.id;
+
+  const select = document.createElement("select");
+  select.className = "lang-record__select";
+  select.setAttribute("aria-label", "분류");
+  CATEGORIES.forEach((category) => {
+    const option = document.createElement("option");
+    option.value = category.id;
+    option.textContent = category.label;
+    select.appendChild(option);
+  });
+  select.value = categoryById(memo.category) ? memo.category : CATEGORIES[0].id;
+  block.appendChild(select);
+
+  const box = document.createElement("article");
+  box.className = "lang-record__box";
+  const body = document.createElement("textarea");
+  body.value = memo.body || "";
+  body.rows = 3;
+  body.placeholder = "메모를 작성하세요";
+  body.setAttribute("aria-label", "메모");
+  const deleteBtn = document.createElement("button");
+  deleteBtn.type = "button";
+  deleteBtn.className = "btn-text lang-record__delete";
+  deleteBtn.textContent = "삭제";
+  deleteBtn.addEventListener("click", () => {
+    if (!window.confirm("이 메모를 삭제할까요?")) {
+      return;
+    }
+    economyDayNewDrafts = economyDayNewDrafts.filter((item) => item.id !== memo.id);
+    block.remove();
+  });
+  box.append(body, deleteBtn);
+  block.appendChild(box);
+  return block;
+}
+
+function readEconomyEditorRow(row) {
+  return {
+    id: row.dataset.memoId,
+    category: row.querySelector("select")?.value || "",
+    body: row.querySelector("textarea")?.value || "",
+  };
+}
+
+function syncEconomyDayNewDraftsFromDom() {
+  if (!dayDetailList || !economyDayNewDrafts.length) {
+    return;
+  }
+  const byId = new Map(
+    [...dayDetailList.querySelectorAll(".lang-record")].map((row) => [
+      row.dataset.memoId,
+      readEconomyEditorRow(row),
+    ]),
+  );
+  economyDayNewDrafts = economyDayNewDrafts.map((draft) => byId.get(draft.id) || draft);
+}
+
 function renderDayDetail() {
   if (!selectedDateKey) {
-    dayDetailHint.hidden = false;
-    dayDetailHint.textContent = "날짜를 선택하면 저장된 내용이 여기에 표시됩니다.";
-    dayDetailContent.hidden = true;
-    dayDetailList.replaceChildren();
-    return;
+    selectedDateKey = dateKey(todayDate());
   }
-
+  syncEconomyDayNewDraftsFromDom();
   const date = parseDateKey(selectedDateKey);
-  const dayMemos = loadMemos().filter((memo) => memo.date === selectedDateKey);
-  dayDetailTitle.textContent = `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`;
-
-  if (!dayMemos.length) {
-    dayDetailHint.hidden = false;
-    dayDetailHint.textContent = "이 날짜에 저장된 내용이 없습니다.";
-    dayDetailContent.hidden = true;
-    dayDetailList.replaceChildren();
-    return;
-  }
-
   dayDetailHint.hidden = true;
   dayDetailContent.hidden = false;
+  dayDetailTitle.textContent = `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`;
+  if (economyDayEditBtn) {
+    economyDayEditBtn.textContent = economyDayEditing ? "저장" : "수정";
+  }
+  if (economyDayAddBtn) {
+    economyDayAddBtn.hidden = !economyDayEditing;
+  }
   dayDetailList.replaceChildren();
+  economyMemosForSelectedDay().forEach((memo) => {
+    dayDetailList.appendChild(
+      economyDayEditing ? renderEconomyMemoEditor(memo) : renderEconomyMemoView(memo),
+    );
+  });
+  economyDayNewDrafts.forEach((draft) => {
+    dayDetailList.appendChild(renderEconomyMemoEditor(draft));
+  });
+}
 
-  dayMemos
-    .slice()
-    .sort((a, b) => a.createdAt - b.createdAt)
-    .forEach((memo) => {
-      const category = categoryById(memo.category);
-      const block = document.createElement("div");
-      block.className = "day-memo-block";
+function openEconomyDayAdd() {
+  if (!selectedDateKey) {
+    selectedDateKey = dateKey(todayDate());
+  }
+  syncEconomyDayNewDraftsFromDom();
+  const draft = {
+    id: `memo-new-${Date.now()}`,
+    category: CATEGORIES[0].id,
+    body: "",
+  };
+  economyDayNewDrafts.push(draft);
+  renderDayDetail();
+  const row = dayDetailList.querySelector(`[data-memo-id="${draft.id}"]`);
+  row?.scrollIntoView({ block: "nearest" });
+  row?.querySelector("select")?.focus();
+}
 
-      const card = document.createElement("article");
-      card.className = "day-memo";
+function beginEconomyDayEdit() {
+  economyDayEditing = true;
+  renderDayDetail();
+}
 
-      const head = document.createElement("div");
-      head.className = "day-memo__head";
-
-      const badge = document.createElement("span");
-      badge.className = "day-memo__badge";
-      const dot = document.createElement("span");
-      dot.className = "category-dot";
-      dot.style.background = category?.color || "#8a8174";
-      const label = document.createElement("span");
-      label.textContent = category?.label || "미분류";
-      badge.append(dot, label);
-      head.appendChild(badge);
-
-      card.appendChild(head);
-
-      if (memo.body) {
-        const body = document.createElement("p");
-        body.className = "day-memo__body";
-        fillMemoBody(body, memo.body, category?.color || "#333");
-        card.appendChild(body);
-      }
-
-      const actions = document.createElement("div");
-      actions.className = "day-memo__actions";
-
-      const editBtn = document.createElement("button");
-      editBtn.type = "button";
-      editBtn.className = "day-memo__action";
-      editBtn.textContent = "수정";
-      editBtn.addEventListener("click", () => {
-        openMemoForm(memo, null, memo.id);
-      });
-
-      const deleteBtn = document.createElement("button");
-      deleteBtn.type = "button";
-      deleteBtn.className = "day-memo__action is-danger";
-      deleteBtn.textContent = "삭제";
-      deleteBtn.addEventListener("click", () => {
-        deleteMemo(memo.id);
-      });
-
-      actions.append(editBtn, deleteBtn);
-      block.append(card, actions);
-      dayDetailList.appendChild(block);
+function saveEconomyDayEdits() {
+  const rows = [...dayDetailList.querySelectorAll(".lang-record")].filter((row) =>
+    row.querySelector("select"),
+  );
+  if (!economyDayEditing && !rows.length) {
+    showToast("추가하거나 수정한 뒤 저장해 주세요");
+    return;
+  }
+  const kept = [];
+  for (const row of rows) {
+    const category = row.querySelector("select")?.value || "";
+    const body = row.querySelector("textarea")?.value.trim() || "";
+    if (!category) {
+      showToast("분류를 선택해 주세요");
+      return;
+    }
+    if (!body) {
+      showToast("메모를 입력해 주세요");
+      return;
+    }
+    kept.push({
+      id: row.dataset.memoId,
+      category,
+      body,
     });
+  }
+
+  const memos = loadMemos();
+  const now = Date.now();
+  const updated = kept.map((item) => {
+    const prev = memos.find((memo) => memo.id === item.id) || {
+      id: item.id,
+      createdAt: now,
+    };
+    return {
+      ...prev,
+      date: selectedDateKey,
+      category: item.category,
+      body: item.body,
+      updatedAt: now,
+    };
+  });
+  const others = economyDayEditing
+    ? memos.filter((memo) => memo.date !== selectedDateKey)
+    : memos;
+  if (!saveMemos([...others, ...updated])) {
+    showToast("저장하지 못했습니다");
+    return;
+  }
+  economyDayEditing = false;
+  economyDayNewDrafts = [];
+  showToast("저장했습니다");
+  renderCalendar();
 }
 
 function deleteMemo(memoId) {
@@ -5795,13 +5914,18 @@ function deleteMemo(memoId) {
 }
 
 function selectDay(year, monthIndex, day) {
+  economyDayEditing = false;
+  economyDayNewDrafts = [];
   selectedDateKey = `${year}-${pad2(monthIndex + 1)}-${pad2(day)}`;
   renderCalendar();
   renderDayDetail();
 }
 
 function renderCalendar() {
-  const today = new Date();
+  if (!selectedDateKey) {
+    selectedDateKey = dateKey(todayDate());
+  }
+  const today = todayDate();
   const firstDay = new Date(viewYear, viewMonth, 1);
   const totalDays = daysInMonth(viewYear, viewMonth);
   const startWeekday = firstDay.getDay();
@@ -5857,6 +5981,8 @@ function shiftMonth(delta) {
   const next = new Date(viewYear, viewMonth + delta, 1);
   viewYear = next.getFullYear();
   viewMonth = next.getMonth();
+  economyDayEditing = false;
+  economyDayNewDrafts = [];
   selectedDateKey = null;
   economyMemoLoadedMonth = "";
   renderCalendar();
@@ -9536,7 +9662,14 @@ pageTabs.forEach((tab) => {
     setActiveSection(tab.dataset.section);
   });
 });
-addMemoBtn.addEventListener("click", () => openMemoForm());
+economyDayAddBtn?.addEventListener("click", openEconomyDayAdd);
+economyDayEditBtn?.addEventListener("click", () => {
+  if (economyDayEditing) {
+    saveEconomyDayEdits();
+    return;
+  }
+  beginEconomyDayEdit();
+});
 langDayAddBtn?.addEventListener("click", openLangDayAdd);
 langDayEditBtn?.addEventListener("click", () => {
   if (langDayEditing) {
