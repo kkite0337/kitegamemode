@@ -1422,6 +1422,14 @@ body:has(.shared-page:not([hidden])) {
   padding-top: 8px;
 }
 
+#sectionRoutine,
+#routineView,
+#routineView .routine-main {
+  flex: 1 0 auto;
+  overflow: visible;
+  min-height: auto;
+}
+
 .organize-main {
   flex: 1;
   width: 100%;
@@ -2212,7 +2220,7 @@ body:has(.shared-page:not([hidden])) {
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
   gap: 12px;
   align-items: stretch;
 }
@@ -2306,10 +2314,16 @@ body:has(.shared-page:not([hidden])) {
 
 .pdf-day-memo__body {
   margin: 0;
-  min-height: 1.5em;
+  min-height: calc(1.5em + 16px);
+  padding: 8px 10px;
+  border: 1px solid #e7dfd0;
+  border-radius: 10px;
+  box-sizing: border-box;
+  background: #fff;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.3;
   font-weight: 600;
   color: #222;
 }
@@ -2332,7 +2346,7 @@ body:has(.shared-page:not([hidden])) {
   flex-direction: column;
   align-items: center;
   gap: 1px;
-  padding-top: 2px;
+  padding-top: 8px;
   font-weight: 800;
   line-height: 1.1;
   color: #8a8174;
@@ -2347,8 +2361,12 @@ body:has(.shared-page:not([hidden])) {
   font-size: 10px;
 }
 
-.pdf-day-memo__label.is-today {
-  color: #d97706;
+.pdf-day-memo__label.is-sat {
+  color: #2563eb;
+}
+
+.pdf-day-memo__label.is-sun {
+  color: #c2410c;
 }
 
 .pdf-check {
@@ -2382,12 +2400,17 @@ body:has(.shared-page:not([hidden])) {
 
 .pdf-clean-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
+  min-width: 0;
   font-size: 11px;
   font-weight: 700;
   color: #222;
-  white-space: nowrap;
+}
+
+.pdf-clean-item span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .pdf-clean-item.is-done {
@@ -2454,7 +2477,8 @@ body:has(.shared-page:not([hidden])) {
 
 .pdf-routine-matrix {
   display: grid;
-  grid-template-columns: max-content repeat(7, 20px);
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) repeat(7, 20px);
   column-gap: 6px;
   row-gap: 4px;
   align-items: center;
@@ -2486,12 +2510,13 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .pdf-routine-matrix__label {
-  justify-self: start;
+  justify-self: stretch;
+  min-width: 0;
   font-size: 11px;
   font-weight: 700;
   color: #222;
   line-height: 1.2;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .pdf-routine-matrix .pdf-check {
@@ -3215,10 +3240,14 @@ body:has(.shared-page:not([hidden])) {
   text-align: center;
 }
 
-.workout-chart-nav {
+.calendar-nav.workout-chart-nav,
+.calendar-nav.workout-chart-nav:hover,
+.calendar-nav.workout-chart-nav:focus-visible {
   width: 32px;
   height: 32px;
   flex-shrink: 0;
+  background: transparent;
+  border-radius: 0;
 }
 
 #workoutChartBody .achieve-body {
@@ -3360,6 +3389,7 @@ body:has(.shared-page:not([hidden])) {
 .workout-goal-actions {
   display: flex;
   justify-content: flex-end;
+  margin-top: 6px;
 }
 
 .achieve-bar {

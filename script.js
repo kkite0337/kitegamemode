@@ -2955,13 +2955,36 @@ function routineMemoMetrics(input) {
   };
 }
 
+function routinePdfMemoMeasure() {
+  let body = document.getElementById("routinePdfMemoMeasure");
+  if (body) {
+    return body;
+  }
+  body = document.createElement("div");
+  body.id = "routinePdfMemoMeasure";
+  body.className = "pdf-day-memo__body";
+  body.style.position = "fixed";
+  body.style.left = "0";
+  body.style.top = "0";
+  body.style.width = "352px";
+  body.style.height = "auto";
+  body.style.minHeight = "0";
+  body.style.visibility = "hidden";
+  body.style.pointerEvents = "none";
+  document.body.appendChild(body);
+  return body;
+}
+
 function routineMemoLineCount(input) {
-  const { line, pad, border } = routineMemoMetrics(input);
-  const previous = input.style.height;
-  input.style.height = "0px";
-  const lines = Math.max(1, Math.round((input.scrollHeight - pad - border) / line));
-  input.style.height = previous;
-  return lines;
+  const body = routinePdfMemoMeasure();
+  const text = String(input.value || "");
+  body.textContent = text || "\u00a0";
+  const style = getComputedStyle(body);
+  const line = parseFloat(style.lineHeight) || 18;
+  const pad = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+  const border =
+    (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
+  return Math.max(1, Math.round((body.scrollHeight - pad - border) / line));
 }
 
 function routineMemoLineTotal() {
@@ -2972,9 +2995,9 @@ function fitRoutineDayMemoInput(input) {
   if (!input) {
     return;
   }
+  input.style.height = "auto";
   const { line, pad, border } = routineMemoMetrics(input);
-  const min = line + pad + border;
-  input.style.height = "0px";
+  const min = Math.ceil(line + pad + border);
   input.style.height = `${Math.max(min, input.scrollHeight)}px`;
 }
 
@@ -7357,8 +7380,6 @@ function renderWorkoutChart() {
   fill.className = "achieve-bar__fill";
   fill.style.width = `${Math.min(percent, 100)}%`;
   bar.appendChild(fill);
-  const actions = document.createElement("div");
-  actions.className = "workout-goal-actions";
   const editBtn = document.createElement("button");
   editBtn.type = "button";
   editBtn.className = "btn-text";
@@ -7374,8 +7395,8 @@ function renderWorkoutChart() {
     }
     saveWorkoutGoalFromEditor(category);
   });
-  actions.appendChild(editBtn);
-  body.append(percentEl, countEl, bar, actions);
+  document.getElementById("workoutGoalActions")?.replaceChildren(editBtn);
+  body.append(percentEl, countEl, bar);
   workoutChartBody.appendChild(body);
 }
 
@@ -8638,8 +8659,10 @@ function buildRoutinePdfWeek(monday) {
     line.className = "pdf-day-memo";
     const label = document.createElement("span");
     label.className = "pdf-day-memo__label";
-    if (sameDay(days[index], today)) {
-      label.classList.add("is-today");
+    if (index === 5) {
+      label.classList.add("is-sat");
+    } else if (index === 6) {
+      label.classList.add("is-sun");
     }
     const dateNum = document.createElement("span");
     dateNum.className = "pdf-day-memo__date";
