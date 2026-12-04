@@ -2683,13 +2683,30 @@ body:has(.shared-page:not([hidden])) {
 .pdf-workout-days {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
+  table-layout: auto;
   border: 1.5px solid #222;
   margin: 0 0 14px;
   font-size: 11px;
   background: #fff;
   break-inside: avoid;
   page-break-inside: avoid;
+}
+
+.pdf-workout-days__cat {
+  width: 1%;
+}
+
+.pdf-workout-days__memo {
+  width: 50%;
+}
+
+.pdf-workout-days .pdf-cat {
+  gap: 4px;
+}
+
+.pdf-workout-days .category-dot {
+  width: 8px;
+  height: 8px;
 }
 
 .pdf-workout-days th,
@@ -2718,9 +2735,12 @@ body:has(.shared-page:not([hidden])) {
 .pdf-workout-days td:nth-child(3),
 .pdf-workout-days thead tr:nth-child(2) th:nth-child(1),
 .pdf-workout-days thead tr:nth-child(2) th:nth-child(3) {
-  width: 88px;
+  width: 1%;
+  padding-left: 4px;
+  padding-right: 4px;
   text-align: center;
   white-space: nowrap;
+  word-break: keep-all;
 }
 
 .pdf-workout-days td:nth-child(2),

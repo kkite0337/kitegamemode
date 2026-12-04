@@ -8664,6 +8664,13 @@ function appendWorkoutPairCells(tr, day, rowIndex) {
 function buildWorkoutDayPair(left, right) {
   const table = document.createElement("table");
   table.className = "pdf-workout-days";
+  const colgroup = document.createElement("colgroup");
+  ["cat", "memo", "cat", "memo"].forEach((kind) => {
+    const col = document.createElement("col");
+    col.className = kind === "cat" ? "pdf-workout-days__cat" : "pdf-workout-days__memo";
+    colgroup.appendChild(col);
+  });
+  table.appendChild(colgroup);
   const thead = document.createElement("thead");
 
   const dateRow = document.createElement("tr");
@@ -8676,7 +8683,7 @@ function buildWorkoutDayPair(left, right) {
   });
 
   const columnRow = document.createElement("tr");
-  ["분류", "메모", "분류", "메모"].forEach((text) => {
+  ["분류", "상세 기록", "분류", "상세 기록"].forEach((text) => {
     const cell = document.createElement("th");
     cell.textContent = text;
     columnRow.appendChild(cell);
