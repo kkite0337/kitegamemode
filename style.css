@@ -4314,6 +4314,75 @@ body:has(.shared-page:not([hidden])) {
   font-weight: 800;
 }
 
+.routine-defaults-panel {
+  width: min(440px, 100%);
+  max-height: min(82vh, 720px);
+}
+
+.routine-defaults-hint {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #8a8174;
+}
+
+.routine-defaults-body {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding-right: 2px;
+}
+
+.routine-defaults-section {
+  border: 1px solid #e7dfd0;
+  border-radius: 12px;
+  background: #fff;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.routine-defaults-section__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #222;
+}
+
+.routine-defaults-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.routine-defaults-row {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid #e7dfd0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #222;
+  background: #fff;
+}
+
+.routine-defaults-row:focus {
+  outline: 2px solid #d97706;
+  outline-offset: 1px;
+}
+
+.routine-defaults-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .draft-list {
   overflow: auto;
   display: flex;
