@@ -20,6 +20,7 @@ const ROUTINE_WEEK_KEY = "kitegamemode-routine-week";
 const ROUTINE_ITEMS_KEY = "kitegamemode-routine-items";
 const ECONOMY_MONTH_MEMO_KEY = "kitegamemode-economy-month-memos";
 const LANGUAGE_MONTH_MEMO_KEY = "kitegamemode-language-month-memos";
+const WORKOUT_ENTRIES_KEY = "kitegamemode-workout-entries";
 const ROUTINE_DAY_LABELS = ["월", "화", "수", "목", "금", "토", "일"];
 const ROUTINE_MATRIX_GROUPS = [
   [
@@ -80,6 +81,15 @@ const CATEGORIES = [
   { id: "global", label: "국제", color: "#3b82f6", soft: "#6f8fb5" },
   { id: "policy", label: "정책", color: "#6366f1", soft: "#7a7eaf" },
   { id: "trend", label: "동향", color: "#a855f7", soft: "#9a78ad" },
+];
+
+const WORKOUT_CATEGORIES = [
+  { id: "cardio", label: "유산소", color: "#f97316", soft: "#d0a06f" },
+  { id: "stretch", label: "스트레칭", color: "#22c55e", soft: "#7a9e72" },
+  { id: "upper", label: "상체", color: "#3b82f6", soft: "#6f8fb5" },
+  { id: "lower", label: "하체", color: "#eab308", soft: "#c4ae5a" },
+  { id: "abs", label: "복부", color: "#a855f7", soft: "#9a78ad" },
+  { id: "diet", label: "다이어트", color: "#ef4444", soft: "#c47b6f" },
 ];
 
 const SCHEDULE_CATEGORIES = [
@@ -144,6 +154,22 @@ const workoutCalendarTitle = document.getElementById("workoutCalendarTitle");
 const workoutCalendarGrid = document.getElementById("workoutCalendarGrid");
 const workoutCalendarPrev = document.getElementById("workoutCalendarPrev");
 const workoutCalendarNext = document.getElementById("workoutCalendarNext");
+const workoutActions = document.getElementById("workoutActions");
+const addWorkoutBtn = document.getElementById("addWorkoutBtn");
+const workoutView = document.getElementById("workoutView");
+const workoutFormView = document.getElementById("workoutFormView");
+const workoutFormBackBtn = document.getElementById("workoutFormBackBtn");
+const workoutFormSaveBtn = document.getElementById("workoutFormSaveBtn");
+const workoutYearPickerBtn = document.getElementById("workoutYearPickerBtn");
+const workoutMonthPickerBtn = document.getElementById("workoutMonthPickerBtn");
+const workoutDayPickerBtn = document.getElementById("workoutDayPickerBtn");
+const workoutYearPickerPanel = document.getElementById("workoutYearPickerPanel");
+const workoutMonthPickerPanel = document.getElementById("workoutMonthPickerPanel");
+const workoutDayPickerPanel = document.getElementById("workoutDayPickerPanel");
+const workoutChartPrev = document.getElementById("workoutChartPrev");
+const workoutChartNext = document.getElementById("workoutChartNext");
+const workoutChartTitle = document.getElementById("workoutChartTitle");
+const workoutChartBody = document.getElementById("workoutChartBody");
 const scheduleDayDetailHint = document.getElementById("scheduleDayDetailHint");
 const scheduleDayDetailContent = document.getElementById(
   "scheduleDayDetailContent",
@@ -337,6 +363,9 @@ let workoutViewYear = new Date().getFullYear();
 let workoutViewMonth = new Date().getMonth();
 let selectedScheduleDateKey = null;
 let selectedWorkoutDateKey = null;
+let workoutChartIndex = 0;
+let workoutFormDate = todayDate();
+let editingWorkoutId = null;
 let scheduleFormDate = todayDate();
 let editingScheduleEntryId = null;
 let selectedScheduleCategory = "";
@@ -475,6 +504,7 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   ROUTINE_ITEMS_KEY,
   ECONOMY_MONTH_MEMO_KEY,
   LANGUAGE_MONTH_MEMO_KEY,
+  WORKOUT_ENTRIES_KEY,
 ]);
 
 function writeJson(key, value) {
@@ -2041,13 +2071,15 @@ function setActiveSection(section) {
   economyActions.classList.toggle("is-hidden", activeSection !== "economy");
   languageActions.classList.toggle("is-hidden", activeSection !== "language");
   routineActions.classList.toggle("is-hidden", activeSection !== "routine");
+  workoutActions?.classList.toggle("is-hidden", activeSection !== "workout");
   headerActions.classList.toggle(
     "is-empty",
     activeSection !== "schedule" &&
       activeSection !== "organize" &&
       activeSection !== "economy" &&
       activeSection !== "language" &&
-      activeSection !== "routine",
+      activeSection !== "routine" &&
+      activeSection !== "workout",
   );
 
   pageTabs.forEach((tab) => {
@@ -2085,6 +2117,10 @@ function setActiveSection(section) {
     if (scheduleFormView && !scheduleFormView.hidden) {
       closeScheduleForm();
     }
+  }
+
+  if (activeSection !== "workout" && workoutFormView && !workoutFormView.hidden) {
+    closeWorkoutForm();
   }
 
   if (activeSection === "schedule") {
@@ -3048,6 +3084,7 @@ function collectPersonalHomeState() {
     languageEntries: loadLanguageEntries(),
     languageDrafts: readJson(LANGUAGE_DRAFTS_KEY, []),
     languageMonthMemos,
+    workoutEntries: loadWorkoutEntries(),
   };
 }
 
@@ -3083,6 +3120,7 @@ function applyPersonalHomeState(payload) {
     writePersonalStorageKey(LANGUAGE_ENTRIES_KEY, next.languageEntries);
     writePersonalStorageKey(LANGUAGE_DRAFTS_KEY, next.languageDrafts);
     writePersonalStorageKey(LANGUAGE_MONTH_MEMO_KEY, next.languageMonthMemos);
+    writePersonalStorageKey(WORKOUT_ENTRIES_KEY, next.workoutEntries);
 
     organizeActivePageId = next.organize.activePageId || "";
     organizeLoadedPageId = "";
@@ -3150,6 +3188,9 @@ function normalizePersonalHomePayload(raw) {
     ),
     languageDrafts: personalHomeArray(source.languageDrafts),
     languageMonthMemos: personalHomeObject(source.languageMonthMemos),
+    workoutEntries: personalHomeArray(source.workoutEntries).filter(
+      (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
+    ),
   };
 }
 
@@ -3176,6 +3217,10 @@ function refreshPersonalUiFromStorage() {
   }
   if (activeSection === "language") {
     renderLanguageCalendar();
+    return;
+  }
+  if (activeSection === "workout") {
+    renderWorkoutCalendar();
   }
 }
 
@@ -6363,6 +6408,360 @@ function renderScheduleCalendar() {
   renderScheduleTodoList();
 }
 
+function loadWorkoutEntries() {
+  return readStoredArray(WORKOUT_ENTRIES_KEY).filter(
+    (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
+  );
+}
+
+function saveWorkoutEntries(entries) {
+  return writeJson(
+    WORKOUT_ENTRIES_KEY,
+    entries.filter(
+      (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
+    ),
+  );
+}
+
+function workoutCategoryById(id) {
+  return WORKOUT_CATEGORIES.find((item) => item.id === id) || null;
+}
+
+function workoutEntryForDate(key) {
+  return loadWorkoutEntries().find((entry) => entry.date === key) || null;
+}
+
+function workoutCheckInput(id) {
+  return document.querySelector(`#workoutForm input[data-workout="${id}"]`);
+}
+
+function workoutDetailInput(id) {
+  return document.querySelector(`#workoutForm textarea[data-workout="${id}"]`);
+}
+
+function syncWorkoutDetailVisibility(id) {
+  const box = workoutCheckInput(id);
+  const detail = workoutDetailInput(id);
+  if (!box || !detail) {
+    return;
+  }
+  detail.hidden = !box.checked;
+  if (box.checked) {
+    detail.focus();
+  }
+}
+
+function closeWorkoutPickers() {
+  if (workoutYearPickerPanel) workoutYearPickerPanel.hidden = true;
+  if (workoutMonthPickerPanel) workoutMonthPickerPanel.hidden = true;
+  if (workoutDayPickerPanel) workoutDayPickerPanel.hidden = true;
+}
+
+function syncWorkoutDateButtons() {
+  if (!workoutYearPickerBtn) {
+    return;
+  }
+  workoutYearPickerBtn.textContent = `${workoutFormDate.getFullYear()}년`;
+  workoutMonthPickerBtn.textContent = `${workoutFormDate.getMonth() + 1}월`;
+  workoutDayPickerBtn.textContent = `${workoutFormDate.getDate()}일`;
+}
+
+function clampWorkoutFormDay() {
+  const maxDay = daysInMonth(workoutFormDate.getFullYear(), workoutFormDate.getMonth());
+  if (workoutFormDate.getDate() > maxDay) {
+    workoutFormDate = new Date(
+      workoutFormDate.getFullYear(),
+      workoutFormDate.getMonth(),
+      maxDay,
+      12,
+    );
+  }
+}
+
+function renderWorkoutYearPanel() {
+  const currentYear = new Date().getFullYear();
+  workoutYearPickerPanel.replaceChildren();
+  for (let year = currentYear + 1; year >= currentYear - 10; year -= 1) {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "picker-option";
+    option.textContent = `${year}년`;
+    if (year === workoutFormDate.getFullYear()) {
+      option.classList.add("is-selected");
+    }
+    option.addEventListener("click", () => {
+      workoutFormDate = new Date(year, workoutFormDate.getMonth(), workoutFormDate.getDate(), 12);
+      clampWorkoutFormDay();
+      syncWorkoutDateButtons();
+      closeWorkoutPickers();
+    });
+    workoutYearPickerPanel.appendChild(option);
+  }
+}
+
+function renderWorkoutMonthPanel() {
+  workoutMonthPickerPanel.replaceChildren();
+  for (let month = 1; month <= 12; month += 1) {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "picker-option";
+    option.textContent = `${month}월`;
+    if (month === workoutFormDate.getMonth() + 1) {
+      option.classList.add("is-selected");
+    }
+    option.addEventListener("click", () => {
+      workoutFormDate = new Date(
+        workoutFormDate.getFullYear(),
+        month - 1,
+        workoutFormDate.getDate(),
+        12,
+      );
+      clampWorkoutFormDay();
+      syncWorkoutDateButtons();
+      closeWorkoutPickers();
+    });
+    workoutMonthPickerPanel.appendChild(option);
+  }
+}
+
+function renderWorkoutDayPanel() {
+  const maxDay = daysInMonth(workoutFormDate.getFullYear(), workoutFormDate.getMonth());
+  workoutDayPickerPanel.replaceChildren();
+  for (let day = 1; day <= maxDay; day += 1) {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "picker-option";
+    option.textContent = `${day}일`;
+    if (day === workoutFormDate.getDate()) {
+      option.classList.add("is-selected");
+    }
+    option.addEventListener("click", () => {
+      workoutFormDate = new Date(
+        workoutFormDate.getFullYear(),
+        workoutFormDate.getMonth(),
+        day,
+        12,
+      );
+      syncWorkoutDateButtons();
+      closeWorkoutPickers();
+    });
+    workoutDayPickerPanel.appendChild(option);
+  }
+}
+
+function toggleWorkoutPicker(panel, render) {
+  const willOpen = panel.hidden;
+  closeWorkoutPickers();
+  if (!willOpen) {
+    return;
+  }
+  render();
+  panel.hidden = false;
+}
+
+function fillWorkoutForm(entry) {
+  const date = entry?.date ? parseDateKey(entry.date) : parseDateKey(selectedWorkoutDateKey || dateKey(todayDate()));
+  workoutFormDate = date;
+  editingWorkoutId = entry?.id || null;
+  const items = entry?.items && typeof entry.items === "object" ? entry.items : {};
+  WORKOUT_CATEGORIES.forEach((category) => {
+    const checked = Object.prototype.hasOwnProperty.call(items, category.id);
+    const box = workoutCheckInput(category.id);
+    const detail = workoutDetailInput(category.id);
+    if (!box || !detail) {
+      return;
+    }
+    box.checked = checked;
+    detail.value = checked ? String(items[category.id] || "") : "";
+    detail.hidden = !checked;
+  });
+  syncWorkoutDateButtons();
+  closeWorkoutPickers();
+}
+
+function openWorkoutForm() {
+  const key = selectedWorkoutDateKey || dateKey(todayDate());
+  selectedWorkoutDateKey = key;
+  fillWorkoutForm(workoutEntryForDate(key));
+  homeHeader.hidden = true;
+  workoutView.hidden = true;
+  workoutFormView.hidden = false;
+  workoutActions?.classList.add("is-hidden");
+  headerActions.classList.add("is-empty");
+}
+
+function closeWorkoutForm() {
+  editingWorkoutId = null;
+  closeWorkoutPickers();
+  if (workoutFormView) {
+    workoutFormView.hidden = true;
+  }
+  if (workoutView) {
+    workoutView.hidden = false;
+  }
+  homeHeader.hidden = false;
+  if (activeSection === "workout") {
+    workoutActions?.classList.remove("is-hidden");
+    headerActions.classList.remove("is-empty");
+    renderWorkoutCalendar();
+  }
+}
+
+function workoutCountsInMonth(year, monthIndex) {
+  const prefix = monthPrefix(year, monthIndex);
+  const counts = Object.fromEntries(WORKOUT_CATEGORIES.map((item) => [item.id, 0]));
+  let total = 0;
+  loadWorkoutEntries().forEach((entry) => {
+    if (typeof entry.date !== "string" || !entry.date.startsWith(prefix)) {
+      return;
+    }
+    const items = entry.items && typeof entry.items === "object" ? entry.items : {};
+    WORKOUT_CATEGORIES.forEach((category) => {
+      if (!Object.prototype.hasOwnProperty.call(items, category.id)) {
+        return;
+      }
+      counts[category.id] += 1;
+      total += 1;
+    });
+  });
+  return { counts, total };
+}
+
+function renderWorkoutChart() {
+  if (!workoutChartBody || !workoutChartTitle) {
+    return;
+  }
+  const category = WORKOUT_CATEGORIES[workoutChartIndex] || WORKOUT_CATEGORIES[0];
+  workoutChartTitle.textContent = category.label;
+  workoutChartBody.replaceChildren();
+
+  const { counts, total } = workoutCountsInMonth(workoutViewYear, workoutViewMonth);
+  if (!total) {
+    const empty = document.createElement("p");
+    empty.className = "chart-empty";
+    empty.textContent = "이번 달 운동 기록이 없습니다.";
+    workoutChartBody.appendChild(empty);
+    return;
+  }
+
+  const count = counts[category.id] || 0;
+  const others = Math.max(0, total - count);
+  const slices = [];
+  if (count > 0) {
+    slices.push({ ...category, count });
+  }
+  if (others > 0) {
+    slices.push({ id: "other", label: "그 외", color: "#e7e0d4", soft: "#e7e0d4", count: others });
+  }
+
+  const layout = document.createElement("div");
+  layout.className = "chart-layout";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 160 160");
+  svg.setAttribute("class", "chart-svg");
+  svg.setAttribute("aria-hidden", "true");
+
+  const cx = 80;
+  const cy = 80;
+  const radius = 70;
+  let angle = 0;
+  slices.forEach((slice) => {
+    const sweep = (slice.count / total) * 360;
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", describeSlice(cx, cy, radius, angle, angle + sweep));
+    path.setAttribute("fill", slice.soft || slice.color);
+    svg.appendChild(path);
+    angle += sweep;
+  });
+
+  const hole = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  hole.setAttribute("cx", String(cx));
+  hole.setAttribute("cy", String(cy));
+  hole.setAttribute("r", "38");
+  hole.setAttribute("fill", "#fff");
+  svg.appendChild(hole);
+
+  const centerText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  centerText.setAttribute("x", String(cx));
+  centerText.setAttribute("y", String(cy - 4));
+  centerText.setAttribute("text-anchor", "middle");
+  centerText.setAttribute("class", "chart-center-value");
+  centerText.textContent = String(count);
+
+  const centerLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  centerLabel.setAttribute("x", String(cx));
+  centerLabel.setAttribute("y", String(cy + 14));
+  centerLabel.setAttribute("text-anchor", "middle");
+  centerLabel.setAttribute("class", "chart-center-label");
+  centerLabel.textContent = "일";
+  svg.append(centerText, centerLabel);
+
+  const legend = document.createElement("div");
+  legend.className = "chart-legend";
+  slices.forEach((slice) => {
+    const row = document.createElement("div");
+    row.className = "chart-legend__row";
+    const left = document.createElement("span");
+    left.className = "chart-legend__name";
+    const dot = document.createElement("span");
+    dot.className = "category-dot";
+    dot.style.background = slice.color;
+    const name = document.createElement("span");
+    name.textContent = slice.id === "other" ? "그 외" : category.label;
+    left.append(dot, name);
+    const right = document.createElement("span");
+    right.className = "chart-legend__value";
+    const percent = Math.round((slice.count / total) * 100);
+    right.textContent = `${slice.count}일 · ${percent}%`;
+    row.append(left, right);
+    legend.appendChild(row);
+  });
+
+  layout.append(svg, legend);
+  workoutChartBody.appendChild(layout);
+}
+
+function shiftWorkoutChart(delta) {
+  const size = WORKOUT_CATEGORIES.length;
+  workoutChartIndex = (workoutChartIndex + delta + size) % size;
+  renderWorkoutChart();
+}
+
+function saveWorkoutEntry() {
+  const items = {};
+  WORKOUT_CATEGORIES.forEach((category) => {
+    const box = workoutCheckInput(category.id);
+    const detail = workoutDetailInput(category.id);
+    if (box?.checked) {
+      items[category.id] = String(detail?.value || "");
+    }
+  });
+  if (!Object.keys(items).length) {
+    showToast("항목을 하나 이상 선택해 주세요");
+    return;
+  }
+
+  const date = dateKey(workoutFormDate);
+  const entries = loadWorkoutEntries().filter((entry) => entry.date !== date);
+  const existing = workoutEntryForDate(date);
+  entries.push({
+    id: existing?.id || editingWorkoutId || `workout-${Date.now()}`,
+    date,
+    items,
+    updatedAt: Date.now(),
+  });
+  if (!saveWorkoutEntries(entries)) {
+    return;
+  }
+
+  const saved = parseDateKey(date);
+  workoutViewYear = saved.getFullYear();
+  workoutViewMonth = saved.getMonth();
+  selectedWorkoutDateKey = date;
+  showToast("운동을 저장했습니다");
+  closeWorkoutForm();
+}
+
 function renderWorkoutCalendar() {
   if (!workoutCalendarGrid || !workoutCalendarTitle) {
     return;
@@ -6397,7 +6796,16 @@ function renderWorkoutCalendar() {
     number.textContent = String(day);
     cell.appendChild(number);
 
-    if (sameDay(date, today)) {
+    const entry = workoutEntryForDate(key);
+    const category = entry
+      ? WORKOUT_CATEGORIES.find((item) =>
+          Object.prototype.hasOwnProperty.call(entry.items || {}, item.id),
+        )
+      : null;
+    if (category) {
+      cell.classList.add("has-memo");
+      cell.style.background = category.soft;
+    } else if (sameDay(date, today)) {
       cell.classList.add("is-today");
     }
     if (selectedWorkoutDateKey === key) {
@@ -6410,6 +6818,8 @@ function renderWorkoutCalendar() {
     });
     workoutCalendarGrid.appendChild(cell);
   }
+
+  renderWorkoutChart();
 }
 
 function shiftWorkoutMonth(delta) {
@@ -7958,6 +8368,27 @@ if (workoutCalendarPrev) {
 if (workoutCalendarNext) {
   workoutCalendarNext.addEventListener("click", () => shiftWorkoutMonth(1));
 }
+addWorkoutBtn?.addEventListener("click", () => openWorkoutForm());
+workoutFormBackBtn?.addEventListener("click", () => closeWorkoutForm());
+workoutFormSaveBtn?.addEventListener("click", () => saveWorkoutEntry());
+workoutChartPrev?.addEventListener("click", () => shiftWorkoutChart(-1));
+workoutChartNext?.addEventListener("click", () => shiftWorkoutChart(1));
+document.querySelectorAll("#workoutForm input[data-workout]").forEach((box) => {
+  box.addEventListener("change", () => syncWorkoutDetailVisibility(box.dataset.workout));
+});
+workoutYearPickerBtn?.addEventListener("click", () =>
+  toggleWorkoutPicker(workoutYearPickerPanel, renderWorkoutYearPanel),
+);
+workoutMonthPickerBtn?.addEventListener("click", () =>
+  toggleWorkoutPicker(workoutMonthPickerPanel, renderWorkoutMonthPanel),
+);
+workoutDayPickerBtn?.addEventListener("click", () =>
+  toggleWorkoutPicker(workoutDayPickerPanel, renderWorkoutDayPanel),
+);
+document.getElementById("workoutForm")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  saveWorkoutEntry();
+});
 scheduleTodoAddBtn?.addEventListener("click", () => {
   addScheduleTodoItem();
 });

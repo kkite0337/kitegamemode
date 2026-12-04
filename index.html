@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-374";
+      const BUILD = "20260301-375";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-374">
+  <link rel="stylesheet" href="style.css?v=20260301-375">
 </head>
 <body>
   <main class="app">
@@ -465,6 +465,9 @@
             <button class="btn-plus" type="button" id="routineDefaultsBtn" aria-label="기본 항목 설정">=</button>
             <button class="btn-pdf" type="button" id="routinePdfBtn">PDF</button>
           </div>
+          <div class="header-actions is-hidden" id="workoutActions">
+            <button class="btn-plus" type="button" id="addWorkoutBtn" aria-label="운동 추가">+</button>
+          </div>
         </div>
       </header>
 
@@ -722,7 +725,81 @@
               </div>
               <div class="calendar-grid" id="workoutCalendarGrid"></div>
             </div>
+            <div class="side-panel__box side-panel__box--chart" id="workoutChartBox">
+              <div class="side-box-head workout-chart-head">
+                <button class="calendar-nav workout-chart-nav" type="button" id="workoutChartPrev" aria-label="이전 통계">‹</button>
+                <h2 class="side-box-title workout-chart-title" id="workoutChartTitle">유산소</h2>
+                <button class="calendar-nav workout-chart-nav" type="button" id="workoutChartNext" aria-label="다음 통계">›</button>
+              </div>
+              <div class="chart-body" id="workoutChartBody"></div>
+            </div>
           </div>
+        </div>
+
+        <div class="memo-view" id="workoutFormView" hidden>
+          <header class="memo-top">
+            <button class="btn-text" type="button" id="workoutFormBackBtn">닫기</button>
+            <div class="memo-actions">
+              <button class="btn-action is-strong" type="button" id="workoutFormSaveBtn">저장</button>
+            </div>
+          </header>
+          <form class="memo-form" id="workoutForm">
+            <div class="memo-field">
+              <span class="memo-label">날짜</span>
+              <div class="date-pickers">
+                <button class="date-picker" type="button" id="workoutYearPickerBtn" aria-haspopup="listbox"></button>
+                <button class="date-picker" type="button" id="workoutMonthPickerBtn" aria-haspopup="listbox"></button>
+                <button class="date-picker" type="button" id="workoutDayPickerBtn" aria-haspopup="listbox"></button>
+              </div>
+              <div class="picker-panel" id="workoutYearPickerPanel" hidden></div>
+              <div class="picker-panel" id="workoutMonthPickerPanel" hidden></div>
+              <div class="picker-panel" id="workoutDayPickerPanel" hidden></div>
+            </div>
+            <div class="workout-checks" id="workoutCheckList">
+              <div class="workout-check-row">
+                <label class="workout-check" for="workoutCheckCardio">
+                  <input id="workoutCheckCardio" type="checkbox" data-workout="cardio">
+                  <span>유산소</span>
+                </label>
+                <textarea id="workoutDetailCardio" class="workout-detail" data-workout="cardio" rows="3" hidden placeholder="유산소 상세 내용을 입력하세요"></textarea>
+              </div>
+              <div class="workout-check-row">
+                <label class="workout-check" for="workoutCheckStretch">
+                  <input id="workoutCheckStretch" type="checkbox" data-workout="stretch">
+                  <span>스트레칭</span>
+                </label>
+                <textarea id="workoutDetailStretch" class="workout-detail" data-workout="stretch" rows="3" hidden placeholder="스트레칭 상세 내용을 입력하세요"></textarea>
+              </div>
+              <div class="workout-check-row">
+                <label class="workout-check" for="workoutCheckUpper">
+                  <input id="workoutCheckUpper" type="checkbox" data-workout="upper">
+                  <span>상체</span>
+                </label>
+                <textarea id="workoutDetailUpper" class="workout-detail" data-workout="upper" rows="3" hidden placeholder="상체 상세 내용을 입력하세요"></textarea>
+              </div>
+              <div class="workout-check-row">
+                <label class="workout-check" for="workoutCheckLower">
+                  <input id="workoutCheckLower" type="checkbox" data-workout="lower">
+                  <span>하체</span>
+                </label>
+                <textarea id="workoutDetailLower" class="workout-detail" data-workout="lower" rows="3" hidden placeholder="하체 상세 내용을 입력하세요"></textarea>
+              </div>
+              <div class="workout-check-row">
+                <label class="workout-check" for="workoutCheckAbs">
+                  <input id="workoutCheckAbs" type="checkbox" data-workout="abs">
+                  <span>복부</span>
+                </label>
+                <textarea id="workoutDetailAbs" class="workout-detail" data-workout="abs" rows="3" hidden placeholder="복부 상세 내용을 입력하세요"></textarea>
+              </div>
+              <div class="workout-check-row">
+                <label class="workout-check" for="workoutCheckDiet">
+                  <input id="workoutCheckDiet" type="checkbox" data-workout="diet">
+                  <span>다이어트</span>
+                </label>
+                <textarea id="workoutDetailDiet" class="workout-detail" data-workout="diet" rows="3" hidden placeholder="다이어트 상세 내용을 입력하세요"></textarea>
+              </div>
+            </div>
+          </form>
         </div>
       </div>
 
@@ -1038,6 +1115,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-372"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-374"></script>
+  <script src="script.js?v=20260301-375"></script>
 </body>
 </html>

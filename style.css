@@ -2586,6 +2586,21 @@ body:has(.shared-page:not([hidden])) {
   flex: 0 0 auto;
 }
 
+.workout-chart-head {
+  align-items: center;
+}
+
+.workout-chart-title {
+  flex: 1;
+  text-align: center;
+}
+
+.workout-chart-nav {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
 .home-main--simple .home-right {
   justify-content: flex-start;
   padding-top: 0;
@@ -3485,6 +3500,45 @@ body:has(.shared-page:not([hidden])) {
   flex: 1;
   min-height: 180px;
   resize: vertical;
+  line-height: 1.5;
+}
+
+.workout-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.workout-check-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.workout-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  color: #222;
+}
+
+.memo-form .workout-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  accent-color: #d97706;
+}
+
+.memo-form textarea.workout-detail {
+  flex: none;
+  min-height: 0;
+  height: calc(1.5em * 3 + 24px);
+  max-height: calc(1.5em * 3 + 24px);
+  overflow-y: auto;
+  resize: none;
   line-height: 1.5;
 }
 
