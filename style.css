@@ -1670,12 +1670,23 @@ body:has(.shared-page:not([hidden])) {
   font-weight: 700;
 }
 
-.routine-week-cal__days .routine-week-cal__day:nth-child(6):not(.has-schedule):not(.is-today) {
+#routineWeekCalendarDays .routine-week-cal__day.is-sat:not(.is-today) {
   color: #2563eb;
 }
 
-.routine-week-cal__days .routine-week-cal__day:nth-child(7):not(.has-schedule):not(.is-today) {
+#routineWeekCalendarDays .routine-week-cal__day.is-sun:not(.is-today) {
   color: #c2410c;
+}
+
+#routineWeekCalendarDays .calendar-cell.routine-week-cal__day.is-today,
+#routineWeekCalendarDays .calendar-cell.routine-week-cal__day.is-today:hover,
+#routineWeekCalendarDays .calendar-cell.routine-week-cal__day.is-today:focus-visible {
+  background: #c4a574;
+  color: #fff;
+}
+
+#routineWeekCalendarDays .calendar-cell.is-selected {
+  box-shadow: none;
 }
 
 .clean-list {

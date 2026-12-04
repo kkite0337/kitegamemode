@@ -4464,12 +4464,12 @@ function renderRoutineWeekCalendar() {
       `${day.getMonth() + 1}월 ${day.getDate()}일 ${ROUTINE_DAY_LABELS[index]}`,
     );
 
-    const entries = scheduleEntriesForDay(day.getFullYear(), day.getMonth(), day.getDate());
-    const category = entries.length ? primaryScheduleCategory(entries) : null;
-    if (category) {
-      button.classList.add("has-schedule");
-      button.style.background = category.soft;
-    } else if (sameDay(day, today)) {
+    if (index === 5) {
+      button.classList.add("is-sat");
+    } else if (index === 6) {
+      button.classList.add("is-sun");
+    }
+    if (sameDay(day, today)) {
       button.classList.add("is-today");
     }
     if (selectedWorkoutDateKey === key) {
