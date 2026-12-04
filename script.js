@@ -282,7 +282,6 @@ const routineItemsSaveBtn = document.getElementById("routineItemsSaveBtn");
 const routineDayMemoInputs = Array.from(
   document.querySelectorAll("#routineDayMemos textarea"),
 );
-const routineMemoEditBtn = document.getElementById("routineMemoEditBtn");
 const economyMonthMemoInput = document.getElementById("economyMonthMemoInput");
 const economyMonthMemoEditBtn = document.getElementById("economyMonthMemoEditBtn");
 const langMonthMemoInput = document.getElementById("langMonthMemoInput");
@@ -9081,15 +9080,6 @@ routineItemsSaveBtn.addEventListener("click", () => {
     return;
   }
   saveRoutineItemsFromEditor();
-});
-routineMemoEditBtn?.addEventListener("click", () => {
-  const input = routineDayMemoInputs[0];
-  if (!input) {
-    return;
-  }
-  input.focus();
-  const length = input.value.length;
-  input.setSelectionRange(length, length);
 });
 economyMonthMemoEditBtn?.addEventListener("click", () => {
   economyMonthMemoInput.readOnly = false;
