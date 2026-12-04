@@ -8,7 +8,7 @@ const SHARED_DEFAULT_TITLE = "제목을 입력하세요";
 const SHARED_CALENDAR_ITEMS = [{ id: "cal1", label: "" }];
 const SHARED_CALENDAR_DONE_MIN = 3;
 const SHARED_PERIOD_MAX_DAYS = 62;
-const SECTIONS = ["schedule", "organize", "routine", "economy", "language"];
+const SECTIONS = ["schedule", "organize", "routine", "workout", "economy", "language"];
 const DRAFTS_KEY = "kitegamemode-drafts";
 const MEMOS_KEY = "kitegamemode-memos";
 const LANGUAGE_ENTRIES_KEY = "kitegamemode-language-entries";
@@ -131,6 +131,7 @@ const memoView = document.getElementById("memoView");
 const sectionSchedule = document.getElementById("sectionSchedule");
 const sectionOrganize = document.getElementById("sectionOrganize");
 const sectionRoutine = document.getElementById("sectionRoutine");
+const sectionWorkout = document.getElementById("sectionWorkout");
 const sectionEconomy = document.getElementById("sectionEconomy");
 const sectionLanguage = document.getElementById("sectionLanguage");
 const headerActions = document.getElementById("headerActions");
@@ -139,6 +140,10 @@ const scheduleCalendarTitle = document.getElementById("scheduleCalendarTitle");
 const scheduleCalendarGrid = document.getElementById("scheduleCalendarGrid");
 const scheduleCalendarPrev = document.getElementById("scheduleCalendarPrev");
 const scheduleCalendarNext = document.getElementById("scheduleCalendarNext");
+const workoutCalendarTitle = document.getElementById("workoutCalendarTitle");
+const workoutCalendarGrid = document.getElementById("workoutCalendarGrid");
+const workoutCalendarPrev = document.getElementById("workoutCalendarPrev");
+const workoutCalendarNext = document.getElementById("workoutCalendarNext");
 const scheduleDayDetailHint = document.getElementById("scheduleDayDetailHint");
 const scheduleDayDetailContent = document.getElementById(
   "scheduleDayDetailContent",
@@ -328,7 +333,10 @@ let langViewYear = new Date().getFullYear();
 let langViewMonth = new Date().getMonth();
 let scheduleViewYear = new Date().getFullYear();
 let scheduleViewMonth = new Date().getMonth();
+let workoutViewYear = new Date().getFullYear();
+let workoutViewMonth = new Date().getMonth();
 let selectedScheduleDateKey = null;
+let selectedWorkoutDateKey = null;
 let scheduleFormDate = todayDate();
 let editingScheduleEntryId = null;
 let selectedScheduleCategory = "";
@@ -2025,6 +2033,7 @@ function setActiveSection(section) {
   sectionSchedule.hidden = activeSection !== "schedule";
   sectionOrganize.hidden = activeSection !== "organize";
   sectionRoutine.hidden = activeSection !== "routine";
+  sectionWorkout.hidden = activeSection !== "workout";
   sectionEconomy.hidden = activeSection !== "economy";
   sectionLanguage.hidden = activeSection !== "language";
   scheduleActions.classList.toggle("is-hidden", activeSection !== "schedule");
@@ -2098,6 +2107,10 @@ function setActiveSection(section) {
   if (activeSection === "routine") {
     ensureRoutineWeek({ notify: true });
     renderRoutineBoard();
+  }
+
+  if (activeSection === "workout") {
+    renderWorkoutCalendar();
   }
 }
 
@@ -5332,9 +5345,12 @@ function snapHomeCalendarsToCurrentMonth() {
   langViewMonth = now.getMonth();
   scheduleViewYear = now.getFullYear();
   scheduleViewMonth = now.getMonth();
+  workoutViewYear = now.getFullYear();
+  workoutViewMonth = now.getMonth();
   selectedDateKey = null;
   selectedLangDateKey = null;
   selectedScheduleDateKey = dateKey(now);
+  selectedWorkoutDateKey = dateKey(now);
   economyMemoLoadedMonth = "";
   langMemoLoadedMonth = "";
   scheduleTodoLoadedMonth = "";
@@ -6345,6 +6361,71 @@ function renderScheduleCalendar() {
   renderScheduleDayDetail();
   renderScheduleSelectedDayPanel();
   renderScheduleTodoList();
+}
+
+function renderWorkoutCalendar() {
+  if (!workoutCalendarGrid || !workoutCalendarTitle) {
+    return;
+  }
+  const today = new Date();
+  const firstDay = new Date(workoutViewYear, workoutViewMonth, 1);
+  const totalDays = daysInMonth(workoutViewYear, workoutViewMonth);
+  const startWeekday = firstDay.getDay();
+
+  workoutCalendarTitle.textContent = `${workoutViewYear}년 ${workoutViewMonth + 1}월`;
+  workoutCalendarGrid.replaceChildren();
+
+  for (let i = 0; i < startWeekday; i += 1) {
+    const cell = document.createElement("div");
+    cell.className = "calendar-cell is-empty";
+    workoutCalendarGrid.appendChild(cell);
+  }
+
+  for (let day = 1; day <= totalDays; day += 1) {
+    const date = new Date(workoutViewYear, workoutViewMonth, day);
+    const key = dateKey(date);
+    const cell = document.createElement("button");
+    cell.type = "button";
+    cell.className = "calendar-cell";
+    cell.setAttribute(
+      "aria-label",
+      `${workoutViewYear}년 ${workoutViewMonth + 1}월 ${day}일`,
+    );
+
+    const number = document.createElement("span");
+    number.className = "calendar-day";
+    number.textContent = String(day);
+    cell.appendChild(number);
+
+    if (sameDay(date, today)) {
+      cell.classList.add("is-today");
+    }
+    if (selectedWorkoutDateKey === key) {
+      cell.classList.add("is-selected");
+    }
+
+    cell.addEventListener("click", () => {
+      selectedWorkoutDateKey = key;
+      renderWorkoutCalendar();
+    });
+    workoutCalendarGrid.appendChild(cell);
+  }
+}
+
+function shiftWorkoutMonth(delta) {
+  const next = new Date(workoutViewYear, workoutViewMonth + delta, 1);
+  workoutViewYear = next.getFullYear();
+  workoutViewMonth = next.getMonth();
+  const today = todayDate();
+  if (
+    workoutViewYear === today.getFullYear() &&
+    workoutViewMonth === today.getMonth()
+  ) {
+    selectedWorkoutDateKey = dateKey(today);
+  } else {
+    selectedWorkoutDateKey = `${workoutViewYear}-${pad2(workoutViewMonth + 1)}-01`;
+  }
+  renderWorkoutCalendar();
 }
 
 function shiftScheduleMonth(delta) {
@@ -7870,6 +7951,12 @@ if (scheduleCalendarPrev) {
 }
 if (scheduleCalendarNext) {
   scheduleCalendarNext.addEventListener("click", () => shiftScheduleMonth(1));
+}
+if (workoutCalendarPrev) {
+  workoutCalendarPrev.addEventListener("click", () => shiftWorkoutMonth(-1));
+}
+if (workoutCalendarNext) {
+  workoutCalendarNext.addEventListener("click", () => shiftWorkoutMonth(1));
 }
 scheduleTodoAddBtn?.addEventListener("click", () => {
   addScheduleTodoItem();

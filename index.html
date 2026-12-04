@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-373";
+      const BUILD = "20260301-374";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-372">
+  <link rel="stylesheet" href="style.css?v=20260301-374">
 </head>
 <body>
   <main class="app">
@@ -441,6 +441,7 @@
           <button class="page-tab is-active" type="button" data-section="schedule">일정</button>
           <button class="page-tab" type="button" data-section="organize">정리</button>
           <button class="page-tab" type="button" data-section="routine">루틴</button>
+          <button class="page-tab" type="button" data-section="workout">운동</button>
           <button class="page-tab" type="button" data-section="economy">경제</button>
           <button class="page-tab" type="button" data-section="language">언어</button>
         </nav>
@@ -696,6 +697,30 @@
                   placeholder="이번 주 메모를 작성하세요"
                 ></textarea>
               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="home-section" id="sectionWorkout" hidden>
+        <div class="home-main home-main--calendar-left" id="workoutView">
+          <div class="home-right" aria-label="운동 캘린더">
+            <div class="calendar" id="workoutCalendar" aria-label="운동 캘린더">
+              <div class="calendar-header">
+                <button class="calendar-nav" type="button" id="workoutCalendarPrev" aria-label="이전 달">‹</button>
+                <h1 class="calendar-title" id="workoutCalendarTitle"></h1>
+                <button class="calendar-nav" type="button" id="workoutCalendarNext" aria-label="다음 달">›</button>
+              </div>
+              <div class="calendar-weekdays" aria-hidden="true">
+                <span>일</span>
+                <span>월</span>
+                <span>화</span>
+                <span>수</span>
+                <span>목</span>
+                <span>금</span>
+                <span>토</span>
+              </div>
+              <div class="calendar-grid" id="workoutCalendarGrid"></div>
             </div>
           </div>
         </div>
@@ -1013,6 +1038,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-372"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-372"></script>
+  <script src="script.js?v=20260301-374"></script>
 </body>
 </html>

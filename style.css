@@ -1336,15 +1336,34 @@ body:has(.shared-page:not([hidden])) {
 }
 
 @media (max-width: 760px) {
+  .page-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+  }
+
+  .page-top-left {
+    order: 1;
+    min-width: max-content;
+  }
+
+  .page-top-right {
+    order: 2;
+    margin-left: auto;
+  }
+
   .page-tabs {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: space-between;
     gap: 2px;
-    flex-wrap: nowrap;
     overflow-x: auto;
   }
 
   .page-tab {
     font-size: 13px;
-    padding: 7px 10px;
+    padding: 7px 8px;
   }
 }
 
@@ -1905,6 +1924,12 @@ body:has(.shared-page:not([hidden])) {
 .page-top-right.is-empty {
   visibility: hidden;
   pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .page-top-right {
+    min-height: 0;
+  }
 }
 
 .header-actions {
