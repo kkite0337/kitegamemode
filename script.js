@@ -144,6 +144,18 @@ const scheduleDayDetailContent = document.getElementById(
   "scheduleDayDetailContent",
 );
 const scheduleDayDetailList = document.getElementById("scheduleDayDetailList");
+const scheduleSelectedDayTitle = document.getElementById(
+  "scheduleSelectedDayTitle",
+);
+const scheduleSelectedDayHint = document.getElementById(
+  "scheduleSelectedDayHint",
+);
+const scheduleSelectedDayContent = document.getElementById(
+  "scheduleSelectedDayContent",
+);
+const scheduleSelectedDayList = document.getElementById(
+  "scheduleSelectedDayList",
+);
 const scheduleView = document.getElementById("scheduleView");
 const scheduleFormView = document.getElementById("scheduleFormView");
 const addScheduleBtn = document.getElementById("addScheduleBtn");
@@ -5322,7 +5334,7 @@ function snapHomeCalendarsToCurrentMonth() {
   scheduleViewMonth = now.getMonth();
   selectedDateKey = null;
   selectedLangDateKey = null;
-  selectedScheduleDateKey = null;
+  selectedScheduleDateKey = dateKey(now);
   economyMemoLoadedMonth = "";
   langMemoLoadedMonth = "";
   scheduleTodoLoadedMonth = "";
@@ -6124,6 +6136,82 @@ function selectScheduleDay(year, monthIndex, day) {
   renderScheduleCalendar();
 }
 
+function ensureScheduleSelectedDateKey() {
+  if (selectedScheduleDateKey) {
+    return selectedScheduleDateKey;
+  }
+  const today = todayDate();
+  selectedScheduleDateKey = dateKey(today);
+  return selectedScheduleDateKey;
+}
+
+function scheduleSelectedDayLabel(date) {
+  const today = todayDate();
+  if (sameDay(date, today)) {
+    return "오늘 일정";
+  }
+  return `${date.getMonth() + 1}월 ${date.getDate()}일 일정`;
+}
+
+function renderScheduleSelectedDayPanel() {
+  if (
+    !scheduleSelectedDayTitle ||
+    !scheduleSelectedDayHint ||
+    !scheduleSelectedDayContent ||
+    !scheduleSelectedDayList
+  ) {
+    return;
+  }
+
+  const key = ensureScheduleSelectedDateKey();
+  const selectedDate = parseDateKey(key);
+  scheduleSelectedDayTitle.textContent = scheduleSelectedDayLabel(selectedDate);
+
+  const dayEntries = scheduleEntriesForDay(
+    selectedDate.getFullYear(),
+    selectedDate.getMonth(),
+    selectedDate.getDate(),
+  );
+
+  if (!dayEntries.length) {
+    scheduleSelectedDayHint.hidden = false;
+    scheduleSelectedDayHint.textContent = "이 날짜의 일정이 없습니다.";
+    scheduleSelectedDayContent.hidden = true;
+    scheduleSelectedDayList.replaceChildren();
+    return;
+  }
+
+  scheduleSelectedDayHint.hidden = true;
+  scheduleSelectedDayContent.hidden = false;
+  scheduleSelectedDayList.replaceChildren();
+
+  dayEntries.forEach((entry) => {
+    const category =
+      scheduleCategoryById(entry.category) || SCHEDULE_CATEGORIES[0];
+    const item = document.createElement("article");
+    item.className = "schedule-entry schedule-entry--selected";
+
+    const body = document.createElement("div");
+    body.className = "schedule-entry__body";
+
+    const title = document.createElement("p");
+    title.className = "schedule-entry__title";
+    title.textContent = entry.title || "제목 없음";
+    title.style.borderLeftColor = category.ink || category.soft || "#c4baa8";
+    body.appendChild(title);
+
+    if (entry.detail) {
+      const detail = document.createElement("p");
+      detail.className = "schedule-entry__detail";
+      detail.textContent = entry.detail;
+      body.appendChild(detail);
+    }
+
+    item.appendChild(body);
+    scheduleSelectedDayList.appendChild(item);
+  });
+}
+
 function scheduleEntriesInMonth(year, monthIndex) {
   const prefix = monthPrefix(year, monthIndex);
   return loadScheduleEntries()
@@ -6255,6 +6343,7 @@ function renderScheduleCalendar() {
   }
 
   renderScheduleDayDetail();
+  renderScheduleSelectedDayPanel();
   renderScheduleTodoList();
 }
 
@@ -6264,7 +6353,23 @@ function shiftScheduleMonth(delta) {
   const next = new Date(scheduleViewYear, scheduleViewMonth + delta, 1);
   scheduleViewYear = next.getFullYear();
   scheduleViewMonth = next.getMonth();
-  selectedScheduleDateKey = null;
+  const today = todayDate();
+  if (
+    scheduleViewYear === today.getFullYear() &&
+    scheduleViewMonth === today.getMonth()
+  ) {
+    selectedScheduleDateKey = dateKey(today);
+  } else if (selectedScheduleDateKey) {
+    const selected = parseDateKey(selectedScheduleDateKey);
+    if (
+      selected.getFullYear() !== scheduleViewYear ||
+      selected.getMonth() !== scheduleViewMonth
+    ) {
+      selectedScheduleDateKey = `${scheduleViewYear}-${pad2(scheduleViewMonth + 1)}-01`;
+    }
+  } else {
+    selectedScheduleDateKey = `${scheduleViewYear}-${pad2(scheduleViewMonth + 1)}-01`;
+  }
   scheduleTodoLoadedMonth = "";
   renderScheduleCalendar();
   renderScheduleTodoList();

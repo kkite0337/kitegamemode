@@ -2520,8 +2520,23 @@ body:has(.shared-page:not([hidden])) {
   flex: 0 0 auto;
 }
 
+.side-panel__box--day-schedule {
+  flex: 0 1 auto;
+  max-height: 42%;
+  overflow: auto;
+}
+
 .side-panel__box--solo {
   flex: 1;
+}
+
+.schedule-entry--selected {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.schedule-entry--selected .schedule-entry__title {
+  border-left: 3px solid #c4baa8;
+  padding-left: 8px;
 }
 
 .side-panel__box--chart {
@@ -2844,12 +2859,14 @@ body:has(.shared-page:not([hidden])) {
     overflow: visible;
   }
 
+  #scheduleView .side-panel__box--day-schedule,
   #scheduleView .side-panel__box--solo {
     flex: 0 0 auto;
+    max-height: none;
     min-height: auto;
   }
 
-  /* 일정: 캘린더 → 월별 일정 → 투두 */
+  /* 일정: 캘린더 → 월별 일정 → 선택일 일정/투두 */
   #scheduleView .home-right {
     order: 1;
   }
