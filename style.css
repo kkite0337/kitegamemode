@@ -2405,6 +2405,32 @@ body:has(.shared-page:not([hidden])) {
   width: auto;
 }
 
+.pdf-table.pdf-table--economy {
+  table-layout: auto;
+}
+
+.pdf-table--economy th:nth-child(1),
+.pdf-table--economy td:nth-child(1) {
+  width: 1%;
+  white-space: nowrap;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.pdf-table--economy th:nth-child(2),
+.pdf-table--economy td:nth-child(2) {
+  width: auto;
+}
+
+.pdf-date-line {
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.pdf-table--economy .pdf-cat {
+  margin-top: 2px;
+}
+
 .pdf-cat {
   display: inline-flex;
   align-items: center;

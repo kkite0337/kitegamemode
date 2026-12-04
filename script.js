@@ -7714,17 +7714,10 @@ function buildPdfSheet(year, monthIndex) {
   const tableWrap = document.createElement("div");
   tableWrap.className = "pdf-table-wrap";
   const table = document.createElement("table");
-  table.className = "pdf-table";
-  const colgroup = document.createElement("colgroup");
-  ["72px", "96px", "auto"].forEach((width) => {
-    const col = document.createElement("col");
-    col.style.width = width;
-    colgroup.appendChild(col);
-  });
-  table.appendChild(colgroup);
+  table.className = "pdf-table pdf-table--economy";
 
   const thead = document.createElement("thead");
-  thead.innerHTML = "<tr><th>날짜</th><th>분류</th><th>메모 상세</th></tr>";
+  thead.innerHTML = "<tr><th>날짜/분류</th><th>메모상세</th></tr>";
   table.appendChild(thead);
   const tbody = document.createElement("tbody");
   const monthMemos = memosInMonth(year, monthIndex);
@@ -7732,7 +7725,7 @@ function buildPdfSheet(year, monthIndex) {
   if (!monthMemos.length) {
     const emptyRow = document.createElement("tr");
     emptyRow.innerHTML =
-      '<td colspan="3" style="text-align:center;color:#8a8174;font-weight:700;">이번 달 작성된 메모가 없습니다.</td>';
+      '<td colspan="2" style="text-align:center;color:#8a8174;font-weight:700;">이번 달 작성된 메모가 없습니다.</td>';
     tbody.appendChild(emptyRow);
   } else {
     monthMemos.forEach((memo) => {
@@ -7740,9 +7733,12 @@ function buildPdfSheet(year, monthIndex) {
       const tr = document.createElement("tr");
 
       const dateCell = document.createElement("td");
-      dateCell.textContent = `${Number(memo.date.slice(-2))}일`;
+      const dateLine = document.createElement("div");
+      dateLine.className = "pdf-date-line";
+      const month = Number(String(memo.date).slice(5, 7));
+      const day = Number(String(memo.date).slice(8, 10));
+      dateLine.textContent = `${month}월 ${day}일`;
 
-      const catCell = document.createElement("td");
       const cat = document.createElement("span");
       cat.className = "pdf-cat";
       const dot = document.createElement("span");
@@ -7751,7 +7747,7 @@ function buildPdfSheet(year, monthIndex) {
       const label = document.createElement("span");
       label.textContent = category?.label || "미분류";
       cat.append(dot, label);
-      catCell.appendChild(cat);
+      dateCell.append(dateLine, cat);
 
       const detailCell = document.createElement("td");
       const detail = document.createElement("div");
@@ -7773,7 +7769,7 @@ function buildPdfSheet(year, monthIndex) {
       }
       detailCell.appendChild(detail);
 
-      tr.append(dateCell, catCell, detailCell);
+      tr.append(dateCell, detailCell);
       tbody.appendChild(tr);
     });
   }
