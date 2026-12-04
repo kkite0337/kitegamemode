@@ -2081,6 +2081,7 @@ function normalizeSection(section) {
 }
 
 function setActiveSection(section) {
+  const previousSection = activeSection;
   activeSection = normalizeSection(section);
   sessionStorage.setItem(SECTION_KEY, activeSection);
 
@@ -2150,6 +2151,13 @@ function setActiveSection(section) {
   }
 
   if (activeSection === "schedule") {
+    if (previousSection !== "schedule") {
+      const today = todayDate();
+      scheduleViewYear = today.getFullYear();
+      scheduleViewMonth = today.getMonth();
+      selectedScheduleDateKey = dateKey(today);
+      scheduleDayTodoLoadedDate = "";
+    }
     renderScheduleCalendar();
     renderScheduleTodoList();
     renderScheduleDayTodoList();
