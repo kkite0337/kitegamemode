@@ -1898,7 +1898,7 @@ body:has(.shared-page:not([hidden])) {
 
 .routine-matrix {
   display: grid;
-  grid-template-columns: max-content repeat(7, 36px);
+  grid-template-columns: max-content repeat(7, 30px);
   column-gap: 8px;
   row-gap: 6px;
   align-items: center;
@@ -1963,14 +1963,14 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .routine-check {
-  width: 32px;
-  max-width: 32px;
+  width: 26px;
+  max-width: 26px;
   aspect-ratio: 1;
-  height: 32px;
-  min-height: 32px;
+  height: 26px;
+  min-height: 26px;
   margin: 0 auto;
   border: 1.5px solid #ddd4c4;
-  border-radius: 7px;
+  border-radius: 6px;
   background: #fff;
   cursor: pointer;
   display: inline-flex;
@@ -1978,7 +1978,7 @@ body:has(.shared-page:not([hidden])) {
   justify-content: center;
   padding: 0;
   color: transparent;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -1994,8 +1994,8 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .routine-check.is-done.is-today {
-  border-color: #b45309;
-  box-shadow: inset 0 0 0 2px #fff;
+  border-color: #d97706;
+  box-shadow: none;
 }
 
 .routine-check:hover,
@@ -2031,7 +2031,7 @@ body:has(.shared-page:not([hidden])) {
 
   .routine-check {
     width: 100%;
-    max-width: 28px;
+    max-width: 24px;
     height: auto;
     min-height: 22px;
   }
