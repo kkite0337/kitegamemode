@@ -1617,9 +1617,17 @@ body:has(.shared-page:not([hidden])) {
   justify-content: center;
   gap: 1px;
   padding-top: 8px;
-  color: #8a8174;
+  color: #222;
   line-height: 1.1;
   text-align: center;
+}
+
+.routine-day-memo__label.is-sat:not(.is-today) {
+  color: #2563eb;
+}
+
+.routine-day-memo__label.is-sun:not(.is-today) {
+  color: #c2410c;
 }
 
 .routine-day-memo__date {
@@ -1633,7 +1641,10 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .routine-day-memo__label.is-today {
-  color: #d97706;
+  color: #fff;
+  background: #c4a574;
+  border-radius: 8px;
+  padding: 6px 0 4px;
 }
 
 .routine-day-memo__input {

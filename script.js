@@ -3113,6 +3113,8 @@ function renderRoutineMemoLabels() {
       return;
     }
     dateEl.textContent = String(day.getDate());
+    label.classList.toggle("is-sat", index === 5);
+    label.classList.toggle("is-sun", index === 6);
     label.classList.toggle("is-today", sameDay(day, today));
   });
 }
