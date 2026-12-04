@@ -2676,6 +2676,10 @@ body:has(.shared-page:not([hidden])) {
   flex-shrink: 0;
 }
 
+#workoutChartBody .achieve-body {
+  width: 100%;
+}
+
 .home-main--simple .home-right {
   justify-content: flex-start;
   padding-top: 0;

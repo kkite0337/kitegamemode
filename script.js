@@ -6627,93 +6627,33 @@ function renderWorkoutChart() {
     return;
   }
   const category = WORKOUT_CATEGORIES[workoutChartIndex] || WORKOUT_CATEGORIES[0];
-  workoutChartTitle.textContent = category.label;
+  workoutChartTitle.textContent = `${category.label} 달성률`;
   workoutChartBody.replaceChildren();
 
-  const { counts, total } = workoutCountsInMonth(workoutViewYear, workoutViewMonth);
-  if (!total) {
-    const empty = document.createElement("p");
-    empty.className = "chart-empty";
-    empty.textContent = "이번 달 운동 기록이 없습니다.";
-    workoutChartBody.appendChild(empty);
-    return;
-  }
+  const totalDays = daysInMonth(workoutViewYear, workoutViewMonth);
+  const { counts } = workoutCountsInMonth(workoutViewYear, workoutViewMonth);
+  const achieved = counts[category.id] || 0;
+  const percent = totalDays ? Math.round((achieved / totalDays) * 100) : 0;
 
-  const count = counts[category.id] || 0;
-  const others = Math.max(0, total - count);
-  const slices = [];
-  if (count > 0) {
-    slices.push({ ...category, count });
-  }
-  if (others > 0) {
-    slices.push({ id: "other", label: "그 외", color: "#e7e0d4", soft: "#e7e0d4", count: others });
-  }
-
-  const layout = document.createElement("div");
-  layout.className = "chart-layout";
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 160 160");
-  svg.setAttribute("class", "chart-svg");
-  svg.setAttribute("aria-hidden", "true");
-
-  const cx = 80;
-  const cy = 80;
-  const radius = 70;
-  let angle = 0;
-  slices.forEach((slice) => {
-    const sweep = (slice.count / total) * 360;
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("d", describeSlice(cx, cy, radius, angle, angle + sweep));
-    path.setAttribute("fill", slice.soft || slice.color);
-    svg.appendChild(path);
-    angle += sweep;
-  });
-
-  const hole = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-  hole.setAttribute("cx", String(cx));
-  hole.setAttribute("cy", String(cy));
-  hole.setAttribute("r", "38");
-  hole.setAttribute("fill", "#fff");
-  svg.appendChild(hole);
-
-  const centerText = document.createElementNS("http://www.w3.org/2000/svg", "text");
-  centerText.setAttribute("x", String(cx));
-  centerText.setAttribute("y", String(cy - 4));
-  centerText.setAttribute("text-anchor", "middle");
-  centerText.setAttribute("class", "chart-center-value");
-  centerText.textContent = String(count);
-
-  const centerLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
-  centerLabel.setAttribute("x", String(cx));
-  centerLabel.setAttribute("y", String(cy + 14));
-  centerLabel.setAttribute("text-anchor", "middle");
-  centerLabel.setAttribute("class", "chart-center-label");
-  centerLabel.textContent = "일";
-  svg.append(centerText, centerLabel);
-
-  const legend = document.createElement("div");
-  legend.className = "chart-legend";
-  slices.forEach((slice) => {
-    const row = document.createElement("div");
-    row.className = "chart-legend__row";
-    const left = document.createElement("span");
-    left.className = "chart-legend__name";
-    const dot = document.createElement("span");
-    dot.className = "category-dot";
-    dot.style.background = slice.color;
-    const name = document.createElement("span");
-    name.textContent = slice.id === "other" ? "그 외" : category.label;
-    left.append(dot, name);
-    const right = document.createElement("span");
-    right.className = "chart-legend__value";
-    const percent = Math.round((slice.count / total) * 100);
-    right.textContent = `${slice.count}일 · ${percent}%`;
-    row.append(left, right);
-    legend.appendChild(row);
-  });
-
-  layout.append(svg, legend);
-  workoutChartBody.appendChild(layout);
+  const body = document.createElement("div");
+  body.className = "achieve-body";
+  const percentEl = document.createElement("p");
+  percentEl.className = "achieve-percent";
+  const percentValue = document.createElement("span");
+  percentValue.textContent = String(percent);
+  percentEl.append(percentValue, "%");
+  const countEl = document.createElement("p");
+  countEl.className = "achieve-count";
+  countEl.textContent = `${achieved}일 / ${totalDays}일`;
+  const bar = document.createElement("div");
+  bar.className = "achieve-bar";
+  bar.setAttribute("aria-hidden", "true");
+  const fill = document.createElement("div");
+  fill.className = "achieve-bar__fill";
+  fill.style.width = `${percent}%`;
+  bar.appendChild(fill);
+  body.append(percentEl, countEl, bar);
+  workoutChartBody.appendChild(body);
 }
 
 function shiftWorkoutChart(delta) {
