@@ -1686,14 +1686,15 @@ body:has(.shared-page:not([hidden])) {
 
 #cleaningList.clean-list {
   display: grid;
-  grid-template-columns: max-content max-content;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(5, auto);
   grid-auto-flow: column;
-  gap: 2px 18px;
+  gap: 2px 20px;
+  width: 100%;
 }
 
 #cleaningList .clean-item {
-  width: auto;
+  width: 100%;
   min-width: 0;
 }
 
@@ -1890,8 +1891,9 @@ body:has(.shared-page:not([hidden])) {
 .routine-matrix__head,
 .routine-matrix__row {
   display: grid;
-  grid-template-columns: max-content repeat(7, 28px);
-  gap: 4px;
+  grid-template-columns: max-content repeat(7, 36px);
+  column-gap: 8px;
+  row-gap: 6px;
   align-items: center;
 }
 
@@ -1941,11 +1943,11 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .routine-check {
-  width: 100%;
-  max-width: 28px;
+  width: 32px;
+  max-width: 32px;
   aspect-ratio: 1;
-  height: auto;
-  min-height: 24px;
+  height: 32px;
+  min-height: 32px;
   margin: 0 auto;
   border: 1.5px solid #ddd4c4;
   border-radius: 7px;
