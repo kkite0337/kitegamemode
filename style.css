@@ -2945,6 +2945,29 @@ body:has(.shared-page:not([hidden])) {
 #languageView .home-right {
   flex: 1.35 1 0;
   align-items: stretch;
+  gap: 12px;
+}
+
+#calendar .calendar-header,
+#langCalendar .calendar-header {
+  margin-bottom: 6px;
+}
+
+#calendar .calendar-weekdays,
+#langCalendar .calendar-weekdays {
+  margin-bottom: 2px;
+}
+
+#calendar .calendar-weekdays span,
+#langCalendar .calendar-weekdays span {
+  padding: 0;
+}
+
+#calendar .calendar-cell,
+#langCalendar .calendar-cell {
+  aspect-ratio: auto;
+  height: 32px;
+  border-radius: 8px;
 }
 
 #calendarView .calendar,
