@@ -334,7 +334,6 @@ const langDayDetailTitle = document.getElementById("langDayDetailTitle");
 const langDayDetailList = document.getElementById("langDayDetailList");
 const langDayAddBtn = document.getElementById("langDayAddBtn");
 const langDayEditBtn = document.getElementById("langDayEditBtn");
-const langDaySaveBtn = document.getElementById("langDaySaveBtn");
 const dayDetailHint = document.getElementById("dayDetailHint");
 const dayDetailContent = document.getElementById("dayDetailContent");
 const dayDetailTitle = document.getElementById("dayDetailTitle");
@@ -5211,7 +5210,9 @@ function renderLanguageDayDetail() {
   langDayDetailHint.hidden = true;
   langDayDetailContent.hidden = false;
   langDayDetailTitle.textContent = `${date.getMonth() + 1}월 ${date.getDate()}일`;
-  langDayEditBtn?.classList.toggle("is-active", langDayEditing);
+  if (langDayEditBtn) {
+    langDayEditBtn.textContent = langDayEditing ? "저장" : "수정";
+  }
   if (langDayAddBtn) {
     langDayAddBtn.hidden = !langDayEditing;
   }
@@ -9538,8 +9539,13 @@ pageTabs.forEach((tab) => {
 });
 addMemoBtn.addEventListener("click", () => openMemoForm());
 langDayAddBtn?.addEventListener("click", openLangDayAdd);
-langDayEditBtn?.addEventListener("click", beginLangDayEdit);
-langDaySaveBtn?.addEventListener("click", saveLangDayEdits);
+langDayEditBtn?.addEventListener("click", () => {
+  if (langDayEditing) {
+    saveLangDayEdits();
+    return;
+  }
+  beginLangDayEdit();
+});
 if (addScheduleBtn) {
   addScheduleBtn.addEventListener("click", () => openScheduleForm());
 }
