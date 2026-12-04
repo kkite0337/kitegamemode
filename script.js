@@ -8589,20 +8589,22 @@ function buildRoutinePdfWeek(monday) {
 
   const matrix = document.createElement("div");
   matrix.className = "pdf-routine-matrix";
-  const head = document.createElement("div");
-  head.className = "pdf-routine-matrix__head";
-  head.appendChild(document.createElement("span"));
+  matrix.appendChild(document.createElement("span"));
   days.forEach((day, index) => {
     const cell = document.createElement("span");
     cell.className = "pdf-routine-matrix__day";
+    if (sameDay(day, today)) {
+      cell.classList.add("is-today");
+    }
     const dateNum = document.createElement("span");
+    dateNum.className = "pdf-routine-matrix__date";
     dateNum.textContent = String(day.getDate());
     const weekday = document.createElement("span");
+    weekday.className = "pdf-routine-matrix__weekday";
     weekday.textContent = ROUTINE_DAY_LABELS[index];
     cell.append(dateNum, weekday);
-    head.appendChild(cell);
+    matrix.appendChild(cell);
   });
-  matrix.appendChild(head);
 
   getRoutineGroups(weekKey).forEach((group, groupIndex) => {
     if (groupIndex > 0) {
@@ -8611,18 +8613,15 @@ function buildRoutinePdfWeek(monday) {
       matrix.appendChild(divider);
     }
     group.forEach((item) => {
-      const line = document.createElement("div");
-      line.className = "pdf-routine-matrix__row";
       const label = document.createElement("span");
       label.className = "pdf-routine-matrix__label";
       label.textContent = item.label;
-      line.appendChild(label);
+      matrix.appendChild(label);
       days.forEach((day) => {
         const dayKey = dateKey(day);
         const checked = isRoutineChecked(item.id, dayKey, weekKey);
-        line.appendChild(buildPdfCheckMark(checked));
+        matrix.appendChild(buildPdfCheckMark(checked));
       });
-      matrix.appendChild(line);
     });
   });
   routineCard.appendChild(matrix);

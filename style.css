@@ -2446,44 +2446,58 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .pdf-routine-divider {
+  grid-column: 1 / -1;
   height: 1px;
   background: #e7dfd0;
-  margin: 4px 0;
+  margin: 2px 0;
 }
 
 .pdf-routine-matrix {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.pdf-routine-matrix__head,
-.pdf-routine-matrix__row {
   display: grid;
-  grid-template-columns: max-content repeat(7, 16px);
+  grid-template-columns: max-content repeat(7, 20px);
   column-gap: 6px;
+  row-gap: 4px;
   align-items: center;
+  justify-items: center;
 }
 
 .pdf-routine-matrix__day {
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-size: 8px;
+  justify-content: center;
+  gap: 1px;
   font-weight: 800;
   color: #8a8174;
-  line-height: 1.15;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.pdf-routine-matrix__date {
+  font-size: 11px;
+}
+
+.pdf-routine-matrix__weekday {
+  font-size: 9px;
+}
+
+.pdf-routine-matrix__day.is-today {
+  color: #d97706;
 }
 
 .pdf-routine-matrix__label {
-  font-size: 10px;
+  justify-self: start;
+  font-size: 11px;
   font-weight: 700;
   color: #222;
-  min-width: 0;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
-.pdf-routine-matrix__row .pdf-check {
-  margin: 0 auto;
+.pdf-routine-matrix .pdf-check {
+  width: 16px;
+  height: 16px;
+  margin: 0;
 }
 
 .pdf-card--study {
