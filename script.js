@@ -7803,6 +7803,38 @@ function buildPdfSheet(year, monthIndex) {
   return { host, root };
 }
 
+function isYoutubeUrl(value) {
+  const text = String(value || "").trim();
+  if (!text) {
+    return false;
+  }
+  try {
+    const withProtocol = /^https?:\/\//i.test(text) ? text : `https://${text}`;
+    const host = new URL(withProtocol).hostname.replace(/^www\./i, "").toLowerCase();
+    return (
+      host === "youtu.be" ||
+      host === "youtube.com" ||
+      host.endsWith(".youtube.com") ||
+      host === "youtube-nocookie.com" ||
+      host.endsWith(".youtube-nocookie.com")
+    );
+  } catch {
+    return /(?:youtube\.com|youtu\.be)/i.test(text);
+  }
+}
+
+function stripYoutubeLinks(value) {
+  return String(value || "")
+    .replace(
+      /(?:https?:\/\/)?(?:www\.)?(?:m\.|music\.)?(?:youtube\.com|youtube-nocookie\.com|youtu\.be)\/\S+/gi,
+      "",
+    )
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 function buildEconomyPdfMemoCells(memo) {
   const category = categoryById(memo.category);
   const dateCell = document.createElement("td");
@@ -7825,19 +7857,21 @@ function buildEconomyPdfMemoCells(memo) {
   const detailCell = document.createElement("td");
   const detail = document.createElement("div");
   detail.className = "pdf-memo-detail";
-  if (memo.url) {
+  const showUrl = memo.url && !isYoutubeUrl(memo.url);
+  const bodyText = stripYoutubeLinks(memo.body);
+  if (showUrl) {
     const url = document.createElement("div");
     url.className = "pdf-memo-url";
     url.textContent = memo.url;
     detail.appendChild(url);
   }
-  if (memo.body) {
+  if (bodyText) {
     const body = document.createElement("div");
     body.className = "pdf-memo-body";
-    body.textContent = memo.body;
+    body.textContent = bodyText;
     detail.appendChild(body);
   }
-  if (!memo.url && !memo.body) {
+  if (!showUrl && !bodyText) {
     detail.textContent = "-";
   }
   detailCell.appendChild(detail);
@@ -8050,7 +8084,7 @@ async function savePdfFromRoot(root, filename, button) {
 async function downloadMonthPdf() {
   const { host, root } = buildPdfSheet(viewYear, viewMonth);
   document.body.appendChild(host);
-  const filename = `kitegamemode-${viewYear}-${pad2(viewMonth + 1)}.pdf`;
+  const filename = `경제 _ ${viewYear}년 ${pad2(viewMonth + 1)}월.pdf`;
   try {
     await savePdfFromRoot(root, filename, pdfBtn);
   } finally {
