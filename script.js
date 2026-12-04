@@ -8570,7 +8570,7 @@ async function savePdfFromRoot(root, filename, button) {
           windowHeight: root.scrollHeight,
         },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        pagebreak: { mode: ["css", "legacy"], avoid: [".pdf-week"] },
+        pagebreak: { mode: ["css", "legacy"], avoid: [".pdf-week", ".pdf-workout-days"] },
       })
       .from(root)
       .save();
@@ -8585,6 +8585,166 @@ async function savePdfFromRoot(root, filename, button) {
 
 function workoutPdfFilename(year = workoutViewYear, monthIndex = workoutViewMonth) {
   return `운동 _ ${year}년 ${pad2(monthIndex + 1)}월.pdf`;
+}
+
+function workoutItemsForEntry(entry) {
+  const items = entry?.items && typeof entry.items === "object" ? entry.items : {};
+  return WORKOUT_CATEGORIES.filter((category) =>
+    Object.prototype.hasOwnProperty.call(items, category.id),
+  ).map((category) => ({
+    category,
+    memo: String(items[category.id] || "").trim(),
+  }));
+}
+
+function workoutDaysInMonth(year, monthIndex) {
+  const prefix = monthPrefix(year, monthIndex);
+  const byDate = new Map();
+  loadWorkoutEntries().forEach((entry) => {
+    if (typeof entry.date !== "string" || !entry.date.startsWith(prefix)) {
+      return;
+    }
+    const items = workoutItemsForEntry(entry);
+    if (!items.length || byDate.has(entry.date)) {
+      return;
+    }
+    byDate.set(entry.date, items);
+  });
+  return [...byDate.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([date, items]) => ({
+      label: `${Number(date.slice(-2))}일`,
+      items,
+    }));
+}
+
+function buildWorkoutAchieveCard(category, achieved, totalDays) {
+  const card = document.createElement("section");
+  card.className = "pdf-card pdf-card--achieve";
+  const title = document.createElement("h2");
+  title.className = "pdf-card__title";
+  title.textContent = `${category.label} 달성률`;
+  const percent = totalDays ? Math.round((achieved / totalDays) * 100) : 0;
+  const value = document.createElement("p");
+  value.className = "pdf-achieve-value";
+  value.style.color = category.color;
+  value.textContent = `${percent}%`;
+  const count = document.createElement("p");
+  count.className = "pdf-achieve-count";
+  count.textContent = `${achieved}일 / ${totalDays}일`;
+  const bar = document.createElement("div");
+  bar.className = "pdf-achieve-bar";
+  const fill = document.createElement("div");
+  fill.className = "pdf-achieve-bar__fill";
+  fill.style.width = `${percent}%`;
+  bar.appendChild(fill);
+  card.append(title, value, count, bar);
+  return card;
+}
+
+function appendWorkoutPairCells(tr, day, rowIndex) {
+  const item = day?.items[rowIndex];
+  const categoryCell = document.createElement("td");
+  const memoCell = document.createElement("td");
+  if (item) {
+    const cat = document.createElement("span");
+    cat.className = "pdf-cat";
+    const dot = document.createElement("span");
+    dot.className = "category-dot";
+    dot.style.background = item.category.color;
+    const label = document.createElement("span");
+    label.textContent = item.category.label;
+    label.style.color = item.category.color;
+    cat.append(dot, label);
+    categoryCell.appendChild(cat);
+    memoCell.textContent = item.memo || "-";
+  }
+  tr.append(categoryCell, memoCell);
+}
+
+function buildWorkoutDayPair(left, right) {
+  const table = document.createElement("table");
+  table.className = "pdf-workout-days";
+  const thead = document.createElement("thead");
+
+  const dateRow = document.createElement("tr");
+  dateRow.className = "pdf-workout-days__date";
+  [left, right].forEach((day) => {
+    const cell = document.createElement("th");
+    cell.colSpan = 2;
+    cell.textContent = day ? day.label : "";
+    dateRow.appendChild(cell);
+  });
+
+  const columnRow = document.createElement("tr");
+  ["분류", "메모", "분류", "메모"].forEach((text) => {
+    const cell = document.createElement("th");
+    cell.textContent = text;
+    columnRow.appendChild(cell);
+  });
+  thead.append(dateRow, columnRow);
+
+  const tbody = document.createElement("tbody");
+  const rowCount = Math.max(left?.items.length || 0, right?.items.length || 0, 1);
+  for (let index = 0; index < rowCount; index += 1) {
+    const row = document.createElement("tr");
+    appendWorkoutPairCells(row, left, index);
+    appendWorkoutPairCells(row, right, index);
+    tbody.appendChild(row);
+  }
+
+  table.append(thead, tbody);
+  return table;
+}
+
+function buildWorkoutPdfSheet(year, monthIndex) {
+  const host = document.createElement("div");
+  host.className = "pdf-host";
+  host.setAttribute("aria-hidden", "true");
+
+  const root = document.createElement("div");
+  root.className = "pdf-root";
+
+  const title = document.createElement("h1");
+  title.className = "pdf-title";
+  title.textContent = `${year}년 ${monthIndex + 1}월`;
+  root.appendChild(title);
+
+  const achieve = document.createElement("div");
+  achieve.className = "pdf-workout-achieve";
+  const totalDays = daysInMonth(year, monthIndex);
+  const { counts } = workoutCountsInMonth(year, monthIndex);
+  WORKOUT_CATEGORIES.forEach((category) => {
+    achieve.appendChild(
+      buildWorkoutAchieveCard(category, counts[category.id] || 0, totalDays),
+    );
+  });
+  root.appendChild(achieve);
+
+  const days = workoutDaysInMonth(year, monthIndex);
+  if (!days.length) {
+    const empty = document.createElement("p");
+    empty.className = "pdf-empty";
+    empty.textContent = "이번 달 작성된 운동이 없습니다.";
+    root.appendChild(empty);
+  } else {
+    for (let index = 0; index < days.length; index += 2) {
+      root.appendChild(buildWorkoutDayPair(days[index], days[index + 1] || null));
+    }
+  }
+
+  host.appendChild(root);
+  return { host, root };
+}
+
+async function downloadWorkoutMonthPdf() {
+  const { host, root } = buildWorkoutPdfSheet(workoutViewYear, workoutViewMonth);
+  document.body.appendChild(host);
+  try {
+    await savePdfFromRoot(root, workoutPdfFilename(), workoutPdfBtn);
+  } finally {
+    host.remove();
+  }
 }
 
 async function downloadMonthPdf() {
@@ -9011,6 +9171,9 @@ langPdfBtn.addEventListener("click", () => {
 });
 routinePdfBtn.addEventListener("click", () => {
   downloadRoutineWeekPdf();
+});
+workoutPdfBtn.addEventListener("click", () => {
+  downloadWorkoutMonthPdf();
 });
 memoBackBtn.addEventListener("click", closeMemoForm);
 langFormBackBtn.addEventListener("click", closeLangForm);

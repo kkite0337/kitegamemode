@@ -2653,6 +2653,80 @@ body:has(.shared-page:not([hidden])) {
   font-weight: 800;
 }
 
+.pdf-workout-achieve {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.pdf-workout-achieve .pdf-card {
+  gap: 4px;
+  padding: 10px;
+}
+
+.pdf-workout-achieve .pdf-achieve-value {
+  font-size: 22px;
+}
+
+.pdf-workout-days {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  border: 1.5px solid #222;
+  margin: 0 0 14px;
+  font-size: 11px;
+  background: #fff;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.pdf-workout-days th,
+.pdf-workout-days td {
+  border: 1px solid #222;
+  padding: 6px 8px;
+  vertical-align: middle;
+  word-break: break-word;
+}
+
+.pdf-workout-days__date th {
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  background: #fff;
+}
+
+.pdf-workout-days thead tr:nth-child(2) th {
+  font-weight: 800;
+  text-align: center;
+  background: #f6f4ef;
+  color: #222;
+}
+
+.pdf-workout-days td:nth-child(1),
+.pdf-workout-days td:nth-child(3),
+.pdf-workout-days thead tr:nth-child(2) th:nth-child(1),
+.pdf-workout-days thead tr:nth-child(2) th:nth-child(3) {
+  width: 88px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.pdf-workout-days td:nth-child(2),
+.pdf-workout-days td:nth-child(4) {
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+.pdf-workout-days td:nth-child(3),
+.pdf-workout-days thead tr:nth-child(2) th:nth-child(3) {
+  border-left: 1.5px solid #222;
+}
+
+.pdf-workout-days__date th + th {
+  border-left: 1.5px solid #222;
+}
+
 .home-main {
   flex: 1;
   width: 100%;
