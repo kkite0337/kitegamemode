@@ -7280,14 +7280,25 @@ function saveWorkoutEntry() {
       items[category.id] = String(detail?.value || "");
     }
   });
+  const date = dateKey(workoutFormDate);
+  const existing = workoutEntryForDate(date);
+  const entries = loadWorkoutEntries().filter((entry) => entry.date !== date);
   if (!Object.keys(items).length) {
-    showToast("항목을 하나 이상 선택해 주세요");
+    if (!existing && !editingWorkoutId) {
+      showToast("항목을 하나 이상 선택해 주세요");
+      return;
+    }
+    if (!saveWorkoutEntries(entries)) {
+      return;
+    }
+    const cleared = parseDateKey(date);
+    workoutViewYear = cleared.getFullYear();
+    workoutViewMonth = cleared.getMonth();
+    selectedWorkoutDateKey = date;
+    showToast("운동을 삭제했습니다");
+    closeWorkoutForm();
     return;
   }
-
-  const date = dateKey(workoutFormDate);
-  const entries = loadWorkoutEntries().filter((entry) => entry.date !== date);
-  const existing = workoutEntryForDate(date);
   entries.push({
     id: existing?.id || editingWorkoutId || `workout-${Date.now()}`,
     date,
@@ -9042,6 +9053,7 @@ if (workoutCalendarNext) {
   workoutCalendarNext.addEventListener("click", () => shiftWorkoutMonth(1));
 }
 addWorkoutBtn?.addEventListener("click", () => openWorkoutForm());
+document.getElementById("workoutDayEditBtn")?.addEventListener("click", () => openWorkoutForm());
 workoutFormBackBtn?.addEventListener("click", () => closeWorkoutForm());
 workoutFormSaveBtn?.addEventListener("click", () => saveWorkoutEntry());
 workoutChartPrev?.addEventListener("click", () => shiftWorkoutChart(-1));
