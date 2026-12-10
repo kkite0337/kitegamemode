@@ -2778,6 +2778,11 @@ body:has(.shared-page:not([hidden])) {
   white-space: nowrap;
 }
 
+.pdf-table--language td.pdf-date-span {
+  text-align: center;
+  vertical-align: middle;
+}
+
 .pdf-table--language th:nth-child(2),
 .pdf-table--language td:nth-child(2) {
   width: 64px;
@@ -3050,6 +3055,13 @@ body:has(.shared-page:not([hidden])) {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+}
+
+#langDayTodoBox,
+#langDayTodoList {
+  flex: 0 0 auto;
+  min-height: 0;
+  overflow: visible;
 }
 
 .clean-item.is-editing.has-day-actions {
@@ -3397,6 +3409,14 @@ body:has(.shared-page:not([hidden])) {
   line-height: 1.5;
 }
 
+#langMonthMemoInput.lang-plan-input {
+  height: calc(1.5em + 20px);
+  min-height: calc(1.5em + 20px);
+  max-height: none;
+  overflow: hidden;
+  resize: none;
+}
+
 .side-box-month {
   margin: 0;
   font-size: 12px;
@@ -3504,9 +3524,9 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .lang-study-cats {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
 }
 
 .lang-study-cat {
@@ -3531,7 +3551,6 @@ body:has(.shared-page:not([hidden])) {
   white-space: nowrap;
   font-size: 14px;
   font-weight: 800;
-  color: #d97706;
 }
 
 .chart-empty {
@@ -3823,18 +3842,36 @@ body:has(.shared-page:not([hidden])) {
     order: 2;
   }
 
-  #calendarView .home-right,
-  #languageView .home-right {
+  #calendarView .home-right {
     order: 4;
   }
 
-  #calendarView #economyMonthMemoBox,
-  #languageView #langMonthMemoBox {
+  #languageView .home-right {
+    display: contents;
+  }
+
+  #calendarView #economyMonthMemoBox {
     order: 5;
   }
 
-  #languageView #langTomorrowMemoBox {
+  #languageView #langMonthMemoBox {
+    order: 3;
+    width: 100%;
+  }
+
+  #languageView #langCalendar {
+    order: 4;
+    width: 100%;
+  }
+
+  #languageView #langDayDetail {
+    order: 5;
+    width: 100%;
+  }
+
+  #languageView #langDayTodoBox {
     order: 6;
+    width: 100%;
   }
 }
 
