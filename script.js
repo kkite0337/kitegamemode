@@ -69,10 +69,14 @@ const EXERCISE_MATRIX_GROUPS = [
 ];
 const EXERCISE_DONE_MIN = 3;
 
+const LANG_CALENDAR_COLOR = "#d97706";
 const LANG_CATEGORIES = [
-  { id: "study", label: "학습", color: "#ef4444", soft: "#c47b6f" },
+  { id: "study", label: "문법", color: "#ef4444", soft: "#c47b6f" },
+  { id: "vocab", label: "단어", color: "#eab308", soft: "#c4ae5a" },
+  { id: "listening", label: "청해", color: "#a855f7", soft: "#9a78ad" },
+  { id: "extra", label: "대학", color: "#3b82f6", soft: "#6f8fb5" },
+  { id: "reading", label: "독해", color: "#f97316", soft: "#c98a4e" },
   { id: "review", label: "복습", color: "#22c55e", soft: "#7a9e72" },
-  { id: "extra", label: "추가", color: "#3b82f6", soft: "#6f8fb5" },
 ];
 
 const CATEGORIES = [
@@ -158,7 +162,6 @@ const workoutCalendarGrid = document.getElementById("workoutCalendarGrid");
 const workoutCalendarPrev = document.getElementById("workoutCalendarPrev");
 const workoutCalendarNext = document.getElementById("workoutCalendarNext");
 const workoutActions = document.getElementById("workoutActions");
-const addWorkoutBtn = document.getElementById("addWorkoutBtn");
 const workoutView = document.getElementById("workoutView");
 const workoutFormView = document.getElementById("workoutFormView");
 const workoutFormBackBtn = document.getElementById("workoutFormBackBtn");
@@ -317,9 +320,6 @@ const calendarTitle = document.getElementById("calendarTitle");
 const calendarGrid = document.getElementById("calendarGrid");
 const calendarPrev = document.getElementById("calendarPrev");
 const calendarNext = document.getElementById("calendarNext");
-const langAchievePercent = document.getElementById("langAchievePercent");
-const langAchieveCount = document.getElementById("langAchieveCount");
-const langAchieveBarFill = document.getElementById("langAchieveBarFill");
 const langStudyTotal = document.getElementById("langStudyTotal");
 const langStudyCategoryList = document.getElementById("langStudyCategoryList");
 const langCalendarTitle = document.getElementById("langCalendarTitle");
@@ -377,6 +377,7 @@ let selectedScheduleDateKey = null;
 let selectedWorkoutDateKey = null;
 let workoutChartIndex = 0;
 let workoutGoalEdit = false;
+let workoutDayEditing = false;
 let workoutFormDate = todayDate();
 let editingWorkoutId = null;
 let scheduleFormDate = todayDate();
@@ -5396,30 +5397,6 @@ function languageEntriesForDay(year, monthIndex, day) {
   return loadLanguageEntries().filter((entry) => entry.date === key);
 }
 
-function languageDaysInMonth(year, monthIndex) {
-  const prefix = monthPrefix(year, monthIndex);
-  return new Set(
-    loadLanguageEntries()
-      .filter((entry) => typeof entry.date === "string" && entry.date.startsWith(prefix))
-      .map((entry) => entry.date),
-  );
-}
-
-function primaryLangCategory(dayEntries) {
-  const latest = dayEntries[dayEntries.length - 1];
-  return langCategoryById(latest?.category) || null;
-}
-
-function renderLanguageAchievePanel() {
-  const totalDays = daysInMonth(langViewYear, langViewMonth);
-  const achieved = languageDaysInMonth(langViewYear, langViewMonth).size;
-  const percent = totalDays ? Math.round((achieved / totalDays) * 100) : 0;
-
-  langAchievePercent.textContent = String(percent);
-  langAchieveCount.textContent = `${achieved}일 / ${totalDays}일`;
-  langAchieveBarFill.style.width = `${percent}%`;
-}
-
 function languageMinutesInMonth(year, monthIndex) {
   const prefix = monthPrefix(year, monthIndex);
   return loadLanguageEntries().reduce((sum, entry) => {
@@ -5517,11 +5494,10 @@ function renderLanguageCalendar() {
     cell.appendChild(number);
 
     const dayEntries = languageEntriesForDay(langViewYear, langViewMonth, day);
-    const category = dayEntries.length ? primaryLangCategory(dayEntries) : null;
 
-    if (category) {
+    if (dayEntries.length) {
       cell.classList.add("has-memo");
-      cell.style.background = category.soft;
+      cell.style.background = LANG_CALENDAR_COLOR;
     } else if (sameDay(date, today)) {
       cell.classList.add("is-today");
     }
@@ -5536,7 +5512,6 @@ function renderLanguageCalendar() {
     langCalendarGrid.appendChild(cell);
   }
 
-  renderLanguageAchievePanel();
   renderLanguageStudyTimePanel();
   renderLanguageMonthMemo();
   renderLanguageDayDetail();
@@ -7929,6 +7904,7 @@ function renderWorkoutCalendar() {
     }
 
     cell.addEventListener("click", () => {
+      workoutDayEditing = false;
       selectedWorkoutDateKey = key;
       renderWorkoutCalendar();
     });
@@ -7999,12 +7975,121 @@ function fillWorkoutSelectedDayPanel(titleEl, hintEl, contentEl, listEl, key) {
   });
 }
 
+function renderWorkoutDayEditor(key) {
+  const editor = document.getElementById("workoutDayEditor");
+  if (!editor) {
+    return;
+  }
+  const entry = workoutEntryForDate(key);
+  const items = entry?.items && typeof entry.items === "object" ? entry.items : {};
+  const list = document.createElement("div");
+  list.className = "workout-checks";
+  WORKOUT_CATEGORIES.forEach((category) => {
+    const row = document.createElement("div");
+    row.className = "workout-check-row";
+    const label = document.createElement("label");
+    label.className = "workout-check";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.dataset.workout = category.id;
+    const checked = Object.prototype.hasOwnProperty.call(items, category.id);
+    box.checked = checked;
+    const name = document.createElement("span");
+    name.textContent = category.label;
+    name.style.color = category.color;
+    label.append(box, name);
+    const detail = document.createElement("textarea");
+    detail.className = "workout-detail";
+    detail.dataset.workout = category.id;
+    detail.rows = 3;
+    detail.placeholder = `${category.label} 상세 내용을 입력하세요`;
+    detail.value = checked ? String(items[category.id] || "") : "";
+    detail.hidden = !checked;
+    box.addEventListener("change", () => {
+      detail.hidden = !box.checked;
+      if (box.checked) {
+        detail.focus();
+      }
+    });
+    row.append(label, detail);
+    list.appendChild(row);
+  });
+  editor.replaceChildren(list);
+}
+
+function saveWorkoutDayEdits() {
+  const editor = document.getElementById("workoutDayEditor");
+  const items = {};
+  WORKOUT_CATEGORIES.forEach((category) => {
+    const box = editor?.querySelector(`input[data-workout="${category.id}"]`);
+    const detail = editor?.querySelector(`textarea[data-workout="${category.id}"]`);
+    if (box?.checked) {
+      items[category.id] = String(detail?.value || "");
+    }
+  });
+  const date = ensureWorkoutSelectedDateKey();
+  const existing = workoutEntryForDate(date);
+  const entries = loadWorkoutEntries().filter((entry) => entry.date !== date);
+  if (!Object.keys(items).length) {
+    if (!existing) {
+      showToast("항목을 하나 이상 선택해 주세요");
+      return;
+    }
+    if (!saveWorkoutEntries(entries)) {
+      return;
+    }
+    workoutDayEditing = false;
+    showToast("운동을 삭제했습니다");
+    renderWorkoutCalendar();
+    return;
+  }
+  entries.push({
+    id: existing?.id || `workout-${Date.now()}`,
+    date,
+    items,
+    updatedAt: Date.now(),
+  });
+  if (!saveWorkoutEntries(entries)) {
+    return;
+  }
+  workoutDayEditing = false;
+  showToast("운동을 저장했습니다");
+  renderWorkoutCalendar();
+}
+
 function renderWorkoutSelectedDayPanels() {
   const key = ensureWorkoutSelectedDateKey();
+  const editor = document.getElementById("workoutDayEditor");
+  const editBtn = document.getElementById("workoutDayEditBtn");
+  const hintEl = document.getElementById("workoutSelectedDayHint");
+  const contentEl = document.getElementById("workoutSelectedDayContent");
+  const titleEl = document.getElementById("workoutSelectedDayTitle");
+  if (editBtn) {
+    editBtn.textContent = workoutDayEditing ? "저장" : "수정";
+  }
+  if (titleEl) {
+    titleEl.textContent = workoutSelectedDayLabel(parseDateKey(key));
+  }
+  if (workoutDayEditing) {
+    if (hintEl) {
+      hintEl.hidden = true;
+    }
+    if (contentEl) {
+      contentEl.hidden = true;
+    }
+    if (editor) {
+      editor.hidden = false;
+      renderWorkoutDayEditor(key);
+    }
+    return;
+  }
+  if (editor) {
+    editor.hidden = true;
+  }
   fillWorkoutSelectedDayPanel(
-    document.getElementById("workoutSelectedDayTitle"),
-    document.getElementById("workoutSelectedDayHint"),
-    document.getElementById("workoutSelectedDayContent"),
+    titleEl,
+    hintEl,
+    contentEl,
     document.getElementById("workoutSelectedDayList"),
     key,
   );
@@ -8012,6 +8097,7 @@ function renderWorkoutSelectedDayPanels() {
 
 function shiftWorkoutMonth(delta) {
   workoutGoalEdit = false;
+  workoutDayEditing = false;
   const next = new Date(workoutViewYear, workoutViewMonth + delta, 1);
   workoutViewYear = next.getFullYear();
   workoutViewMonth = next.getMonth();
@@ -8551,19 +8637,19 @@ function buildPdfCalendar(year, monthIndex, kind = "economy") {
     const cell = document.createElement("div");
     cell.className = "pdf-cal-cell";
     cell.textContent = String(day);
-    const category =
-      kind === "language"
-        ? (() => {
-            const dayEntries = languageEntriesForDay(year, monthIndex, day);
-            return dayEntries.length ? primaryLangCategory(dayEntries) : null;
-          })()
-        : (() => {
-            const dayMemos = memosForDay(year, monthIndex, day);
-            return dayMemos.length ? primaryMemoCategory(dayMemos) : null;
-          })();
-    if (category) {
-      cell.classList.add("has-memo");
-      cell.style.background = category.soft;
+    if (kind === "language") {
+      const dayEntries = languageEntriesForDay(year, monthIndex, day);
+      if (dayEntries.length) {
+        cell.classList.add("has-memo");
+        cell.style.background = LANG_CALENDAR_COLOR;
+      }
+    } else {
+      const dayMemos = memosForDay(year, monthIndex, day);
+      const category = dayMemos.length ? primaryMemoCategory(dayMemos) : null;
+      if (category) {
+        cell.classList.add("has-memo");
+        cell.style.background = category.soft;
+      }
     }
     grid.appendChild(cell);
   }
@@ -8601,28 +8687,6 @@ function buildLanguagePdfSheet(year, monthIndex) {
   const row = document.createElement("div");
   row.className = "pdf-row pdf-row--language";
 
-  const achieveCard = document.createElement("section");
-  achieveCard.className = "pdf-card pdf-card--achieve";
-  const achieveTitle = document.createElement("h2");
-  achieveTitle.className = "pdf-card__title";
-  achieveTitle.textContent = "달성률";
-  const totalDays = daysInMonth(year, monthIndex);
-  const achieved = languageDaysInMonth(year, monthIndex).size;
-  const percent = totalDays ? Math.round((achieved / totalDays) * 100) : 0;
-  const achieveValue = document.createElement("p");
-  achieveValue.className = "pdf-achieve-value";
-  achieveValue.textContent = `${percent}%`;
-  const achieveCountText = document.createElement("p");
-  achieveCountText.className = "pdf-achieve-count";
-  achieveCountText.textContent = `${achieved}일 / ${totalDays}일`;
-  const bar = document.createElement("div");
-  bar.className = "pdf-achieve-bar";
-  const fill = document.createElement("div");
-  fill.className = "pdf-achieve-bar__fill";
-  fill.style.width = `${percent}%`;
-  bar.appendChild(fill);
-  achieveCard.append(achieveTitle, achieveValue, achieveCountText, bar);
-
   const studyCard = document.createElement("section");
   studyCard.className = "pdf-card pdf-card--study";
   const studyTitle = document.createElement("h2");
@@ -8634,9 +8698,35 @@ function buildLanguagePdfSheet(year, monthIndex) {
   studyValue.textContent = formatMinutesLabel(totalMinutes);
   const studyHint = document.createElement("p");
   studyHint.className = "pdf-achieve-count";
-  studyHint.textContent =
-    totalMinutes > 0 ? "이번 달 총 공부시간" : "기록된 공부시간 없음";
+  studyHint.textContent = "이번 달 총 공부시간";
   studyCard.append(studyTitle, studyValue, studyHint);
+
+  const categoryCard = document.createElement("section");
+  categoryCard.className = "pdf-card pdf-card--lang-cats";
+  const categoryTitle = document.createElement("h2");
+  categoryTitle.className = "pdf-card__title";
+  categoryTitle.textContent = "분류별 공부시간";
+  const categoryList = document.createElement("div");
+  categoryList.className = "pdf-lang-cats";
+  const categoryTotals = languageMinutesByCategory(year, monthIndex);
+  LANG_CATEGORIES.forEach((category) => {
+    const line = document.createElement("div");
+    line.className = "pdf-lang-cat";
+    const name = document.createElement("span");
+    name.className = "pdf-lang-cat__name";
+    const dot = document.createElement("span");
+    dot.className = "category-dot";
+    dot.style.background = category.color;
+    const label = document.createElement("span");
+    label.textContent = category.label;
+    name.append(dot, label);
+    const time = document.createElement("span");
+    time.className = "pdf-lang-cat__time";
+    time.textContent = formatMinutesLabel(categoryTotals[category.id] || 0);
+    line.append(name, time);
+    categoryList.appendChild(line);
+  });
+  categoryCard.append(categoryTitle, categoryList);
 
   const calendarCard = document.createElement("section");
   calendarCard.className = "pdf-card pdf-card--calendar";
@@ -8648,7 +8738,7 @@ function buildLanguagePdfSheet(year, monthIndex) {
     buildPdfCalendar(year, monthIndex, "language"),
   );
 
-  row.append(achieveCard, studyCard, calendarCard);
+  row.append(studyCard, categoryCard, calendarCard);
   root.appendChild(row);
 
   const tableWrap = document.createElement("div");
@@ -9897,7 +9987,14 @@ if (workoutCalendarPrev) {
 if (workoutCalendarNext) {
   workoutCalendarNext.addEventListener("click", () => shiftWorkoutMonth(1));
 }
-addWorkoutBtn?.addEventListener("click", () => openWorkoutForm());
+document.getElementById("workoutDayEditBtn")?.addEventListener("click", () => {
+  if (workoutDayEditing) {
+    saveWorkoutDayEdits();
+    return;
+  }
+  workoutDayEditing = true;
+  renderWorkoutSelectedDayPanels();
+});
 workoutFormBackBtn?.addEventListener("click", () => closeWorkoutForm());
 workoutFormSaveBtn?.addEventListener("click", () => saveWorkoutEntry());
 workoutChartPrev?.addEventListener("click", () => shiftWorkoutChart(-1));

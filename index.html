@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-445";
+      const BUILD = "20260301-447";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-445">
+  <link rel="stylesheet" href="style.css?v=20260301-447">
 </head>
 <body>
   <main class="app">
@@ -464,7 +464,6 @@
             <button class="btn-pdf" type="button" id="routinePdfBtn">PDF</button>
           </div>
           <div class="header-actions is-hidden" id="workoutActions">
-            <button class="btn-plus" type="button" id="addWorkoutBtn" aria-label="운동 추가">+</button>
             <button class="btn-pdf" type="button" id="workoutPdfBtn">PDF</button>
           </div>
         </div>
@@ -805,6 +804,10 @@
               <div class="day-detail__content" id="workoutSelectedDayContent" hidden>
                 <div class="day-detail__list" id="workoutSelectedDayList"></div>
               </div>
+              <div class="workout-day-editor" id="workoutDayEditor" hidden></div>
+              <div class="lang-day-actions">
+                <button class="btn-text" type="button" id="workoutDayEditBtn">수정</button>
+              </div>
             </div>
           </aside>
         </div>
@@ -879,18 +882,6 @@
       <div class="home-section" id="sectionLanguage" hidden>
         <div class="home-main" id="languageView">
           <aside class="side-panel" aria-label="언어 요약">
-            <div class="side-panel__box side-panel__box--rate" id="langAchieveBox">
-              <div class="side-box-head">
-                <h2 class="side-box-title">달성률</h2>
-              </div>
-              <div class="achieve-body">
-                <p class="achieve-percent"><span id="langAchievePercent">0</span>%</p>
-                <p class="achieve-count" id="langAchieveCount">0일 / 0일</p>
-                <div class="achieve-bar" aria-hidden="true">
-                  <div class="achieve-bar__fill" id="langAchieveBarFill"></div>
-                </div>
-              </div>
-            </div>
             <div class="side-panel__box side-panel__box--rate" id="langStudyBox">
               <div class="side-box-head">
                 <h2 class="side-box-title">이번 달 총 공부시간</h2>
@@ -1197,6 +1188,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-372"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-445"></script>
+  <script src="script.js?v=20260301-447"></script>
 </body>
 </html>

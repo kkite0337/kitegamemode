@@ -2543,6 +2543,40 @@ body:has(.shared-page:not([hidden])) {
   justify-content: center;
 }
 
+.pdf-card--lang-cats {
+  justify-content: flex-start;
+}
+
+.pdf-lang-cats {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+}
+
+.pdf-lang-cat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #222;
+}
+
+.pdf-lang-cat__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pdf-lang-cat__time {
+  flex-shrink: 0;
+  font-weight: 800;
+  color: #d97706;
+}
+
 .pdf-card {
   border: 1px solid #ddd4c4;
   border-radius: 10px;
@@ -3765,17 +3799,13 @@ body:has(.shared-page:not([hidden])) {
   }
 
   #calendarView #achieveBox,
-  #languageView #langAchieveBox {
+  #languageView #langStudyBox {
     order: 1;
   }
 
   #calendarView #chartBox,
-  #languageView #langStudyBox {
-    order: 2;
-  }
-
   #languageView #langStudyByCategoryBox {
-    order: 3;
+    order: 2;
   }
 
   #calendarView .home-right,
@@ -4521,6 +4551,13 @@ body:has(.shared-page:not([hidden])) {
   color: #222;
 }
 
+.workout-day-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.workout-day-editor .workout-check input,
 .memo-form .workout-check input {
   width: 18px;
   height: 18px;
@@ -4530,7 +4567,16 @@ body:has(.shared-page:not([hidden])) {
   accent-color: #d97706;
 }
 
+.workout-day-editor textarea.workout-detail,
 .memo-form textarea.workout-detail {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #ddd4c4;
+  border-radius: 12px;
+  background: #fff;
+  color: #222;
+  padding: 12px 14px;
+  font: inherit;
   flex: none;
   min-height: 0;
   height: calc(1.5em * 3 + 24px);
@@ -4538,6 +4584,11 @@ body:has(.shared-page:not([hidden])) {
   overflow-y: auto;
   resize: none;
   line-height: 1.5;
+}
+
+.workout-day-editor textarea.workout-detail:focus {
+  border-color: #d97706;
+  outline: 2px solid rgba(217, 119, 6, 0.2);
 }
 
 .picker-panel,
