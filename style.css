@@ -2710,6 +2710,17 @@ body:has(.shared-page:not([hidden])) {
   color: #fff;
 }
 
+.pdf-cal--language .pdf-cal-weekdays,
+.pdf-cal--language .pdf-cal-grid {
+  gap: 2px;
+}
+
+.pdf-cal--language .pdf-cal-cell {
+  aspect-ratio: auto;
+  height: 16px;
+  line-height: 16px;
+}
+
 .pdf-table-wrap {
   border: 1px solid #ddd4c4;
   border-radius: 10px;
@@ -3628,6 +3639,10 @@ body:has(.shared-page:not([hidden])) {
   flex: 1.35 1 0;
   align-items: stretch;
   gap: 12px;
+}
+
+#calendarView .home-right {
+  gap: 24px;
 }
 
 #calendar .calendar-header,
