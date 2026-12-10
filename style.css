@@ -3817,6 +3817,10 @@ body:has(.shared-page:not([hidden])) {
   #languageView #langMonthMemoBox {
     order: 5;
   }
+
+  #languageView #langTomorrowMemoBox {
+    order: 6;
+  }
 }
 
 .calendar-header {

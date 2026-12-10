@@ -21,6 +21,7 @@ const ROUTINE_WEEK_KEY = "kitegamemode-routine-week";
 const ROUTINE_ITEMS_KEY = "kitegamemode-routine-items";
 const ECONOMY_MONTH_MEMO_KEY = "kitegamemode-economy-month-memos";
 const LANGUAGE_MONTH_MEMO_KEY = "kitegamemode-language-month-memos";
+const LANGUAGE_TOMORROW_MEMO_KEY = "kitegamemode-language-tomorrow-memos";
 const WORKOUT_ENTRIES_KEY = "kitegamemode-workout-entries";
 const WORKOUT_GOALS_KEY = "kitegamemode-workout-goals";
 const ROUTINE_DAY_LABELS = ["월", "화", "수", "목", "금", "토", "일"];
@@ -292,6 +293,7 @@ const routineDayMemoInputs = Array.from(
 const economyMonthMemoInput = document.getElementById("economyMonthMemoInput");
 const economyMonthMemoEditBtn = document.getElementById("economyMonthMemoEditBtn");
 const langMonthMemoInput = document.getElementById("langMonthMemoInput");
+const langTomorrowMemoInput = document.getElementById("langTomorrowMemoInput");
 const languageView = document.getElementById("languageView");
 const langFormView = document.getElementById("langFormView");
 const langFormBackBtn = document.getElementById("langFormBackBtn");
@@ -528,6 +530,7 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   ROUTINE_ITEMS_KEY,
   ECONOMY_MONTH_MEMO_KEY,
   LANGUAGE_MONTH_MEMO_KEY,
+  LANGUAGE_TOMORROW_MEMO_KEY,
   WORKOUT_ENTRIES_KEY,
   WORKOUT_GOALS_KEY,
 ]);
@@ -3311,6 +3314,13 @@ function collectPersonalHomeState() {
     );
   }
 
+  const languageTomorrowMemos = { ...readStoredObject(LANGUAGE_TOMORROW_MEMO_KEY) };
+  if (langTomorrowMemoInput && langMemoLoadedMonth) {
+    languageTomorrowMemos[langMemoLoadedMonth] = memoPlainText(
+      langTomorrowMemoInput.value,
+    );
+  }
+
   const scheduleTodos = { ...loadScheduleTodoMap() };
   if (scheduleTodoLoadedMonth && scheduleTodoEditMode && scheduleTodoDraft) {
     syncScheduleTodoDraftFromDom();
@@ -3340,6 +3350,7 @@ function collectPersonalHomeState() {
     languageEntries: loadLanguageEntries(),
     languageDrafts: readJson(LANGUAGE_DRAFTS_KEY, []),
     languageMonthMemos,
+    languageTomorrowMemos,
     workoutEntries: loadWorkoutEntries(),
     workoutGoals: loadWorkoutGoals(),
   };
@@ -3378,6 +3389,7 @@ function applyPersonalHomeState(payload) {
     writePersonalStorageKey(LANGUAGE_ENTRIES_KEY, next.languageEntries);
     writePersonalStorageKey(LANGUAGE_DRAFTS_KEY, next.languageDrafts);
     writePersonalStorageKey(LANGUAGE_MONTH_MEMO_KEY, next.languageMonthMemos);
+    writePersonalStorageKey(LANGUAGE_TOMORROW_MEMO_KEY, next.languageTomorrowMemos);
     writePersonalStorageKey(WORKOUT_ENTRIES_KEY, next.workoutEntries);
     writePersonalStorageKey(WORKOUT_GOALS_KEY, next.workoutGoals);
     workoutGoalEdit = false;
@@ -3456,6 +3468,10 @@ function normalizePersonalHomePayload(raw) {
     ),
     languageDrafts: personalHomeArray(source.languageDrafts),
     languageMonthMemos: personalHomeObject(source.languageMonthMemos),
+    languageTomorrowMemos:
+      source.languageTomorrowMemos == null
+        ? personalHomeObject(readStoredObject(LANGUAGE_TOMORROW_MEMO_KEY))
+        : personalHomeObject(source.languageTomorrowMemos),
     workoutEntries: personalHomeArray(source.workoutEntries).filter(
       (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
     ),
@@ -3792,14 +3808,23 @@ function autosavePersonalMemos() {
       );
     }
   }
-  if (langMonthMemoInput && langMemoLoadedMonth) {
+  if (langMemoLoadedMonth && (langMonthMemoInput || langTomorrowMemoInput)) {
     const loaded = parseMonthMemoLoadedKey(langMemoLoadedMonth);
     if (loaded) {
-      saveLanguageMonthMemo(
-        memoPlainText(langMonthMemoInput.value),
-        loaded.year,
-        loaded.monthIndex,
-      );
+      if (langMonthMemoInput) {
+        saveLanguageMonthMemo(
+          memoPlainText(langMonthMemoInput.value),
+          loaded.year,
+          loaded.monthIndex,
+        );
+      }
+      if (langTomorrowMemoInput) {
+        saveLanguageTomorrowMemo(
+          memoPlainText(langTomorrowMemoInput.value),
+          loaded.year,
+          loaded.monthIndex,
+        );
+      }
     }
   }
 }
@@ -4351,6 +4376,14 @@ function saveLanguageMonthMemo(text, year = langViewYear, monthIndex = langViewM
   return saveMonthMemo(LANGUAGE_MONTH_MEMO_KEY, year, monthIndex, text);
 }
 
+function getLanguageTomorrowMemo(year = langViewYear, monthIndex = langViewMonth) {
+  return getMonthMemo(LANGUAGE_TOMORROW_MEMO_KEY, year, monthIndex);
+}
+
+function saveLanguageTomorrowMemo(text, year = langViewYear, monthIndex = langViewMonth) {
+  return saveMonthMemo(LANGUAGE_TOMORROW_MEMO_KEY, year, monthIndex, text);
+}
+
 function parseMonthMemoLoadedKey(loadedKey) {
   if (typeof loadedKey !== "string" || !loadedKey) {
     return null;
@@ -4383,18 +4416,27 @@ function flushEconomyMonthMemo() {
 }
 
 function flushLanguageMonthMemo() {
-  if (!langMonthMemoInput || !langMemoLoadedMonth) {
+  if (!langMemoLoadedMonth) {
     return;
   }
   const loaded = parseMonthMemoLoadedKey(langMemoLoadedMonth);
   if (!loaded) {
     return;
   }
-  saveLanguageMonthMemo(
-    memoPlainText(langMonthMemoInput.value),
-    loaded.year,
-    loaded.monthIndex,
-  );
+  if (langMonthMemoInput) {
+    saveLanguageMonthMemo(
+      memoPlainText(langMonthMemoInput.value),
+      loaded.year,
+      loaded.monthIndex,
+    );
+  }
+  if (langTomorrowMemoInput) {
+    saveLanguageTomorrowMemo(
+      memoPlainText(langTomorrowMemoInput.value),
+      loaded.year,
+      loaded.monthIndex,
+    );
+  }
 }
 
 function renderEconomyMonthMemo() {
@@ -4416,7 +4458,7 @@ function renderEconomyMonthMemo() {
 }
 
 function renderLanguageMonthMemo() {
-  if (!langMonthMemoInput) {
+  if (!langMonthMemoInput && !langTomorrowMemoInput) {
     return;
   }
   const key = monthMemoKey(langViewYear, langViewMonth);
@@ -4426,11 +4468,19 @@ function renderLanguageMonthMemo() {
   if (langMemoLoadedMonth) {
     flushLanguageMonthMemo();
   }
-  langMonthMemoInput.value = memoPlainText(
-    getLanguageMonthMemo(langViewYear, langViewMonth),
-  );
+  if (langMonthMemoInput) {
+    langMonthMemoInput.value = memoPlainText(
+      getLanguageMonthMemo(langViewYear, langViewMonth),
+    );
+    langMonthMemoInput.readOnly = false;
+  }
+  if (langTomorrowMemoInput) {
+    langTomorrowMemoInput.value = memoPlainText(
+      getLanguageTomorrowMemo(langViewYear, langViewMonth),
+    );
+    langTomorrowMemoInput.readOnly = false;
+  }
   langMemoLoadedMonth = key;
-  langMonthMemoInput.readOnly = false;
 }
 
 function renderCleaningList() {
@@ -9870,11 +9920,15 @@ economyMonthMemoInput?.addEventListener("focus", () => {
 langMonthMemoInput?.addEventListener("focus", () => {
   langMonthMemoInput.readOnly = false;
 });
+langTomorrowMemoInput?.addEventListener("focus", () => {
+  langTomorrowMemoInput.readOnly = false;
+});
 [
   organizePlanInput,
   organizeImproveInput,
   economyMonthMemoInput,
   langMonthMemoInput,
+  langTomorrowMemoInput,
 ].forEach((input) => {
   input?.addEventListener("input", () => {
     queueMemoAutosave();

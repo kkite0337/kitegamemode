@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-447";
+      const BUILD = "20260301-448";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-447">
+  <link rel="stylesheet" href="style.css?v=20260301-448">
 </head>
 <body>
   <main class="app">
@@ -898,13 +898,24 @@
             </div>
             <div class="side-panel__box side-panel__box--memo side-panel__box--month-memo" id="langMonthMemoBox">
               <div class="side-box-head">
-                <h2 class="side-box-title">메모</h2>
+                <h2 class="side-box-title">계획</h2>
               </div>
               <textarea
                 id="langMonthMemoInput"
                 class="routine-memo-input month-memo-input"
                 rows="10"
-                placeholder="이번 달 메모를 작성하세요"
+                placeholder="이번 달 계획을 작성하세요"
+              ></textarea>
+            </div>
+            <div class="side-panel__box side-panel__box--memo side-panel__box--month-memo" id="langTomorrowMemoBox">
+              <div class="side-box-head">
+                <h2 class="side-box-title">내일</h2>
+              </div>
+              <textarea
+                id="langTomorrowMemoInput"
+                class="routine-memo-input month-memo-input"
+                rows="10"
+                placeholder="내일 내용을 작성하세요"
               ></textarea>
             </div>
           </aside>
@@ -1188,6 +1199,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-372"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-447"></script>
+  <script src="script.js?v=20260301-448"></script>
 </body>
 </html>
