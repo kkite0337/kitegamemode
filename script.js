@@ -593,49 +593,113 @@ function formatMinutesLabel(totalMinutes) {
   return `${minutes}분`;
 }
 
-function isFiveMinuteTime(value) {
-  const total = timeToMinutes(value);
-  return total !== null && total % 5 === 0;
+function studyTimeParts(value) {
+  const parts = typeof value === "string" ? value.split(":") : [];
+  const hour = /^\d{1,2}$/.test(parts[0] || "") ? pad2(Number(parts[0])) : "";
+  const minute = /^\d{1,2}$/.test(parts[1] || "") ? Number(parts[1]) : null;
+  return {
+    hour: hour && Number(hour) >= 0 && Number(hour) <= 23 ? hour : "",
+    minute: minute !== null && minute >= 0 && minute <= 59 ? minute : null,
+  };
 }
 
-function snapTimeToFiveMinutes(value) {
-  const total = timeToMinutes(value);
-  if (total === null) {
-    return "";
+function studyMinuteChoices() {
+  const minutes = [];
+  for (let minute = 0; minute < 60; minute += 5) {
+    minutes.push(minute);
   }
-  const snapped = Math.min(Math.round(total / 5) * 5, 23 * 60 + 55);
-  return `${pad2(Math.floor(snapped / 60))}:${pad2(snapped % 60)}`;
+  return minutes;
 }
 
-function bindFiveMinuteTimeInput(input) {
-  if (!input) {
+function fillStudyMinuteSelect(select, currentMinute) {
+  select.replaceChildren();
+  const blank = document.createElement("option");
+  blank.value = "";
+  blank.textContent = "분";
+  select.appendChild(blank);
+  studyMinuteChoices().forEach((minute) => {
+    const option = document.createElement("option");
+    option.value = pad2(minute);
+    option.textContent = pad2(minute);
+    select.appendChild(option);
+  });
+  const next = Number.isInteger(currentMinute) ? pad2(currentMinute) : "";
+  select.value = select.querySelector(`option[value="${next}"]`) ? next : "";
+}
+
+function createStudyTimeField(value, datasetName, label) {
+  const field = document.createElement("span");
+  field.className = "study-time";
+  const hour = document.createElement("select");
+  hour.className = "study-time__part";
+  hour.setAttribute("aria-label", `${label} 시`);
+  const minute = document.createElement("select");
+  minute.className = "study-time__part";
+  minute.setAttribute("aria-label", `${label} 분`);
+  const colon = document.createElement("span");
+  colon.className = "study-time__colon";
+  colon.textContent = ":";
+  const hidden = document.createElement("input");
+  hidden.type = "hidden";
+  hidden.dataset[datasetName] = "1";
+
+  const blankHour = document.createElement("option");
+  blankHour.value = "";
+  blankHour.textContent = "시";
+  hour.appendChild(blankHour);
+  for (let index = 0; index < 24; index += 1) {
+    const option = document.createElement("option");
+    option.value = pad2(index);
+    option.textContent = pad2(index);
+    hour.appendChild(option);
+  }
+
+  const parsed = studyTimeParts(value);
+  fillStudyMinuteSelect(minute, parsed.minute);
+  if (parsed.hour) {
+    hour.value = parsed.hour;
+  }
+  const sync = () => {
+    hidden.value = hour.value && minute.value ? `${hour.value}:${minute.value}` : "";
+  };
+  const notify = () => {
+    sync();
+    hidden.dispatchEvent(new Event("input"));
+  };
+  hour.addEventListener("change", notify);
+  minute.addEventListener("change", notify);
+  sync();
+  field.append(hour, colon, minute, hidden);
+  return field;
+}
+
+function mountStudyTimeControl(input, label) {
+  if (!input || input.dataset.studyTimeMounted) {
     return;
   }
-  input.step = "300";
-  input.addEventListener("change", () => {
-    if (!input.value || isFiveMinuteTime(input.value)) {
-      return;
-    }
-    input.value = snapTimeToFiveMinutes(input.value);
-    input.dispatchEvent(new Event("input"));
-  });
+  input.dataset.studyTimeMounted = "1";
+  input.type = "hidden";
+  const field = createStudyTimeField(input.value, "studyTimeMirror", label);
+  const mirror = field.querySelector("input[type='hidden']");
+  const [hour, minute] = field.querySelectorAll("select");
+  mirror.remove();
+  input.before(field);
+  const push = () => {
+    input.value = hour.value && minute.value ? `${hour.value}:${minute.value}` : "";
+  };
+  hour.addEventListener("change", push);
+  minute.addEventListener("change", push);
+  input.reflectStudyTime = () => {
+    const parsed = studyTimeParts(input.value);
+    hour.value = parsed.hour;
+    fillStudyMinuteSelect(minute, parsed.minute);
+    push();
+  };
+  push();
 }
 
-function alignFiveMinuteTimeInputs(inputs) {
-  let changed = false;
-  inputs.forEach((input) => {
-    if (!input?.value || isFiveMinuteTime(input.value)) {
-      return;
-    }
-    input.value = snapTimeToFiveMinutes(input.value);
-    input.dispatchEvent(new Event("input"));
-    changed = true;
-  });
-  return changed;
-}
-
-bindFiveMinuteTimeInput(langStartTime);
-bindFiveMinuteTimeInput(langEndTime);
+mountStudyTimeControl(langStartTime, "시작");
+mountStudyTimeControl(langEndTime, "종료");
 
 function formatStudyDuration(startTime, endTime) {
   const start = timeToMinutes(startTime);
@@ -5818,6 +5882,8 @@ function fillLangForm(values = null) {
   selectedLangCategory = values?.category || "";
   langStartTime.value = values?.startTime || "";
   langEndTime.value = values?.endTime || "";
+  langStartTime.reflectStudyTime?.();
+  langEndTime.reflectStudyTime?.();
   langBody.value = values?.body || "";
   syncLangDateButtons();
   syncLangCategoryButton();
@@ -5958,10 +6024,6 @@ function saveLangEntry() {
     showToast("시작·종료 시간을 입력해 주세요");
     return;
   }
-  if (alignFiveMinuteTimeInputs([langStartTime, langEndTime])) {
-    showToast("시간은 5분 단위로 입력해 주세요");
-    return;
-  }
   if (langStartTime.value >= langEndTime.value) {
     showToast("종료 시간은 시작 시간 이후여야 합니다");
     return;
@@ -6085,18 +6147,10 @@ function renderLangRecordEditor(entry) {
   box.className = "lang-record__box";
   const times = document.createElement("div");
   times.className = "lang-record__times";
-  const start = document.createElement("input");
-  start.type = "time";
-  start.value = entry.startTime || "";
-  start.dataset.langStart = "1";
-  start.setAttribute("aria-label", "시작 시간");
-  bindFiveMinuteTimeInput(start);
-  const end = document.createElement("input");
-  end.type = "time";
-  end.value = entry.endTime || "";
-  end.dataset.langEnd = "1";
-  bindFiveMinuteTimeInput(end);
-  end.setAttribute("aria-label", "종료 시간");
+  const startField = createStudyTimeField(entry.startTime || "", "langStart", "시작");
+  const endField = createStudyTimeField(entry.endTime || "", "langEnd", "종료");
+  const start = startField.querySelector("[data-lang-start]");
+  const end = endField.querySelector("[data-lang-end]");
   const duration = document.createElement("span");
   duration.className = "lang-record__duration";
   const syncDuration = () => {
@@ -6106,7 +6160,7 @@ function renderLangRecordEditor(entry) {
   start.addEventListener("input", syncDuration);
   end.addEventListener("input", syncDuration);
   syncDuration();
-  times.append("시간: ", start, "~", end, duration);
+  times.append("시간: ", startField, "~", endField, duration);
 
   const body = document.createElement("textarea");
   body.value = entry.body || "";
@@ -6211,11 +6265,6 @@ function saveLangDayEdits() {
   );
   if (!langDayEditing && !rows.length) {
     showToast("추가하거나 수정한 뒤 저장해 주세요");
-    return;
-  }
-  const timeInputs = rows.flatMap((row) => [...row.querySelectorAll('input[type="time"]')]);
-  if (alignFiveMinuteTimeInputs(timeInputs)) {
-    showToast("시간은 5분 단위로 입력해 주세요");
     return;
   }
   const kept = [];
@@ -6825,18 +6874,10 @@ function renderDevRecordEditor(entry) {
   box.className = "lang-record__box";
   const times = document.createElement("div");
   times.className = "lang-record__times";
-  const start = document.createElement("input");
-  start.type = "time";
-  start.value = entry.startTime || "";
-  start.dataset.devStart = "1";
-  start.setAttribute("aria-label", "시작 시간");
-  bindFiveMinuteTimeInput(start);
-  const end = document.createElement("input");
-  end.type = "time";
-  end.value = entry.endTime || "";
-  end.dataset.devEnd = "1";
-  bindFiveMinuteTimeInput(end);
-  end.setAttribute("aria-label", "종료 시간");
+  const startField = createStudyTimeField(entry.startTime || "", "devStart", "시작");
+  const endField = createStudyTimeField(entry.endTime || "", "devEnd", "종료");
+  const start = startField.querySelector("[data-dev-start]");
+  const end = endField.querySelector("[data-dev-end]");
   const duration = document.createElement("span");
   duration.className = "lang-record__duration";
   const syncDuration = () => {
@@ -6846,7 +6887,7 @@ function renderDevRecordEditor(entry) {
   start.addEventListener("input", syncDuration);
   end.addEventListener("input", syncDuration);
   syncDuration();
-  times.append("시간: ", start, "~", end, duration);
+  times.append("시간: ", startField, "~", endField, duration);
   const body = document.createElement("textarea");
   body.value = entry.body || "";
   body.rows = 3;
@@ -6937,11 +6978,6 @@ function saveDevDayEdits() {
   );
   if (!devDayEditing && !rows.length) {
     showToast("추가하거나 수정한 뒤 저장해 주세요");
-    return;
-  }
-  const timeInputs = rows.flatMap((row) => [...row.querySelectorAll('input[type="time"]')]);
-  if (alignFiveMinuteTimeInputs(timeInputs)) {
-    showToast("시간은 5분 단위로 입력해 주세요");
     return;
   }
   const kept = [];

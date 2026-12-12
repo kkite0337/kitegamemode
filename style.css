@@ -4411,6 +4411,29 @@ body:has(.shared-page:not([hidden])) {
   color: #222;
 }
 
+.study-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.study-time__part {
+  width: auto;
+  min-width: 62px;
+  padding: 4px 6px;
+  border: 1px solid #e7dfd0;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #222;
+}
+
+.study-time__colon {
+  font-weight: 800;
+}
+
 .lang-record__times input[type="time"],
 .lang-record__select,
 .lang-record__box textarea {
