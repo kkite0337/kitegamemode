@@ -555,6 +555,9 @@ let personalSyncReady = false;
 let personalApplyingRemote = false;
 let personalPushTimer = 0;
 let personalLastPushedAt = 0;
+let personalLastRemoteOrganize = null;
+let organizeApplyAllowsLoss = false;
+const organizeRemovedIds = new Set();
 let personalLastPushedBy = "";
 let memoAutosaveTimer = 0;
 let sharedTitleEditing = false;
@@ -1440,10 +1443,6 @@ function sharedCalendarChecks(memberId, calendarId, page = getActiveSharedPage()
 
 function isSharedCalendarChecked(memberId, calendarId, dayKey, page = getActiveSharedPage()) {
   return Boolean(sharedCalendarChecks(memberId, calendarId, page)[dayKey]);
-}
-
-function sharedCalendarCheckedCount(memberId, calendarId, page = getActiveSharedPage()) {
-  return Object.keys(sharedCalendarChecks(memberId, calendarId, page)).length;
 }
 
 function sharedCalendarPeriodProgress(memberId, page = getActiveSharedPage()) {
@@ -3063,16 +3062,6 @@ function getRoutineDayMemos(weekKey = viewedRoutineWeekKey()) {
   return memos;
 }
 
-function getRoutineMemo(weekKey = viewedRoutineWeekKey()) {
-  return getRoutineDayMemos(weekKey)
-    .map((text, index) => {
-      const body = String(text || "").trim();
-      return body ? `${ROUTINE_DAY_LABELS[index]}\n${body}` : "";
-    })
-    .filter(Boolean)
-    .join("\n\n");
-}
-
 function readRoutineDayMemosFromDom() {
   return normalizeDayMemos(routineDayMemoInputs.map((input) => input.value));
 }
@@ -3536,6 +3525,9 @@ function writePersonalStorageKey(key, value) {
 
 function applyPersonalHomeState(payload) {
   const next = normalizePersonalHomePayload(payload);
+  if (!organizeApplyAllowsLoss && organizeWouldLose(loadOrganizeState(), next.organize)) {
+    next.organize = mergeOrganizeStates(loadOrganizeState(), next.organize);
+  }
   personalApplyingRemote = true;
   try {
     writePersonalStorageKey(SCHEDULE_ENTRIES_KEY, next.scheduleEntries);
@@ -3744,6 +3736,74 @@ function initPersonalHomeDatabase() {
   }
 }
 
+function organizePageBody(page) {
+  const items = Array.isArray(page?.memo?.items) ? page.memo.items : [];
+  return [page?.plan || "", page?.improve?.body || "", items.map((item) => item?.label || "").join("\n")]
+    .join("\n")
+    .trim();
+}
+
+function organizeWouldLose(currentState, incomingState) {
+  const current = normalizeOrganizeState(currentState);
+  const incoming = normalizeOrganizeState(incomingState);
+  if (!current.pages.length) {
+    return false;
+  }
+  const incomingIds = new Set(incoming.pages.map((page) => page.id));
+  if (
+    current.pages.some((page) => !incomingIds.has(page.id) && !organizeRemovedIds.has(page.id))
+  ) {
+    return true;
+  }
+  return current.pages.some((page) => {
+    const next = incoming.pages.find((item) => item.id === page.id);
+    if (!next) {
+      return false;
+    }
+    const currentBody = organizePageBody(page);
+    const nextBody = organizePageBody(next);
+    return currentBody.length >= 8 && nextBody.length * 2 < currentBody.length;
+  });
+}
+
+function mergeOrganizeStates(primaryState, secondaryState) {
+  const primary = normalizeOrganizeState(primaryState);
+  const secondary = normalizeOrganizeState(secondaryState);
+  const byId = new Map();
+  secondary.pages.forEach((page) => {
+    if (!organizeRemovedIds.has(page.id)) {
+      byId.set(page.id, page);
+    }
+  });
+  primary.pages.forEach((page) => {
+    const other = byId.get(page.id);
+    if (!other) {
+      byId.set(page.id, page);
+      return;
+    }
+    const primaryBody = organizePageBody(page);
+    const otherBody = organizePageBody(other);
+    if (primaryBody.length !== otherBody.length) {
+      byId.set(page.id, primaryBody.length > otherBody.length ? page : other);
+      return;
+    }
+    byId.set(
+      page.id,
+      (Number(page.updatedAt) || 0) >= (Number(other.updatedAt) || 0) ? page : other,
+    );
+  });
+  return normalizeOrganizeState({
+    pages: [...byId.values()],
+    activePageId: primary.activePageId || secondary.activePageId,
+  });
+}
+
+function confirmKeepOrganizeRecords() {
+  return window.confirm(
+    "정리 페이지의 기록이 지워지거나 크게 줄어든 상태로 반영되려고 합니다. 현재 기록을 유지할까요?",
+  );
+}
+
 function queuePersonalHomePush() {
   if (!personalSyncReady || personalApplyingRemote || !personalDbRef) {
     return;
@@ -3762,7 +3822,18 @@ function flushPersonalHomePushNow() {
 }
 
 function pushPersonalHomeState({ silent = true } = {}) {
-  const data = collectPersonalHomeState();
+  let data = collectPersonalHomeState();
+  if (
+    personalLastRemoteOrganize &&
+    organizeWouldLose(personalLastRemoteOrganize, data.organize)
+  ) {
+    if (confirmKeepOrganizeRecords()) {
+      data = {
+        ...data,
+        organize: mergeOrganizeStates(personalLastRemoteOrganize, data.organize),
+      };
+    }
+  }
   if (!personalDbRef || !personalSyncReady || personalApplyingRemote) {
     return Promise.resolve(data);
   }
@@ -3779,6 +3850,8 @@ function pushPersonalHomeState({ silent = true } = {}) {
       updatedBy,
     })
     .then(() => {
+      personalLastRemoteOrganize = normalizeOrganizeState(data.organize);
+      organizeRemovedIds.clear();
       if (!silent) {
         showToast("동기화했습니다");
       }
@@ -3869,10 +3942,29 @@ function startPersonalHomeSync() {
 
       const remoteData = normalizePersonalHomePayload(value);
       const localData = collectPersonalHomeState();
+      let keepLocalOrganize = false;
+      if (organizeWouldLose(localData.organize, remoteData.organize)) {
+        keepLocalOrganize = confirmKeepOrganizeRecords();
+        if (keepLocalOrganize) {
+          remoteData.organize = mergeOrganizeStates(localData.organize, remoteData.organize);
+        } else {
+          organizeApplyAllowsLoss = true;
+          localData.organize.pages.forEach((page) => {
+            if (!remoteData.organize.pages.some((item) => item.id === page.id)) {
+              organizeRemovedIds.add(page.id);
+            }
+          });
+        }
+      }
       if (personalHomeDataFingerprint(remoteData) !== personalHomeDataFingerprint(localData)) {
         applyPersonalHomeState(remoteData);
       }
+      organizeApplyAllowsLoss = false;
+      personalLastRemoteOrganize = normalizeOrganizeState(loadOrganizeState());
       personalSyncReady = true;
+      if (keepLocalOrganize) {
+        pushPersonalHomeState({ silent: true });
+      }
     },
     (error) => {
       console.error(error);
@@ -4156,6 +4248,7 @@ function deleteOrganizeActivePage() {
   if (!window.confirm(`"${page.title}" 페이지를 삭제할까요?`)) {
     return;
   }
+  organizeRemovedIds.add(page.id);
   const state = loadOrganizeState();
   const index = state.pages.findIndex((item) => item.id === page.id);
   if (index < 0) {
@@ -5686,12 +5779,6 @@ function fillLangForm(values = null) {
   closeLangPickers();
 }
 
-function resetLangForm() {
-  editingLangDraftId = null;
-  editingLangEntryId = null;
-  fillLangForm(null);
-}
-
 function getLangFormValues() {
   return {
     date: dateKey(langFormDate),
@@ -5872,15 +5959,6 @@ function saveLangEntry() {
   selectedLangDateKey = values.date;
   showToast("저장했습니다");
   closeLangForm();
-}
-
-function deleteLangEntry(entryId) {
-  if (!window.confirm("이 내용을 삭제할까요?")) {
-    return;
-  }
-  saveLanguageEntries(loadLanguageEntries().filter((item) => item.id !== entryId));
-  showToast("삭제했습니다");
-  renderLanguageCalendar();
 }
 
 function languageEntriesForSelectedDay() {
@@ -7362,17 +7440,17 @@ function buildDevPdfSheet(year, monthIndex) {
   const tableWrap = document.createElement("div");
   tableWrap.className = "pdf-table-wrap";
   const table = document.createElement("table");
-  table.className = "pdf-table pdf-table--language";
+  table.className = "pdf-table pdf-table--dev";
   const thead = document.createElement("thead");
   thead.innerHTML =
-    "<tr><th>날짜</th><th>분류</th><th>시작시간</th><th>끝난시간</th><th>공부시간</th><th>메모 상세</th></tr>";
+    "<tr><th>날짜</th><th>총 시간</th><th>분류</th><th>시작시간</th><th>끝난시간</th><th>공부시간</th><th>메모 상세</th></tr>";
   table.appendChild(thead);
   const monthEntries = devEntriesInMonth(year, monthIndex);
   if (!monthEntries.length) {
     const tbody = document.createElement("tbody");
     const emptyRow = document.createElement("tr");
     emptyRow.innerHTML =
-      '<td colspan="6" style="text-align:center;color:#8a8174;font-weight:700;">이번 달 작성된 기록이 없습니다.</td>';
+      '<td colspan="7" style="text-align:center;color:#8a8174;font-weight:700;">이번 달 작성된 기록이 없습니다.</td>';
     tbody.appendChild(emptyRow);
     table.appendChild(tbody);
   } else {
@@ -7382,7 +7460,9 @@ function buildDevPdfSheet(year, monthIndex) {
       tbody.className = "pdf-record";
       const dateValue = monthEntries[index].date;
       let span = 0;
+      let dayMinutes = 0;
       while (index + span < monthEntries.length && monthEntries[index + span].date === dateValue) {
+        dayMinutes += devEntryMinutes(monthEntries[index + span]);
         span += 1;
       }
       for (let offset = 0; offset < span; offset += 1) {
@@ -7394,7 +7474,11 @@ function buildDevPdfSheet(year, monthIndex) {
           dateCell.className = "pdf-date-span";
           dateCell.rowSpan = span;
           dateCell.textContent = `${Number(entry.date.slice(-2))}일`;
-          tr.appendChild(dateCell);
+          const totalCell = document.createElement("td");
+          totalCell.className = "pdf-date-span";
+          totalCell.rowSpan = span;
+          totalCell.textContent = formatMinutesLabel(dayMinutes);
+          tr.append(dateCell, totalCell);
         }
         const catCell = document.createElement("td");
         const cat = document.createElement("span");
@@ -9377,15 +9461,6 @@ function saveScheduleEntry() {
   closeScheduleForm();
 }
 
-function deleteScheduleEntry(entryId) {
-  if (!window.confirm("이 일정을 삭제할까요?")) {
-    return;
-  }
-  saveScheduleEntries(loadScheduleEntries().filter((item) => item.id !== entryId));
-  showToast("일정을 삭제했습니다");
-  renderScheduleCalendar();
-}
-
 function selectScheduleDay(year, monthIndex, day) {
   selectedScheduleDateKey = `${year}-${pad2(monthIndex + 1)}-${pad2(day)}`;
   renderScheduleCalendar();
@@ -9619,10 +9694,6 @@ function saveWorkoutEntries(entries) {
   );
 }
 
-function workoutCategoryById(id) {
-  return WORKOUT_CATEGORIES.find((item) => item.id === id) || null;
-}
-
 function workoutEntryForDate(key) {
   return loadWorkoutEntries().find((entry) => entry.date === key) || null;
 }
@@ -9753,37 +9824,6 @@ function toggleWorkoutPicker(panel, render) {
   }
   render();
   panel.hidden = false;
-}
-
-function fillWorkoutForm(entry) {
-  const date = entry?.date ? parseDateKey(entry.date) : parseDateKey(selectedWorkoutDateKey || dateKey(todayDate()));
-  workoutFormDate = date;
-  editingWorkoutId = entry?.id || null;
-  const items = entry?.items && typeof entry.items === "object" ? entry.items : {};
-  WORKOUT_CATEGORIES.forEach((category) => {
-    const checked = Object.prototype.hasOwnProperty.call(items, category.id);
-    const box = workoutCheckInput(category.id);
-    const detail = workoutDetailInput(category.id);
-    if (!box || !detail) {
-      return;
-    }
-    box.checked = checked;
-    detail.value = checked ? String(items[category.id] || "") : "";
-    detail.hidden = !checked;
-  });
-  syncWorkoutDateButtons();
-  closeWorkoutPickers();
-}
-
-function openWorkoutForm() {
-  const key = selectedWorkoutDateKey || dateKey(todayDate());
-  selectedWorkoutDateKey = key;
-  fillWorkoutForm(workoutEntryForDate(key));
-  homeHeader.hidden = true;
-  workoutView.hidden = true;
-  workoutFormView.hidden = false;
-  workoutActions?.classList.add("is-hidden");
-  headerActions.classList.add("is-empty");
 }
 
 function closeWorkoutForm() {
@@ -10806,7 +10846,12 @@ function buildPdfPieChart(year, monthIndex) {
 
 function buildPdfCalendar(year, monthIndex, kind = "economy") {
   const wrap = document.createElement("div");
-  wrap.className = kind === "language" ? "pdf-cal pdf-cal--language" : "pdf-cal pdf-cal--economy";
+  wrap.className =
+    kind === "language"
+      ? "pdf-cal pdf-cal--language"
+      : kind === "dev"
+        ? "pdf-cal pdf-cal--dev"
+        : "pdf-cal pdf-cal--economy";
   const weekdays = document.createElement("div");
   weekdays.className = "pdf-cal-weekdays";
   ["일", "월", "화", "수", "목", "금", "토"].forEach((label) => {
@@ -10962,22 +11007,11 @@ function buildLanguagePdfSheet(year, monthIndex) {
     monthEntries.forEach((entry, index) => {
       const category = langCategoryById(entry.category);
       const tr = document.createElement("tr");
-      const previous = monthEntries[index - 1];
-      const startsGroup = !previous || previous.date !== entry.date;
-      if (startsGroup) {
-        let span = 1;
-        for (let cursor = index + 1; cursor < monthEntries.length; cursor += 1) {
-          if (monthEntries[cursor].date !== entry.date) {
-            break;
-          }
-          span += 1;
-        }
-        const dateCell = document.createElement("td");
-        dateCell.className = "pdf-date-span";
-        dateCell.rowSpan = span;
-        dateCell.textContent = `${Number(entry.date.slice(-2))}일`;
-        tr.appendChild(dateCell);
-      }
+      tr.className = "pdf-record";
+      const dateCell = document.createElement("td");
+      dateCell.className = "pdf-date-span";
+      dateCell.textContent = `${Number(entry.date.slice(-2))}일`;
+      tr.appendChild(dateCell);
 
       const catCell = document.createElement("td");
       const cat = document.createElement("span");
@@ -11745,11 +11779,35 @@ async function downloadMonthPdf() {
   }
 }
 
+function mergeLanguagePdfDates(root) {
+  root.querySelectorAll("table.pdf-table--language").forEach((table) => {
+    const rows = [...table.querySelectorAll("tr.pdf-record")].filter(
+      (row) => row.cells[0]?.classList.contains("pdf-date-span"),
+    );
+    let index = 0;
+    while (index < rows.length) {
+      const label = rows[index].cells[0].textContent;
+      let span = 1;
+      while (index + span < rows.length && rows[index + span].cells[0].textContent === label) {
+        span += 1;
+      }
+      rows[index].cells[0].rowSpan = span;
+      for (let offset = 1; offset < span; offset += 1) {
+        rows[index + offset].cells[0].remove();
+      }
+      index += span;
+    }
+  });
+}
+
 async function downloadLanguageMonthPdf() {
   const { host, root } = buildLanguagePdfSheet(langViewYear, langViewMonth);
   document.body.appendChild(host);
   const filename = `언어 _ ${langViewYear}년 ${pad2(langViewMonth + 1)}월.pdf`;
   try {
+    await waitForPaint();
+    splitWrappedTable(root, ".pdf-table-wrap", "tr.pdf-record");
+    mergeLanguagePdfDates(root);
     await savePdfFromRoot(root, filename, langPdfBtn);
   } finally {
     host.remove();

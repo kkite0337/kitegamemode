@@ -2732,6 +2732,17 @@ body:has(.shared-page:not([hidden])) {
   line-height: 16px;
 }
 
+.pdf-cal--dev .pdf-cal-weekdays,
+.pdf-cal--dev .pdf-cal-grid {
+  gap: 1px;
+}
+
+.pdf-cal--dev .pdf-cal-cell {
+  aspect-ratio: auto;
+  height: 30px;
+  line-height: 30px;
+}
+
 .pdf-table-wrap {
   border: 1px solid #ddd4c4;
   border-radius: 10px;
@@ -2762,7 +2773,8 @@ body:has(.shared-page:not([hidden])) {
   color: #5c574e;
 }
 
-.pdf-table tr:last-child td {
+.pdf-table > tbody:last-child > tr:last-child > td,
+.pdf-table > tr:last-child > td {
   border-bottom: 0;
 }
 
@@ -2816,6 +2828,48 @@ body:has(.shared-page:not([hidden])) {
 
 .pdf-table--language th:nth-child(6),
 .pdf-table--language td:nth-child(6) {
+  width: auto;
+}
+
+.pdf-table--dev th:nth-child(1),
+.pdf-table--dev td:nth-child(1) {
+  width: 42px;
+  white-space: nowrap;
+}
+
+.pdf-table--dev td.pdf-date-span {
+  text-align: center;
+  vertical-align: middle;
+}
+
+.pdf-table--dev th:nth-child(2),
+.pdf-table--dev td:nth-child(2) {
+  width: 58px;
+  white-space: nowrap;
+}
+
+.pdf-table--dev th:nth-child(3),
+.pdf-table--dev td:nth-child(3) {
+  width: 72px;
+  white-space: nowrap;
+}
+
+.pdf-table--dev th:nth-child(4),
+.pdf-table--dev td:nth-child(4),
+.pdf-table--dev th:nth-child(5),
+.pdf-table--dev td:nth-child(5) {
+  width: 52px;
+  white-space: nowrap;
+}
+
+.pdf-table--dev th:nth-child(6),
+.pdf-table--dev td:nth-child(6) {
+  width: 64px;
+  white-space: nowrap;
+}
+
+.pdf-table--dev th:nth-child(7),
+.pdf-table--dev td:nth-child(7) {
   width: auto;
 }
 
@@ -4224,6 +4278,7 @@ body:has(.shared-page:not([hidden])) {
 
 .pdf-row--dev {
   grid-template-columns: 0.26fr 0.4fr 0.34fr;
+  margin-bottom: 12px;
 }
 
 .lang-day-add {
