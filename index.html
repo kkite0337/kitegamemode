@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-452";
+      const BUILD = "20260301-453";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-452">
+  <link rel="stylesheet" href="style.css?v=20260301-453">
 </head>
 <body>
   <main class="app">
@@ -513,7 +513,7 @@
             <div class="side-panel__box side-panel__box--solo" id="scheduleTodoBox">
               <div class="side-box-head">
                 <h2 class="side-box-title">
-                  월별 투두 <span class="side-box-count" id="scheduleTodoCount">0/0</span>
+                  월별 할 일 <span class="side-box-count" id="scheduleTodoCount">0/0</span>
                 </h2>
                 <div class="side-box-actions">
                   <button class="btn-text" type="button" id="scheduleTodoAddBtn">추가</button>
@@ -527,7 +527,7 @@
             <div class="side-panel__box" id="scheduleWeekTodoBox">
               <div class="side-box-head">
                 <h2 class="side-box-title">
-                  <span id="scheduleWeekTodoTitle">1주 투두</span>
+                  <span id="scheduleWeekTodoTitle">1주차 할 일</span>
                   <span class="side-box-count" id="scheduleWeekTodoCount">0/0</span>
                 </h2>
                 <div class="side-box-actions">
@@ -557,7 +557,7 @@
             <div class="side-panel__box" id="scheduleDayTodoBox">
               <div class="side-box-head">
                 <h2 class="side-box-title">
-                  <span id="scheduleDayTodoTitle">오늘 투두</span>
+                  <span id="scheduleDayTodoTitle">오늘 할 일</span>
                   <span class="side-box-count" id="scheduleDayTodoCount">0/0</span>
                 </h2>
                 <div class="side-box-actions">
@@ -1091,6 +1091,9 @@
           <div class="side-panel__box side-panel__box--rate" id="achieveBox">
             <div class="side-box-head">
               <h2 class="side-box-title">달성률</h2>
+              <div class="side-box-actions">
+                <button class="btn-text" type="button" id="economyAchieveEditBtn">수정</button>
+              </div>
             </div>
             <div class="achieve-body">
               <p class="achieve-percent"><span id="achievePercent">0</span>%</p>
@@ -1270,6 +1273,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-451"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-452"></script>
+  <script src="script.js?v=20260301-453"></script>
 </body>
 </html>

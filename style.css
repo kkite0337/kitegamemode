@@ -2721,6 +2721,17 @@ body:has(.shared-page:not([hidden])) {
   line-height: 16px;
 }
 
+.pdf-cal--economy .pdf-cal-weekdays,
+.pdf-cal--economy .pdf-cal-grid {
+  gap: 2px;
+}
+
+.pdf-cal--economy .pdf-cal-cell {
+  aspect-ratio: auto;
+  height: 16px;
+  line-height: 16px;
+}
+
 .pdf-table-wrap {
   border: 1px solid #ddd4c4;
   border-radius: 10px;

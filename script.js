@@ -21,6 +21,7 @@ const ORGANIZE_PAGES_KEY = "kitegamemode-organize-pages";
 const ROUTINE_WEEK_KEY = "kitegamemode-routine-week";
 const ROUTINE_ITEMS_KEY = "kitegamemode-routine-items";
 const ECONOMY_MONTH_MEMO_KEY = "kitegamemode-economy-month-memos";
+const ECONOMY_ACHIEVE_GOALS_KEY = "kitegamemode-economy-achieve-goals";
 const LANGUAGE_MONTH_MEMO_KEY = "kitegamemode-language-month-memos";
 const LANGUAGE_DAY_TODOS_KEY = "kitegamemode-language-day-todos";
 const WORKOUT_ENTRIES_KEY = "kitegamemode-workout-entries";
@@ -380,6 +381,7 @@ const dayDetailList = document.getElementById("dayDetailList");
 const achievePercent = document.getElementById("achievePercent");
 const achieveCount = document.getElementById("achieveCount");
 const achieveBarFill = document.getElementById("achieveBarFill");
+const economyAchieveEditBtn = document.getElementById("economyAchieveEditBtn");
 const chartBody = document.getElementById("chartBody");
 const memoBackBtn = document.getElementById("memoBackBtn");
 const draftListBtn = document.getElementById("draftListBtn");
@@ -440,9 +442,10 @@ let scheduleWeekTodoMoveYear = 0;
 let scheduleWeekTodoMoveMonth = 0;
 let scheduleWeekTodoMoveKey = "";
 let selectedDateKey = null;
+let economyAchieveEdit = false;
 let editingDraftId = null;
 let editingMemoId = null;
-let formDate = yesterdayDate();
+let formDate = todayDate();
 let selectedCategory = "";
 let langFormDate = new Date();
 let selectedLangCategory = "";
@@ -493,13 +496,6 @@ let memoAutosaveTimer = 0;
 let sharedTitleEditing = false;
 const sharedQuoteViewIndex = {};
 const sharedQuoteFormMode = {};
-
-function yesterdayDate() {
-  const date = new Date();
-  date.setHours(12, 0, 0, 0);
-  date.setDate(date.getDate() - 1);
-  return date;
-}
 
 function pad2(value) {
   return String(value).padStart(2, "0");
@@ -585,6 +581,7 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   ROUTINE_WEEK_KEY,
   ROUTINE_ITEMS_KEY,
   ECONOMY_MONTH_MEMO_KEY,
+  ECONOMY_ACHIEVE_GOALS_KEY,
   LANGUAGE_MONTH_MEMO_KEY,
   LANGUAGE_DAY_TODOS_KEY,
   WORKOUT_ENTRIES_KEY,
@@ -2175,6 +2172,7 @@ function setActiveSection(section) {
 
   if (activeSection !== "economy") {
     flushEconomyMonthMemo();
+    economyAchieveEdit = false;
     if (!memoView.hidden) {
       closeMemoForm();
     }
@@ -3426,6 +3424,7 @@ function collectPersonalHomeState() {
     languageDayTodos,
     workoutEntries: loadWorkoutEntries(),
     workoutGoals: loadWorkoutGoals(),
+    economyAchieveGoals: loadEconomyAchieveGoals(),
   };
 }
 
@@ -3466,7 +3465,9 @@ function applyPersonalHomeState(payload) {
     writePersonalStorageKey(LANGUAGE_DAY_TODOS_KEY, next.languageDayTodos);
     writePersonalStorageKey(WORKOUT_ENTRIES_KEY, next.workoutEntries);
     writePersonalStorageKey(WORKOUT_GOALS_KEY, next.workoutGoals);
+    writePersonalStorageKey(ECONOMY_ACHIEVE_GOALS_KEY, next.economyAchieveGoals);
     workoutGoalEdit = false;
+    economyAchieveEdit = false;
 
     organizeActivePageId = next.organize.activePageId || "";
     organizeLoadedPageId = "";
@@ -3565,6 +3566,10 @@ function normalizePersonalHomePayload(raw) {
       source.workoutGoals == null
         ? loadWorkoutGoals()
         : normalizeWorkoutGoals(source.workoutGoals),
+    economyAchieveGoals:
+      source.economyAchieveGoals == null
+        ? loadEconomyAchieveGoals()
+        : normalizeEconomyAchieveGoals(source.economyAchieveGoals),
   };
 }
 
@@ -6069,14 +6074,100 @@ function achievedDaysInMonth(year, monthIndex) {
   return days.size;
 }
 
+function normalizeEconomyAchieveGoals(raw) {
+  const next = {};
+  if (!raw || typeof raw !== "object") {
+    return next;
+  }
+  Object.entries(raw).forEach(([key, value]) => {
+    const match = /^(\d{4})-(\d{2})$/.exec(key);
+    const days = Number(value);
+    if (!match || !Number.isInteger(days)) {
+      return;
+    }
+    const max = daysInMonth(Number(match[1]), Number(match[2]) - 1);
+    if (days >= 1 && days < max) {
+      next[key] = days;
+    }
+  });
+  return next;
+}
+
+function loadEconomyAchieveGoals() {
+  return normalizeEconomyAchieveGoals(readJson(ECONOMY_ACHIEVE_GOALS_KEY, {}));
+}
+
+function economyAchieveGoal(year = viewYear, monthIndex = viewMonth) {
+  const max = daysInMonth(year, monthIndex);
+  const stored = loadEconomyAchieveGoals()[monthMemoKey(year, monthIndex)];
+  return stored || max;
+}
+
+function saveEconomyAchieveGoalDays(days, year = viewYear, monthIndex = viewMonth) {
+  const max = daysInMonth(year, monthIndex);
+  const all = loadEconomyAchieveGoals();
+  const key = monthMemoKey(year, monthIndex);
+  if (!Number.isInteger(days) || days < 1 || days >= max) {
+    delete all[key];
+  } else {
+    all[key] = days;
+  }
+  return writeJson(ECONOMY_ACHIEVE_GOALS_KEY, all);
+}
+
+function saveEconomyAchieveGoalFromEditor() {
+  const input = achieveCount?.querySelector(".workout-goal-input");
+  const max = daysInMonth(viewYear, viewMonth);
+  const next = Number(input?.value);
+  if (!Number.isInteger(next) || next < 1 || next > max) {
+    showToast(`목표는 1일부터 ${max}일까지 입력해 주세요`);
+    return;
+  }
+  if (!saveEconomyAchieveGoalDays(next)) {
+    return;
+  }
+  economyAchieveEdit = false;
+  renderAchievePanel();
+  showToast("달성률 목표를 저장했습니다");
+}
+
 function renderAchievePanel() {
   const totalDays = daysInMonth(viewYear, viewMonth);
+  const goal = economyAchieveGoal(viewYear, viewMonth);
   const achieved = achievedDaysInMonth(viewYear, viewMonth);
-  const percent = totalDays ? Math.round((achieved / totalDays) * 100) : 0;
+  const percent = goal ? Math.round((achieved / goal) * 100) : 0;
 
   achievePercent.textContent = String(percent);
-  achieveCount.textContent = `${achieved}일 / ${totalDays}일`;
-  achieveBarFill.style.width = `${percent}%`;
+  achieveBarFill.style.width = `${Math.min(percent, 100)}%`;
+  if (economyAchieveEditBtn) {
+    economyAchieveEditBtn.textContent = economyAchieveEdit ? "저장" : "수정";
+  }
+  if (!achieveCount) {
+    return;
+  }
+  if (!economyAchieveEdit) {
+    achieveCount.textContent = `${achieved}일 / ${goal}일`;
+    return;
+  }
+  achieveCount.replaceChildren();
+  achieveCount.append(`${achieved}일 / `);
+  const input = document.createElement("input");
+  input.type = "number";
+  input.className = "workout-goal-input";
+  input.min = "1";
+  input.max = String(totalDays);
+  input.value = String(goal);
+  input.setAttribute("aria-label", "목표 일수");
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      saveEconomyAchieveGoalFromEditor();
+    } else if (event.key === "Escape") {
+      economyAchieveEdit = false;
+      renderAchievePanel();
+    }
+  });
+  achieveCount.append(input, "일");
 }
 
 function loadLanguageEntries() {
@@ -6373,6 +6464,7 @@ function renderChartPanel() {
     right.className = "chart-legend__value";
     const percent = Math.round((slice.count / total) * 100);
     right.textContent = `${slice.count}건 · ${percent}%`;
+    right.style.color = slice.color;
 
     row.append(left, right);
     legend.appendChild(row);
@@ -6542,6 +6634,7 @@ function shiftMonth(delta) {
   viewMonth = next.getMonth();
   selectedDateKey = null;
   economyMemoLoadedMonth = "";
+  economyAchieveEdit = false;
   renderCalendar();
 }
 
@@ -6556,6 +6649,7 @@ function snapHomeCalendarsToCurrentMonth() {
   workoutViewYear = now.getFullYear();
   workoutViewMonth = now.getMonth();
   selectedDateKey = null;
+  economyAchieveEdit = false;
   selectedLangDateKey = null;
   selectedScheduleDateKey = dateKey(now);
   selectedWorkoutDateKey = dateKey(now);
@@ -6775,7 +6869,7 @@ function saveScheduleTodosFromEditor() {
   scheduleTodoLoadedMonth = scheduleTodoMonthKey();
   updateScheduleTodoEditButtons();
   renderScheduleTodoList();
-  showToast("월별 투두를 저장했습니다");
+  showToast("월별 할 일을 저장했습니다");
 }
 
 function setScheduleTodoChecked(itemId, done) {
@@ -7126,7 +7220,7 @@ function saveScheduleDayTodosFromEditor() {
   updateScheduleDayTodoEditButtons();
   renderScheduleDayTodoList();
   const day = parseDateKey(key).getDate();
-  showToast(`${day}일 투두를 저장했습니다`);
+  showToast(`${day}일 할 일을 저장했습니다`);
 }
 
 function setScheduleDayTodoChecked(itemId, done) {
@@ -7253,7 +7347,7 @@ function confirmScheduleDayTodoMove() {
   const fromKey = scheduleDayTodoLoadedDate || viewedScheduleDayTodoKey();
   if (scheduleDayTodoMoveKey === fromKey) {
     closeScheduleDayTodoMove();
-    showToast("이미 이 날짜의 투두입니다");
+    showToast("이미 이 날짜의 할 일입니다");
     return;
   }
   const done = Boolean(scheduleDayTodoDraft.checked?.[item.id]);
@@ -7304,8 +7398,8 @@ function renderScheduleDayTodoList() {
   const doneCount = items.filter((item) => Boolean(bucket.checked[item.id])).length;
   const viewed = parseDateKey(viewKey);
   scheduleDayTodoTitle.textContent = sameDay(viewed, todayDate())
-    ? "오늘 투두"
-    : `${viewed.getDate()}일 투두`;
+    ? "오늘 할 일"
+    : `${viewed.getDate()}일 할 일`;
   scheduleDayTodoCount.textContent = `${doneCount}/${items.length}`;
   scheduleDayTodoList.replaceChildren();
 
@@ -7381,7 +7475,7 @@ function scheduleWeekTodoKeyFromDate(dateKeyValue) {
 
 function formatScheduleWeekTodoTitle(weekKey) {
   const week = weekNumberInMajorityMonth(parseDateKey(weekKey)).week;
-  return `${week}주 투두`;
+  return `${week}주차 할 일`;
 }
 
 function viewedScheduleWeekTodoKey() {
@@ -7531,7 +7625,7 @@ function confirmScheduleWeekTodoMove() {
   const targetKey = scheduleWeekTodoKeyFromDate(scheduleWeekTodoMoveKey);
   if (targetKey === fromKey) {
     closeScheduleWeekTodoMove();
-    showToast("이미 이 주의 투두입니다");
+    showToast("이미 이 주의 할 일입니다");
     return;
   }
   const done = Boolean(scheduleWeekTodoDraft.checked?.[item.id]);
@@ -7617,7 +7711,7 @@ function saveScheduleWeekTodosFromEditor() {
   closeScheduleWeekTodoMove();
   updateScheduleWeekTodoEditButtons();
   renderScheduleWeekTodoList();
-  showToast(`${formatScheduleWeekTodoTitle(key)}를 저장했습니다`);
+  showToast(`${formatScheduleWeekTodoTitle(key)}을 저장했습니다`);
 }
 
 function setScheduleWeekTodoChecked(itemId, done) {
@@ -9231,8 +9325,12 @@ function getFormValues() {
   };
 }
 
+function economyFormDateKey() {
+  return selectedDateKey || dateKey(todayDate());
+}
+
 function fillForm(values) {
-  formDate = values.date ? parseDateKey(values.date) : yesterdayDate();
+  formDate = values.date ? parseDateKey(values.date) : parseDateKey(economyFormDateKey());
   selectedCategory = values.category || "";
   memoBody.value = values.body || "";
   syncDateButtons();
@@ -9243,7 +9341,7 @@ function fillForm(values) {
 function openMemoForm(values = null, draftId = null, memoId = null) {
   editingDraftId = draftId;
   editingMemoId = memoId;
-  fillForm(values || { date: dateKey(yesterdayDate()) });
+  fillForm(values || { date: economyFormDateKey() });
   homeHeader.hidden = true;
   calendarView.hidden = true;
   memoView.hidden = false;
@@ -9570,7 +9668,7 @@ function buildPdfPieChart(year, monthIndex) {
 
 function buildPdfCalendar(year, monthIndex, kind = "economy") {
   const wrap = document.createElement("div");
-  wrap.className = kind === "language" ? "pdf-cal pdf-cal--language" : "pdf-cal";
+  wrap.className = kind === "language" ? "pdf-cal pdf-cal--language" : "pdf-cal pdf-cal--economy";
   const weekdays = document.createElement("div");
   weekdays.className = "pdf-cal-weekdays";
   ["일", "월", "화", "수", "목", "금", "토"].forEach((label) => {
@@ -9804,20 +9902,20 @@ function buildPdfSheet(year, monthIndex) {
   const achieveTitle = document.createElement("h2");
   achieveTitle.className = "pdf-card__title";
   achieveTitle.textContent = "달성률";
-  const totalDays = daysInMonth(year, monthIndex);
+  const goal = economyAchieveGoal(year, monthIndex);
   const achieved = achievedDaysInMonth(year, monthIndex);
-  const percent = totalDays ? Math.round((achieved / totalDays) * 100) : 0;
+  const percent = goal ? Math.round((achieved / goal) * 100) : 0;
   const achieveValue = document.createElement("p");
   achieveValue.className = "pdf-achieve-value";
   achieveValue.textContent = `${percent}%`;
   const achieveCountText = document.createElement("p");
   achieveCountText.className = "pdf-achieve-count";
-  achieveCountText.textContent = `${achieved}일 / ${totalDays}일`;
+  achieveCountText.textContent = `${achieved}일 / ${goal}일`;
   const bar = document.createElement("div");
   bar.className = "pdf-achieve-bar";
   const fill = document.createElement("div");
   fill.className = "pdf-achieve-bar__fill";
-  fill.style.width = `${percent}%`;
+  fill.style.width = `${Math.min(percent, 100)}%`;
   bar.appendChild(fill);
   achieveCard.append(achieveTitle, achieveValue, achieveCountText, bar);
 
@@ -10821,6 +10919,17 @@ routineDefaultsSheetBackdrop?.addEventListener("click", closeRoutineDefaultsShee
 routineDefaultsSheetClose?.addEventListener("click", closeRoutineDefaultsSheet);
 routineDefaultsSaveBtn?.addEventListener("click", () => {
   saveRoutineDefaultsFromEditor();
+});
+economyAchieveEditBtn?.addEventListener("click", () => {
+  if (!economyAchieveEdit) {
+    economyAchieveEdit = true;
+    renderAchievePanel();
+    const field = achieveCount?.querySelector(".workout-goal-input");
+    field?.focus();
+    field?.select();
+    return;
+  }
+  saveEconomyAchieveGoalFromEditor();
 });
 economyMonthMemoEditBtn?.addEventListener("click", () => {
   economyMonthMemoInput.readOnly = false;
