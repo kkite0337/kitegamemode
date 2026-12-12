@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-453";
+      const BUILD = "20260301-454";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-453">
+  <link rel="stylesheet" href="style.css?v=20260301-454">
 </head>
 <body>
   <main class="app">
@@ -442,6 +442,7 @@
           <button class="page-tab" type="button" data-section="organize">정리</button>
           <button class="page-tab" type="button" data-section="routine">루틴</button>
           <button class="page-tab" type="button" data-section="workout">운동</button>
+          <button class="page-tab" type="button" data-section="dev">개발</button>
           <button class="page-tab" type="button" data-section="economy">경제</button>
           <button class="page-tab" type="button" data-section="language">언어</button>
         </nav>
@@ -466,6 +467,9 @@
           </div>
           <div class="header-actions is-hidden" id="workoutActions">
             <button class="btn-pdf" type="button" id="workoutPdfBtn">PDF</button>
+          </div>
+          <div class="header-actions is-hidden" id="devActions">
+            <button class="btn-pdf" type="button" id="devPdfBtn">PDF</button>
           </div>
         </div>
       </header>
@@ -910,6 +914,123 @@
         </div>
       </div>
 
+      <div class="home-section" id="sectionDev" hidden>
+        <div class="home-main" id="devView">
+          <aside class="side-panel" aria-label="개발 요약">
+            <div class="side-panel__box side-panel__box--rate" id="devAchieveBox">
+              <div class="side-box-head">
+                <h2 class="side-box-title">달성률</h2>
+              </div>
+              <div class="achieve-body">
+                <p class="achieve-percent"><span id="devAchievePercent">0</span>%</p>
+                <p class="achieve-count" id="devAchieveCount">0일 / 0일</p>
+                <div class="achieve-bar" aria-hidden="true">
+                  <div class="achieve-bar__fill" id="devAchieveBarFill"></div>
+                </div>
+              </div>
+            </div>
+            <div class="side-panel__box side-panel__box--rate" id="devMonthStudyBox">
+              <div class="side-box-head">
+                <h2 class="side-box-title">이번 달 총 공부시간</h2>
+              </div>
+              <div class="study-time-body">
+                <p class="study-time-total" id="devMonthStudyTotal">0분</p>
+              </div>
+            </div>
+            <div class="side-panel__box side-panel__box--rate" id="devDayStudyBox">
+              <div class="side-box-head">
+                <h2 class="side-box-title" id="devDayStudyTitle">오늘 총 공부시간</h2>
+                <div class="side-box-actions">
+                  <button class="btn-text" type="button" id="devGoalEditBtn">수정</button>
+                </div>
+              </div>
+              <div class="study-time-body">
+                <p class="study-time-total" id="devDayStudyTotal">0분</p>
+                <p class="achieve-count" id="devDayStudyRatio">0분 / 2시간</p>
+              </div>
+            </div>
+            <div class="day-todo-move" id="devGoalPopup" hidden>
+              <p class="day-todo-move__prompt">오늘 목표 시간을 설정해주세요</p>
+              <div class="dev-goal-fields">
+                <label>
+                  <select id="devGoalHour" aria-label="목표 시간"></select>
+                  시간
+                </label>
+                <label>
+                  <select id="devGoalMinute" aria-label="목표 분"></select>
+                  분
+                </label>
+              </div>
+              <div class="day-todo-move__actions">
+                <button class="btn-text" type="button" id="devGoalCancel">취소</button>
+                <button class="btn-text is-strong" type="button" id="devGoalSave">저장</button>
+              </div>
+            </div>
+            <div class="side-panel__box side-panel__box--rate" id="devCategoryBox">
+              <div class="side-box-head">
+                <h2 class="side-box-title">분류별 공부시간</h2>
+              </div>
+              <div class="lang-study-cats" id="devCategoryList"></div>
+            </div>
+            <div class="side-panel__box" id="devDayTodoBox">
+              <div class="side-box-head">
+                <h2 class="side-box-title">
+                  <span id="devDayTodoTitle">오늘 할 일</span>
+                  <span class="side-box-count" id="devDayTodoCount">0/0</span>
+                </h2>
+                <div class="side-box-actions">
+                  <button class="btn-text" type="button" id="devDayTodoAddBtn">추가</button>
+                  <button class="btn-text" type="button" id="devDayTodoEditBtn">수정</button>
+                  <button class="btn-text is-strong" type="button" id="devDayTodoSaveBtn">저장</button>
+                </div>
+              </div>
+              <div class="clean-list" id="devDayTodoList"></div>
+            </div>
+            <div class="day-todo-move" id="devDayTodoMove" hidden>
+              <p class="day-todo-move__prompt">언제로 이동할까요?</p>
+              <div class="day-todo-move__head">
+                <button class="calendar-nav day-todo-move__nav" type="button" id="devDayTodoMovePrev" aria-label="이전 달">‹</button>
+                <strong id="devDayTodoMoveLabel"></strong>
+                <button class="calendar-nav day-todo-move__nav" type="button" id="devDayTodoMoveNext" aria-label="다음 달">›</button>
+              </div>
+              <div class="day-todo-move__weekdays" aria-hidden="true">
+                <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+              </div>
+              <div class="day-todo-move__grid" id="devDayTodoMoveGrid"></div>
+              <div class="day-todo-move__actions">
+                <button class="btn-text" type="button" id="devDayTodoMoveCancel">취소</button>
+                <button class="btn-text is-strong" type="button" id="devDayTodoMoveConfirm">확인</button>
+              </div>
+            </div>
+          </aside>
+          <div class="home-right">
+            <div class="calendar" id="devCalendar" aria-label="개발 캘린더">
+              <div class="calendar-header">
+                <button class="calendar-nav" type="button" id="devCalendarPrev" aria-label="이전 달">‹</button>
+                <h1 class="calendar-title" id="devCalendarTitle"></h1>
+                <button class="calendar-nav" type="button" id="devCalendarNext" aria-label="다음 달">›</button>
+              </div>
+              <div class="calendar-weekdays" aria-hidden="true">
+                <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+              </div>
+              <div class="calendar-grid" id="devCalendarGrid"></div>
+            </div>
+            <div class="day-detail" id="devDayDetail">
+              <div class="day-detail__content" id="devDayDetailContent">
+                <h2 class="day-detail__title" id="devDayDetailTitle"></h2>
+                <div class="day-detail__list" id="devDayDetailList"></div>
+                <div class="lang-day-add">
+                  <button class="btn-text" type="button" id="devDayAddBtn" hidden>추가</button>
+                </div>
+                <div class="lang-day-actions">
+                  <button class="btn-text" type="button" id="devDayEditBtn">수정</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="home-section" id="sectionLanguage" hidden>
         <div class="home-main" id="languageView">
           <aside class="side-panel" aria-label="언어 요약">
@@ -1273,6 +1394,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-451"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-453"></script>
+  <script src="script.js?v=20260301-454"></script>
 </body>
 </html>

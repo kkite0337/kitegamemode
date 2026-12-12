@@ -8,7 +8,7 @@ const SHARED_DEFAULT_TITLE = "제목을 입력하세요";
 const SHARED_CALENDAR_ITEMS = [{ id: "cal1", label: "" }];
 const SHARED_CALENDAR_DONE_MIN = 3;
 const SHARED_PERIOD_MAX_DAYS = 62;
-const SECTIONS = ["schedule", "organize", "routine", "workout", "economy", "language"];
+const SECTIONS = ["schedule", "organize", "routine", "workout", "dev", "economy", "language"];
 const DRAFTS_KEY = "kitegamemode-drafts";
 const MEMOS_KEY = "kitegamemode-memos";
 const LANGUAGE_ENTRIES_KEY = "kitegamemode-language-entries";
@@ -24,6 +24,9 @@ const ECONOMY_MONTH_MEMO_KEY = "kitegamemode-economy-month-memos";
 const ECONOMY_ACHIEVE_GOALS_KEY = "kitegamemode-economy-achieve-goals";
 const LANGUAGE_MONTH_MEMO_KEY = "kitegamemode-language-month-memos";
 const LANGUAGE_DAY_TODOS_KEY = "kitegamemode-language-day-todos";
+const DEV_ENTRIES_KEY = "kitegamemode-dev-entries";
+const DEV_DAY_TODOS_KEY = "kitegamemode-dev-day-todos";
+const DEV_GOALS_KEY = "kitegamemode-dev-goals";
 const WORKOUT_ENTRIES_KEY = "kitegamemode-workout-entries";
 const WORKOUT_GOALS_KEY = "kitegamemode-workout-goals";
 const ROUTINE_DAY_LABELS = ["월", "화", "수", "목", "금", "토", "일"];
@@ -73,6 +76,17 @@ const EXERCISE_MATRIX_GROUPS = [
 const EXERCISE_DONE_MIN = 3;
 
 const LANG_CALENDAR_COLOR = "#d97706";
+const DEV_CATEGORIES = [
+  { id: "coding", label: "코딩", color: "#ef4444", soft: "#c47b6f" },
+  { id: "cs", label: "CS", color: "#f97316", soft: "#c98a4e" },
+  { id: "cert", label: "자격증", color: "#eab308", soft: "#c4ae5a" },
+  { id: "interview", label: "면접", color: "#22c55e", soft: "#7a9e72" },
+  { id: "project", label: "프로젝트", color: "#3b82f6", soft: "#6f8fb5" },
+  { id: "cs2", label: "CS-2", color: "#4338ca", soft: "#8d8ad4" },
+  { id: "math", label: "수학", color: "#a855f7", soft: "#9a78ad" },
+  { id: "etc", label: "기타", color: "#ec4899", soft: "#e7a0c4" },
+];
+const DEV_DEFAULT_GOAL_MINUTES = 120;
 const LANG_CATEGORIES = [
   { id: "study", label: "문법", color: "#ef4444", soft: "#c47b6f" },
   { id: "vocab", label: "단어", color: "#eab308", soft: "#c4ae5a" },
@@ -155,6 +169,44 @@ const sectionRoutine = document.getElementById("sectionRoutine");
 const sectionWorkout = document.getElementById("sectionWorkout");
 const sectionEconomy = document.getElementById("sectionEconomy");
 const sectionLanguage = document.getElementById("sectionLanguage");
+const sectionDev = document.getElementById("sectionDev");
+const devActions = document.getElementById("devActions");
+const devPdfBtn = document.getElementById("devPdfBtn");
+const devAchievePercent = document.getElementById("devAchievePercent");
+const devAchieveCount = document.getElementById("devAchieveCount");
+const devAchieveBarFill = document.getElementById("devAchieveBarFill");
+const devMonthStudyTotal = document.getElementById("devMonthStudyTotal");
+const devDayStudyTitle = document.getElementById("devDayStudyTitle");
+const devDayStudyTotal = document.getElementById("devDayStudyTotal");
+const devDayStudyRatio = document.getElementById("devDayStudyRatio");
+const devGoalEditBtn = document.getElementById("devGoalEditBtn");
+const devGoalPopup = document.getElementById("devGoalPopup");
+const devGoalHour = document.getElementById("devGoalHour");
+const devGoalMinute = document.getElementById("devGoalMinute");
+const devGoalCancel = document.getElementById("devGoalCancel");
+const devGoalSave = document.getElementById("devGoalSave");
+const devCategoryList = document.getElementById("devCategoryList");
+const devDayTodoTitle = document.getElementById("devDayTodoTitle");
+const devDayTodoCount = document.getElementById("devDayTodoCount");
+const devDayTodoList = document.getElementById("devDayTodoList");
+const devDayTodoAddBtn = document.getElementById("devDayTodoAddBtn");
+const devDayTodoEditBtn = document.getElementById("devDayTodoEditBtn");
+const devDayTodoSaveBtn = document.getElementById("devDayTodoSaveBtn");
+const devDayTodoMove = document.getElementById("devDayTodoMove");
+const devDayTodoMoveLabel = document.getElementById("devDayTodoMoveLabel");
+const devDayTodoMoveGrid = document.getElementById("devDayTodoMoveGrid");
+const devDayTodoMovePrev = document.getElementById("devDayTodoMovePrev");
+const devDayTodoMoveNext = document.getElementById("devDayTodoMoveNext");
+const devDayTodoMoveCancel = document.getElementById("devDayTodoMoveCancel");
+const devDayTodoMoveConfirm = document.getElementById("devDayTodoMoveConfirm");
+const devCalendarTitle = document.getElementById("devCalendarTitle");
+const devCalendarGrid = document.getElementById("devCalendarGrid");
+const devCalendarPrev = document.getElementById("devCalendarPrev");
+const devCalendarNext = document.getElementById("devCalendarNext");
+const devDayDetailTitle = document.getElementById("devDayDetailTitle");
+const devDayDetailList = document.getElementById("devDayDetailList");
+const devDayAddBtn = document.getElementById("devDayAddBtn");
+const devDayEditBtn = document.getElementById("devDayEditBtn");
 const headerActions = document.getElementById("headerActions");
 const scheduleActions = document.getElementById("scheduleActions");
 const scheduleCalendarTitle = document.getElementById("scheduleCalendarTitle");
@@ -409,6 +461,8 @@ let activeSection = "schedule";
 let viewYear = new Date().getFullYear();
 let viewMonth = new Date().getMonth();
 let langViewYear = new Date().getFullYear();
+let devViewYear = new Date().getFullYear();
+let devViewMonth = new Date().getMonth();
 let langViewMonth = new Date().getMonth();
 let scheduleViewYear = new Date().getFullYear();
 let scheduleViewMonth = new Date().getMonth();
@@ -451,6 +505,16 @@ let langFormDate = new Date();
 let selectedLangCategory = "";
 let selectedLangDateKey = null;
 let langDayEditing = false;
+let selectedDevDateKey = null;
+let devDayEditing = false;
+let devDayNewDrafts = [];
+let devDayTodoEditMode = false;
+let devDayTodoDraft = null;
+let devDayTodoLoadedDate = "";
+let devDayTodoMoveItemId = "";
+let devDayTodoMoveYear = 0;
+let devDayTodoMoveMonth = 0;
+let devDayTodoMoveKey = "";
 let langDayNewDrafts = [];
 let editingLangDraftId = null;
 let editingLangEntryId = null;
@@ -584,6 +648,9 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   ECONOMY_ACHIEVE_GOALS_KEY,
   LANGUAGE_MONTH_MEMO_KEY,
   LANGUAGE_DAY_TODOS_KEY,
+  DEV_ENTRIES_KEY,
+  DEV_DAY_TODOS_KEY,
+  DEV_GOALS_KEY,
   WORKOUT_ENTRIES_KEY,
   WORKOUT_GOALS_KEY,
 ]);
@@ -2146,6 +2213,7 @@ function setActiveSection(section) {
   sectionOrganize.hidden = activeSection !== "organize";
   sectionRoutine.hidden = activeSection !== "routine";
   sectionWorkout.hidden = activeSection !== "workout";
+  sectionDev.hidden = activeSection !== "dev";
   sectionEconomy.hidden = activeSection !== "economy";
   sectionLanguage.hidden = activeSection !== "language";
   scheduleActions.classList.toggle("is-hidden", activeSection !== "schedule");
@@ -2154,6 +2222,7 @@ function setActiveSection(section) {
   languageActions.classList.toggle("is-hidden", activeSection !== "language");
   routineActions.classList.toggle("is-hidden", activeSection !== "routine");
   workoutActions?.classList.toggle("is-hidden", activeSection !== "workout");
+  devActions?.classList.toggle("is-hidden", activeSection !== "dev");
   headerActions.classList.toggle(
     "is-empty",
     activeSection !== "schedule" &&
@@ -2161,7 +2230,8 @@ function setActiveSection(section) {
       activeSection !== "economy" &&
       activeSection !== "language" &&
       activeSection !== "routine" &&
-      activeSection !== "workout",
+      activeSection !== "workout" &&
+      activeSection !== "dev",
   );
 
   pageTabs.forEach((tab) => {
@@ -2213,6 +2283,12 @@ function setActiveSection(section) {
     closeWorkoutForm();
   }
 
+  if (activeSection !== "dev") {
+    flushDevDayTodos();
+    closeDevDayTodoMove();
+    closeDevGoalPopup();
+  }
+
   if (activeSection === "schedule") {
     if (previousSection !== "schedule") {
       const today = todayDate();
@@ -2246,6 +2322,10 @@ function setActiveSection(section) {
 
   if (activeSection === "workout") {
     renderWorkoutCalendar();
+  }
+
+  if (activeSection === "dev") {
+    renderDevCalendar();
   }
 }
 
@@ -3375,6 +3455,12 @@ function collectPersonalHomeState() {
     );
   }
 
+  const devDayTodos = { ...loadDevDayTodoMap() };
+  if (devDayTodoLoadedDate && devDayTodoEditMode && devDayTodoDraft) {
+    syncDevDayTodoDraftFromDom();
+    devDayTodos[devDayTodoLoadedDate] = normalizeScheduleTodoBucket(devDayTodoDraft);
+  }
+
   const languageDayTodos = { ...loadLanguageDayTodoMap() };
   if (langDayTodoLoadedDate && langDayTodoEditMode && langDayTodoDraft) {
     syncLanguageDayTodoDraftFromDom();
@@ -3425,6 +3511,9 @@ function collectPersonalHomeState() {
     workoutEntries: loadWorkoutEntries(),
     workoutGoals: loadWorkoutGoals(),
     economyAchieveGoals: loadEconomyAchieveGoals(),
+    devEntries: loadDevEntries(),
+    devDayTodos,
+    devGoals: loadDevGoals(),
   };
 }
 
@@ -3466,8 +3555,18 @@ function applyPersonalHomeState(payload) {
     writePersonalStorageKey(WORKOUT_ENTRIES_KEY, next.workoutEntries);
     writePersonalStorageKey(WORKOUT_GOALS_KEY, next.workoutGoals);
     writePersonalStorageKey(ECONOMY_ACHIEVE_GOALS_KEY, next.economyAchieveGoals);
+    writePersonalStorageKey(DEV_ENTRIES_KEY, next.devEntries);
+    writePersonalStorageKey(DEV_DAY_TODOS_KEY, next.devDayTodos);
+    writePersonalStorageKey(DEV_GOALS_KEY, next.devGoals);
     workoutGoalEdit = false;
     economyAchieveEdit = false;
+    devDayEditing = false;
+    devDayNewDrafts = [];
+    devDayTodoLoadedDate = "";
+    devDayTodoEditMode = false;
+    devDayTodoDraft = null;
+    closeDevDayTodoMove();
+    closeDevGoalPopup();
 
     organizeActivePageId = next.organize.activePageId || "";
     organizeLoadedPageId = "";
@@ -3570,6 +3669,17 @@ function normalizePersonalHomePayload(raw) {
       source.economyAchieveGoals == null
         ? loadEconomyAchieveGoals()
         : normalizeEconomyAchieveGoals(source.economyAchieveGoals),
+    devEntries: personalHomeArray(source.devEntries).filter(
+      (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
+    ),
+    devDayTodos:
+      source.devDayTodos == null
+        ? normalizeScheduleDayTodoMap(readStoredObject(DEV_DAY_TODOS_KEY))
+        : normalizeScheduleDayTodoMap(source.devDayTodos),
+    devGoals:
+      source.devGoals == null
+        ? loadDevGoals()
+        : normalizeDevGoals(source.devGoals),
   };
 }
 
@@ -3597,6 +3707,10 @@ function refreshPersonalUiFromStorage() {
   }
   if (activeSection === "language") {
     renderLanguageCalendar();
+    return;
+  }
+  if (activeSection === "dev") {
+    renderDevCalendar();
     return;
   }
   if (activeSection === "workout") {
@@ -6325,6 +6439,1017 @@ function shiftLanguageMonth(delta) {
   renderLanguageCalendar();
 }
 
+function devCategoryById(id) {
+  return DEV_CATEGORIES.find((item) => item.id === id) || null;
+}
+
+function loadDevEntries() {
+  return readStoredArray(DEV_ENTRIES_KEY).filter(
+    (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
+  );
+}
+
+function saveDevEntries(entries) {
+  if (!Array.isArray(entries)) {
+    return false;
+  }
+  return writeJson(
+    DEV_ENTRIES_KEY,
+    entries.filter((entry) => entry && typeof entry === "object" && typeof entry.id === "string"),
+  );
+}
+
+function devEntryMinutes(entry) {
+  const start = timeToMinutes(entry?.startTime);
+  const end = timeToMinutes(entry?.endTime);
+  if (start === null || end === null || end <= start) {
+    return 0;
+  }
+  return end - start;
+}
+
+function devMinutesOnDate(dateKeyValue) {
+  return loadDevEntries().reduce((sum, entry) => {
+    if (entry.date !== dateKeyValue) {
+      return sum;
+    }
+    return sum + devEntryMinutes(entry);
+  }, 0);
+}
+
+function devMinutesInMonth(year, monthIndex) {
+  const prefix = monthPrefix(year, monthIndex);
+  return loadDevEntries().reduce((sum, entry) => {
+    if (typeof entry.date !== "string" || !entry.date.startsWith(prefix)) {
+      return sum;
+    }
+    return sum + devEntryMinutes(entry);
+  }, 0);
+}
+
+function devMinutesByCategory(year, monthIndex) {
+  const prefix = monthPrefix(year, monthIndex);
+  const totals = Object.fromEntries(DEV_CATEGORIES.map((item) => [item.id, 0]));
+  loadDevEntries().forEach((entry) => {
+    if (typeof entry.date !== "string" || !entry.date.startsWith(prefix)) {
+      return;
+    }
+    if (!Object.prototype.hasOwnProperty.call(totals, entry.category)) {
+      return;
+    }
+    totals[entry.category] += devEntryMinutes(entry);
+  });
+  return totals;
+}
+
+function normalizeDevGoals(raw) {
+  const next = {};
+  if (!raw || typeof raw !== "object") {
+    return next;
+  }
+  Object.entries(raw).forEach(([key, value]) => {
+    const minutes = Number(value);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !Number.isInteger(minutes)) {
+      return;
+    }
+    if (minutes >= 30 && minutes <= 12 * 60 + 30 && minutes % 30 === 0 && minutes !== DEV_DEFAULT_GOAL_MINUTES) {
+      next[key] = minutes;
+    }
+  });
+  return next;
+}
+
+function loadDevGoals() {
+  return normalizeDevGoals(readJson(DEV_GOALS_KEY, {}));
+}
+
+function devGoalMinutes(dateKeyValue) {
+  return loadDevGoals()[dateKeyValue] || DEV_DEFAULT_GOAL_MINUTES;
+}
+
+function saveDevGoalMinutes(dateKeyValue, minutes) {
+  const all = loadDevGoals();
+  if (minutes === DEV_DEFAULT_GOAL_MINUTES) {
+    delete all[dateKeyValue];
+  } else {
+    all[dateKeyValue] = minutes;
+  }
+  return writeJson(DEV_GOALS_KEY, all);
+}
+
+function devDayReachedGoal(dateKeyValue) {
+  const minutes = devMinutesOnDate(dateKeyValue);
+  return minutes > 0 && minutes >= devGoalMinutes(dateKeyValue);
+}
+
+function devAchievedDaysInMonth(year, monthIndex) {
+  const prefix = monthPrefix(year, monthIndex);
+  const days = new Set(
+    loadDevEntries()
+      .filter((entry) => typeof entry.date === "string" && entry.date.startsWith(prefix))
+      .map((entry) => entry.date),
+  );
+  let count = 0;
+  days.forEach((key) => {
+    if (devDayReachedGoal(key)) {
+      count += 1;
+    }
+  });
+  return count;
+}
+
+function viewedDevDateKey() {
+  if (!selectedDevDateKey) {
+    selectedDevDateKey = dateKey(todayDate());
+  }
+  return selectedDevDateKey;
+}
+
+function renderDevSummary() {
+  const key = viewedDevDateKey();
+  const viewed = parseDateKey(key);
+  const monthMinutes = devMinutesInMonth(devViewYear, devViewMonth);
+  const dayMinutes = devMinutesOnDate(key);
+  const goal = devGoalMinutes(key);
+  const totalDays = daysInMonth(devViewYear, devViewMonth);
+  const achieved = devAchievedDaysInMonth(devViewYear, devViewMonth);
+  const percent = totalDays ? Math.round((achieved / totalDays) * 100) : 0;
+  if (devAchievePercent) {
+    devAchievePercent.textContent = String(percent);
+  }
+  if (devAchieveCount) {
+    devAchieveCount.textContent = `${achieved}일 / ${totalDays}일`;
+  }
+  if (devAchieveBarFill) {
+    devAchieveBarFill.style.width = `${Math.min(percent, 100)}%`;
+  }
+  if (devMonthStudyTotal) {
+    devMonthStudyTotal.textContent = formatMinutesLabel(monthMinutes);
+  }
+  if (devDayStudyTitle) {
+    devDayStudyTitle.textContent = sameDay(viewed, todayDate())
+      ? "오늘 총 공부시간"
+      : `${viewed.getDate()}일 총 공부시간`;
+  }
+  if (devDayStudyTotal) {
+    devDayStudyTotal.textContent = formatMinutesLabel(dayMinutes);
+  }
+  if (devDayStudyRatio) {
+    devDayStudyRatio.textContent = `${formatMinutesLabel(dayMinutes)} / ${formatMinutesLabel(goal)}`;
+  }
+  if (!devCategoryList) {
+    return;
+  }
+  const totals = devMinutesByCategory(devViewYear, devViewMonth);
+  devCategoryList.replaceChildren();
+  DEV_CATEGORIES.forEach((category) => {
+    const row = document.createElement("div");
+    row.className = "lang-study-cat";
+    const name = document.createElement("span");
+    name.className = "lang-study-cat__name";
+    const dot = document.createElement("span");
+    dot.className = "category-dot";
+    dot.style.background = category.color;
+    const label = document.createElement("span");
+    label.textContent = category.label;
+    name.append(dot, label);
+    const time = document.createElement("span");
+    time.className = "lang-study-cat__time";
+    time.style.color = category.color;
+    time.textContent = formatMinutesLabel(totals[category.id] || 0);
+    row.append(name, time);
+    devCategoryList.appendChild(row);
+  });
+}
+
+function devEntriesForSelectedDay() {
+  const key = viewedDevDateKey();
+  return loadDevEntries()
+    .filter((entry) => entry.date === key)
+    .slice()
+    .sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)));
+}
+
+function renderDevRecordView(entry) {
+  const block = document.createElement("div");
+  block.className = "lang-record";
+  const category = devCategoryById(entry.category);
+  const badge = document.createElement("span");
+  badge.className = "lang-record__category";
+  const dot = document.createElement("span");
+  dot.className = "category-dot";
+  dot.style.background = category?.color || "#8a8174";
+  const label = document.createElement("span");
+  label.textContent = category?.label || "미분류";
+  badge.append(dot, label);
+  block.appendChild(badge);
+  const box = document.createElement("article");
+  box.className = "lang-record__box";
+  box.appendChild(langTimeLine(entry.startTime, entry.endTime));
+  if (entry.body) {
+    const body = document.createElement("p");
+    body.className = "lang-record__body";
+    body.textContent = entry.body;
+    box.appendChild(body);
+  }
+  block.appendChild(box);
+  return block;
+}
+
+function renderDevRecordEditor(entry) {
+  const block = document.createElement("div");
+  block.className = "lang-record";
+  block.dataset.entryId = entry.id;
+  const select = document.createElement("select");
+  select.className = "lang-record__select";
+  select.setAttribute("aria-label", "분류");
+  DEV_CATEGORIES.forEach((category) => {
+    const option = document.createElement("option");
+    option.value = category.id;
+    option.textContent = category.label;
+    select.appendChild(option);
+  });
+  select.value = devCategoryById(entry.category) ? entry.category : DEV_CATEGORIES[0].id;
+  block.appendChild(select);
+  const box = document.createElement("article");
+  box.className = "lang-record__box";
+  const times = document.createElement("div");
+  times.className = "lang-record__times";
+  const start = document.createElement("input");
+  start.type = "time";
+  start.value = entry.startTime || "";
+  start.dataset.devStart = "1";
+  start.setAttribute("aria-label", "시작 시간");
+  const end = document.createElement("input");
+  end.type = "time";
+  end.value = entry.endTime || "";
+  end.dataset.devEnd = "1";
+  end.setAttribute("aria-label", "종료 시간");
+  const duration = document.createElement("span");
+  duration.className = "lang-record__duration";
+  const syncDuration = () => {
+    const text = formatStudyDuration(start.value, end.value);
+    duration.textContent = text ? `(${text})` : "";
+  };
+  start.addEventListener("input", syncDuration);
+  end.addEventListener("input", syncDuration);
+  syncDuration();
+  times.append("시간: ", start, "~", end, duration);
+  const body = document.createElement("textarea");
+  body.value = entry.body || "";
+  body.rows = 3;
+  body.placeholder = "기록을 작성하세요";
+  body.setAttribute("aria-label", "기록");
+  const deleteBtn = document.createElement("button");
+  deleteBtn.type = "button";
+  deleteBtn.className = "btn-text lang-record__delete";
+  deleteBtn.textContent = "삭제";
+  deleteBtn.addEventListener("click", () => {
+    if (!window.confirm("이 내용을 삭제할까요?")) {
+      return;
+    }
+    devDayNewDrafts = devDayNewDrafts.filter((item) => item.id !== entry.id);
+    block.remove();
+  });
+  box.append(times, body, deleteBtn);
+  block.appendChild(box);
+  return block;
+}
+
+function syncDevDayNewDraftsFromDom() {
+  if (!devDayDetailList || !devDayNewDrafts.length) {
+    return;
+  }
+  const byId = new Map(
+    [...devDayDetailList.querySelectorAll(".lang-record")].map((row) => [
+      row.dataset.entryId,
+      {
+        id: row.dataset.entryId,
+        category: row.querySelector("select")?.value || "",
+        startTime: row.querySelector("[data-dev-start]")?.value || "",
+        endTime: row.querySelector("[data-dev-end]")?.value || "",
+        body: row.querySelector("textarea")?.value || "",
+      },
+    ]),
+  );
+  devDayNewDrafts = devDayNewDrafts.map((draft) => byId.get(draft.id) || draft);
+}
+
+function renderDevDayDetail() {
+  viewedDevDateKey();
+  syncDevDayNewDraftsFromDom();
+  const date = parseDateKey(selectedDevDateKey);
+  if (devDayDetailTitle) {
+    devDayDetailTitle.textContent = `${date.getMonth() + 1}월 ${date.getDate()}일`;
+  }
+  if (devDayEditBtn) {
+    devDayEditBtn.textContent = devDayEditing ? "저장" : "수정";
+  }
+  if (devDayAddBtn) {
+    devDayAddBtn.hidden = !devDayEditing;
+  }
+  if (!devDayDetailList) {
+    return;
+  }
+  devDayDetailList.replaceChildren();
+  devEntriesForSelectedDay().forEach((entry) => {
+    devDayDetailList.appendChild(
+      devDayEditing ? renderDevRecordEditor(entry) : renderDevRecordView(entry),
+    );
+  });
+  devDayNewDrafts.forEach((draft) => {
+    devDayDetailList.appendChild(renderDevRecordEditor(draft));
+  });
+}
+
+function openDevDayAdd() {
+  viewedDevDateKey();
+  syncDevDayNewDraftsFromDom();
+  const draft = {
+    id: `dev-new-${Date.now()}`,
+    category: DEV_CATEGORIES[0].id,
+    startTime: "",
+    endTime: "",
+    body: "",
+  };
+  devDayNewDrafts.push(draft);
+  renderDevDayDetail();
+  const row = devDayDetailList?.querySelector(`[data-entry-id="${draft.id}"]`);
+  row?.scrollIntoView({ block: "nearest" });
+  row?.querySelector("select")?.focus();
+}
+
+function saveDevDayEdits() {
+  const rows = [...(devDayDetailList?.querySelectorAll(".lang-record") || [])].filter((row) =>
+    row.querySelector("select"),
+  );
+  if (!devDayEditing && !rows.length) {
+    showToast("추가하거나 수정한 뒤 저장해 주세요");
+    return;
+  }
+  const kept = [];
+  for (const row of rows) {
+    const category = row.querySelector("select")?.value || "";
+    const startTime = row.querySelector("[data-dev-start]")?.value || "";
+    const endTime = row.querySelector("[data-dev-end]")?.value || "";
+    const body = row.querySelector("textarea")?.value.trim() || "";
+    if (!category) {
+      showToast("분류를 선택해 주세요");
+      return;
+    }
+    if (!startTime || !endTime) {
+      showToast("시작·종료 시간을 입력해 주세요");
+      return;
+    }
+    if (startTime >= endTime) {
+      showToast("종료 시간은 시작 시간 이후여야 합니다");
+      return;
+    }
+    if (!body) {
+      showToast("메모를 작성해 주세요");
+      return;
+    }
+    kept.push({ id: row.dataset.entryId, category, startTime, endTime, body });
+  }
+  const entries = loadDevEntries();
+  const now = Date.now();
+  const updated = kept.map((item) => {
+    const prev = entries.find((entry) => entry.id === item.id) || {
+      id: item.id.startsWith("dev-new-") ? `dev-${now}-${Math.random().toString(36).slice(2, 6)}` : item.id,
+      createdAt: now,
+    };
+    return {
+      ...prev,
+      date: selectedDevDateKey,
+      startTime: item.startTime,
+      endTime: item.endTime,
+      category: item.category,
+      body: item.body,
+      updatedAt: now,
+    };
+  });
+  const others = devDayEditing
+    ? entries.filter((entry) => entry.date !== selectedDevDateKey)
+    : entries;
+  if (!saveDevEntries([...others, ...updated])) {
+    showToast("저장하지 못했습니다");
+    return;
+  }
+  devDayEditing = false;
+  devDayNewDrafts = [];
+  showToast("저장했습니다");
+  renderDevCalendar();
+}
+
+function selectDevDay(year, monthIndex, day) {
+  devDayEditing = false;
+  devDayNewDrafts = [];
+  closeDevGoalPopup();
+  selectedDevDateKey = `${year}-${pad2(monthIndex + 1)}-${pad2(day)}`;
+  renderDevCalendar();
+}
+
+function closeDevGoalPopup() {
+  if (devGoalPopup) {
+    devGoalPopup.hidden = true;
+  }
+}
+
+function ensureDevGoalOptions() {
+  if (!devGoalHour || !devGoalMinute || devGoalHour.options.length) {
+    return;
+  }
+  for (let hour = 0; hour <= 12; hour += 1) {
+    const option = document.createElement("option");
+    option.value = String(hour);
+    option.textContent = String(hour);
+    devGoalHour.appendChild(option);
+  }
+  [0, 30].forEach((minute) => {
+    const option = document.createElement("option");
+    option.value = String(minute);
+    option.textContent = String(minute);
+    devGoalMinute.appendChild(option);
+  });
+}
+
+function openDevGoalPopup(anchor) {
+  closeDevDayTodoMove();
+  ensureDevGoalOptions();
+  const minutes = devGoalMinutes(viewedDevDateKey());
+  if (devGoalHour) {
+    devGoalHour.value = String(Math.floor(minutes / 60));
+  }
+  if (devGoalMinute) {
+    devGoalMinute.value = String(minutes % 60);
+  }
+  placeFloatingPanel(devGoalPopup, anchor);
+}
+
+function saveDevGoalFromPopup() {
+  const hours = Number(devGoalHour?.value);
+  const mins = Number(devGoalMinute?.value);
+  const total = hours * 60 + mins;
+  if (!Number.isInteger(total) || total < 30 || total % 30 !== 0 || hours > 12 || (mins !== 0 && mins !== 30)) {
+    showToast("목표는 30분 단위로 설정해 주세요");
+    return;
+  }
+  if (!saveDevGoalMinutes(viewedDevDateKey(), total)) {
+    return;
+  }
+  closeDevGoalPopup();
+  renderDevCalendar();
+  showToast("오늘 목표 시간을 저장했습니다");
+}
+
+function loadDevDayTodoMap() {
+  return normalizeScheduleDayTodoMap(readStoredObject(DEV_DAY_TODOS_KEY));
+}
+
+function saveDevDayTodoMap(map) {
+  return writeJson(DEV_DAY_TODOS_KEY, normalizeScheduleDayTodoMap(map));
+}
+
+function getDevDayTodoBucket(dateKeyValue) {
+  return normalizeScheduleTodoBucket(loadDevDayTodoMap()[dateKeyValue]);
+}
+
+function saveDevDayTodoBucket(bucket, dateKeyValue) {
+  const map = { ...loadDevDayTodoMap() };
+  map[dateKeyValue] = normalizeScheduleTodoBucket(bucket);
+  return saveDevDayTodoMap(map);
+}
+
+function currentDevDayTodoBucket() {
+  if (devDayTodoEditMode && devDayTodoDraft) {
+    return devDayTodoDraft;
+  }
+  return getDevDayTodoBucket(viewedDevDateKey());
+}
+
+function closeDevDayTodoMove() {
+  devDayTodoMoveItemId = "";
+  if (devDayTodoMove) {
+    devDayTodoMove.hidden = true;
+  }
+}
+
+function syncDevDayTodoDraftFromDom() {
+  if (!devDayTodoEditMode || !devDayTodoDraft || !devDayTodoList) {
+    return;
+  }
+  const labels = new Map();
+  devDayTodoList.querySelectorAll(".clean-item__input").forEach((input) => {
+    if (input.dataset.itemId) {
+      labels.set(input.dataset.itemId, String(input.value || ""));
+    }
+  });
+  devDayTodoDraft.items = devDayTodoDraft.items.map((item) => ({
+    ...item,
+    label: labels.has(item.id) ? labels.get(item.id) : item.label,
+  }));
+}
+
+function flushDevDayTodos() {
+  if (!devDayTodoLoadedDate) {
+    return;
+  }
+  if (devDayTodoEditMode && devDayTodoDraft) {
+    syncDevDayTodoDraftFromDom();
+    saveDevDayTodoBucket(devDayTodoDraft, devDayTodoLoadedDate);
+    devDayTodoEditMode = false;
+    devDayTodoDraft = null;
+  }
+}
+
+function renderDevDayTodoMoveCalendar() {
+  if (!devDayTodoMoveGrid || !devDayTodoMoveLabel) {
+    return;
+  }
+  devDayTodoMoveLabel.textContent = `${devDayTodoMoveYear}년 ${devDayTodoMoveMonth + 1}월`;
+  devDayTodoMoveGrid.replaceChildren();
+  const today = todayDate();
+  const startWeekday = new Date(devDayTodoMoveYear, devDayTodoMoveMonth, 1).getDay();
+  const totalDays = daysInMonth(devDayTodoMoveYear, devDayTodoMoveMonth);
+  for (let i = 0; i < startWeekday; i += 1) {
+    devDayTodoMoveGrid.appendChild(document.createElement("span"));
+  }
+  for (let day = 1; day <= totalDays; day += 1) {
+    const date = new Date(devDayTodoMoveYear, devDayTodoMoveMonth, day, 12);
+    const key = dateKey(date);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "day-todo-move__day";
+    button.textContent = String(day);
+    if (sameDay(date, today)) {
+      button.classList.add("is-today");
+    }
+    if (key === devDayTodoMoveKey) {
+      button.classList.add("is-selected");
+    }
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      devDayTodoMoveKey = key;
+      renderDevDayTodoMoveCalendar();
+    });
+    devDayTodoMoveGrid.appendChild(button);
+  }
+}
+
+function openDevDayTodoMove(itemId, anchor) {
+  closeDevGoalPopup();
+  syncDevDayTodoDraftFromDom();
+  const item = devDayTodoDraft?.items.find((entry) => entry.id === itemId);
+  if (!item || !String(item.label || "").trim()) {
+    showToast("할 일을 입력한 뒤 이동해 주세요");
+    return;
+  }
+  devDayTodoMoveItemId = itemId;
+  const viewed = parseDateKey(viewedDevDateKey());
+  devDayTodoMoveYear = viewed.getFullYear();
+  devDayTodoMoveMonth = viewed.getMonth();
+  devDayTodoMoveKey = viewedDevDateKey();
+  renderDevDayTodoMoveCalendar();
+  placeFloatingPanel(devDayTodoMove, anchor);
+}
+
+function shiftDevDayTodoMoveMonth(delta) {
+  const next = new Date(devDayTodoMoveYear, devDayTodoMoveMonth + delta, 1);
+  devDayTodoMoveYear = next.getFullYear();
+  devDayTodoMoveMonth = next.getMonth();
+  renderDevDayTodoMoveCalendar();
+}
+
+function confirmDevDayTodoMove() {
+  if (!devDayTodoEditMode || !devDayTodoDraft || !devDayTodoMoveItemId) {
+    closeDevDayTodoMove();
+    return;
+  }
+  syncDevDayTodoDraftFromDom();
+  const item = devDayTodoDraft.items.find((entry) => entry.id === devDayTodoMoveItemId);
+  if (!item) {
+    closeDevDayTodoMove();
+    return;
+  }
+  const label = String(item.label || "").trim();
+  if (!label) {
+    showToast("할 일을 입력한 뒤 이동해 주세요");
+    return;
+  }
+  const fromKey = devDayTodoLoadedDate || viewedDevDateKey();
+  if (devDayTodoMoveKey === fromKey) {
+    closeDevDayTodoMove();
+    showToast("이미 이 날짜의 할 일입니다");
+    return;
+  }
+  const done = Boolean(devDayTodoDraft.checked?.[item.id]);
+  devDayTodoDraft.items = devDayTodoDraft.items.filter((entry) => entry.id !== item.id);
+  delete devDayTodoDraft.checked[item.id];
+  const saved = cloneScheduleTodoBucket(getDevDayTodoBucket(fromKey));
+  saved.items = saved.items.filter((entry) => entry.id !== item.id);
+  delete saved.checked[item.id];
+  saveDevDayTodoBucket(saved, fromKey);
+  const target = cloneScheduleTodoBucket(getDevDayTodoBucket(devDayTodoMoveKey));
+  target.items = target.items.filter((entry) => entry.id !== item.id);
+  target.items.push(copyTodoItem(item, label));
+  if (done) {
+    target.checked[item.id] = true;
+  } else {
+    delete target.checked[item.id];
+  }
+  if (!saveDevDayTodoBucket(target, devDayTodoMoveKey)) {
+    return;
+  }
+  closeDevDayTodoMove();
+  renderDevDayTodoList();
+  const moved = parseDateKey(devDayTodoMoveKey);
+  showToast(`${moved.getMonth() + 1}월 ${moved.getDate()}일로 이동했습니다`);
+}
+
+function renderDevDayTodoList() {
+  if (!devDayTodoList || !devDayTodoCount || !devDayTodoTitle) {
+    return;
+  }
+  const viewKey = viewedDevDateKey();
+  if (devDayTodoLoadedDate && devDayTodoLoadedDate !== viewKey) {
+    flushDevDayTodos();
+    closeDevDayTodoMove();
+  }
+  if (!devDayTodoEditMode) {
+    devDayTodoLoadedDate = viewKey;
+  } else if (!devDayTodoLoadedDate) {
+    devDayTodoLoadedDate = viewKey;
+  }
+  const bucket = currentDevDayTodoBucket();
+  const items = bucket.items;
+  const doneCount = items.filter((item) => Boolean(bucket.checked[item.id])).length;
+  const viewed = parseDateKey(viewKey);
+  devDayTodoTitle.textContent = sameDay(viewed, todayDate())
+    ? "오늘 할 일"
+    : `${viewed.getDate()}일 할 일`;
+  devDayTodoCount.textContent = `${doneCount}/${items.length}`;
+  devDayTodoList.replaceChildren();
+  items.forEach((item) => {
+    const done = Boolean(bucket.checked[item.id]);
+    if (devDayTodoEditMode) {
+      const row = document.createElement("div");
+      row.className = "clean-item is-editing has-day-actions";
+      if (done) {
+        row.classList.add("is-done");
+      }
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "clean-item__input";
+      input.dataset.itemId = item.id;
+      input.value = item.label;
+      input.maxLength = 40;
+      input.setAttribute("aria-label", "할 일 이름");
+      const move = document.createElement("button");
+      move.type = "button";
+      move.className = "day-todo-move-btn";
+      move.dataset.devDayTodoMove = item.id;
+      move.textContent = "이동";
+      move.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        openDevDayTodoMove(item.id, move);
+      });
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "clean-item__remove";
+      remove.setAttribute("aria-label", "할 일 삭제");
+      remove.textContent = "×";
+      remove.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        syncDevDayTodoDraftFromDom();
+        devDayTodoDraft.items = devDayTodoDraft.items.filter((entry) => entry.id !== item.id);
+        delete devDayTodoDraft.checked[item.id];
+        if (devDayTodoMoveItemId === item.id) {
+          closeDevDayTodoMove();
+        }
+        renderDevDayTodoList();
+      });
+      row.append(input, move, remove);
+      devDayTodoList.appendChild(row);
+      return;
+    }
+    const box = document.createElement("span");
+    box.className = "clean-item__box";
+    box.setAttribute("aria-hidden", "true");
+    box.textContent = done ? "✓" : "";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "clean-item";
+    if (done) {
+      button.classList.add("is-done");
+    }
+    button.setAttribute("aria-pressed", done ? "true" : "false");
+    const label = document.createElement("span");
+    label.className = "clean-item__label";
+    label.textContent = item.label;
+    button.append(box, label);
+    button.addEventListener("click", () => {
+      const dateKeyValue = devDayTodoLoadedDate || viewedDevDateKey();
+      const next = cloneScheduleTodoBucket(getDevDayTodoBucket(dateKeyValue));
+      if (done) {
+        delete next.checked[item.id];
+      } else {
+        next.checked[item.id] = true;
+      }
+      saveDevDayTodoBucket(next, dateKeyValue);
+      devDayTodoLoadedDate = dateKeyValue;
+      renderDevDayTodoList();
+    });
+    devDayTodoList.appendChild(button);
+  });
+}
+
+function addDevDayTodoItem() {
+  closeDevDayTodoMove();
+  if (!devDayTodoEditMode || !devDayTodoDraft) {
+    devDayTodoDraft = cloneScheduleTodoBucket(getDevDayTodoBucket(viewedDevDateKey()));
+    devDayTodoEditMode = true;
+  } else {
+    syncDevDayTodoDraftFromDom();
+  }
+  devDayTodoDraft.items.push({ id: createScheduleTodoId(), label: "새 할 일" });
+  renderDevDayTodoList();
+  const inputs = devDayTodoList?.querySelectorAll(".clean-item__input");
+  const last = inputs?.[inputs.length - 1];
+  last?.focus();
+  last?.select();
+}
+
+function saveDevDayTodosFromEditor() {
+  if (!devDayTodoEditMode || !devDayTodoDraft) {
+    showToast("수정을 누른 뒤 저장해 주세요");
+    return;
+  }
+  syncDevDayTodoDraftFromDom();
+  const nextItems = devDayTodoDraft.items.map((item) => copyTodoItem(item)).filter((item) => item.label);
+  const nextChecked = {};
+  nextItems.forEach((item) => {
+    if (devDayTodoDraft.checked?.[item.id]) {
+      nextChecked[item.id] = true;
+    }
+  });
+  const key = devDayTodoLoadedDate || viewedDevDateKey();
+  saveDevDayTodoBucket({ items: nextItems, checked: nextChecked }, key);
+  devDayTodoDraft = null;
+  devDayTodoEditMode = false;
+  devDayTodoLoadedDate = key;
+  closeDevDayTodoMove();
+  renderDevDayTodoList();
+  showToast(`${parseDateKey(key).getDate()}일 할 일을 저장했습니다`);
+}
+
+function renderDevCalendar() {
+  viewedDevDateKey();
+  const today = todayDate();
+  const totalDays = daysInMonth(devViewYear, devViewMonth);
+  const startWeekday = new Date(devViewYear, devViewMonth, 1).getDay();
+  if (devCalendarTitle) {
+    devCalendarTitle.textContent = `${devViewYear}년 ${devViewMonth + 1}월`;
+  }
+  if (devCalendarGrid) {
+    devCalendarGrid.replaceChildren();
+    for (let i = 0; i < startWeekday; i += 1) {
+      const empty = document.createElement("div");
+      empty.className = "calendar-cell is-empty";
+      devCalendarGrid.appendChild(empty);
+    }
+    for (let day = 1; day <= totalDays; day += 1) {
+      const date = new Date(devViewYear, devViewMonth, day);
+      const key = dateKey(date);
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "calendar-cell";
+      cell.setAttribute("aria-label", `${devViewYear}년 ${devViewMonth + 1}월 ${day}일`);
+      const number = document.createElement("span");
+      number.className = "calendar-day";
+      number.textContent = String(day);
+      cell.appendChild(number);
+      if (devDayReachedGoal(key)) {
+        cell.classList.add("has-memo");
+        cell.style.background = LANG_CALENDAR_COLOR;
+      } else if (sameDay(date, today)) {
+        cell.classList.add("is-today");
+      }
+      if (selectedDevDateKey === key) {
+        cell.classList.add("is-selected");
+      }
+      cell.addEventListener("click", () => selectDevDay(devViewYear, devViewMonth, day));
+      devCalendarGrid.appendChild(cell);
+    }
+  }
+  renderDevSummary();
+  renderDevDayDetail();
+  renderDevDayTodoList();
+}
+
+function shiftDevMonth(delta) {
+  const next = new Date(devViewYear, devViewMonth + delta, 1);
+  devViewYear = next.getFullYear();
+  devViewMonth = next.getMonth();
+  devDayEditing = false;
+  devDayNewDrafts = [];
+  selectedDevDateKey = null;
+  closeDevGoalPopup();
+  renderDevCalendar();
+}
+
+function devEntriesInMonth(year, monthIndex) {
+  const prefix = monthPrefix(year, monthIndex);
+  return loadDevEntries()
+    .filter((entry) => typeof entry.date === "string" && entry.date.startsWith(prefix))
+    .slice()
+    .sort((a, b) => {
+      if (a.date === b.date) {
+        return String(a.startTime || "").localeCompare(String(b.startTime || ""));
+      }
+      return a.date.localeCompare(b.date);
+    });
+}
+
+function buildDevPdfSheet(year, monthIndex) {
+  const host = document.createElement("div");
+  host.className = "pdf-host";
+  host.setAttribute("aria-hidden", "true");
+  const root = document.createElement("div");
+  root.className = "pdf-root";
+  const title = document.createElement("h1");
+  title.className = "pdf-title";
+  title.textContent = `${year}년 ${monthIndex + 1}월`;
+  root.appendChild(title);
+
+  const row = document.createElement("div");
+  row.className = "pdf-row pdf-row--dev";
+  const stack = document.createElement("div");
+  stack.className = "pdf-dev-stack";
+
+  const achieveCard = document.createElement("section");
+  achieveCard.className = "pdf-card pdf-card--achieve";
+  const achieveTitle = document.createElement("h2");
+  achieveTitle.className = "pdf-card__title";
+  achieveTitle.textContent = "달성률";
+  const totalDays = daysInMonth(year, monthIndex);
+  const achieved = devAchievedDaysInMonth(year, monthIndex);
+  const percent = totalDays ? Math.round((achieved / totalDays) * 100) : 0;
+  const achieveValue = document.createElement("p");
+  achieveValue.className = "pdf-achieve-value";
+  achieveValue.textContent = `${percent}%`;
+  const achieveCountText = document.createElement("p");
+  achieveCountText.className = "pdf-achieve-count";
+  achieveCountText.textContent = `${achieved}일 / ${totalDays}일`;
+  const bar = document.createElement("div");
+  bar.className = "pdf-achieve-bar";
+  const fill = document.createElement("div");
+  fill.className = "pdf-achieve-bar__fill";
+  fill.style.width = `${Math.min(percent, 100)}%`;
+  bar.appendChild(fill);
+  achieveCard.append(achieveTitle, achieveValue, achieveCountText, bar);
+
+  const studyCard = document.createElement("section");
+  studyCard.className = "pdf-card pdf-card--study";
+  const studyTitle = document.createElement("h2");
+  studyTitle.className = "pdf-card__title";
+  studyTitle.textContent = "이번 달 총 공부시간";
+  const studyValue = document.createElement("p");
+  studyValue.className = "pdf-achieve-value";
+  studyValue.textContent = formatMinutesLabel(devMinutesInMonth(year, monthIndex));
+  studyCard.append(studyTitle, studyValue);
+  stack.append(achieveCard, studyCard);
+
+  const categoryCard = document.createElement("section");
+  categoryCard.className = "pdf-card pdf-card--lang-cats";
+  const categoryTitle = document.createElement("h2");
+  categoryTitle.className = "pdf-card__title";
+  categoryTitle.textContent = "분류별 공부시간";
+  const categoryList = document.createElement("div");
+  categoryList.className = "pdf-lang-cats";
+  const categoryTotals = devMinutesByCategory(year, monthIndex);
+  DEV_CATEGORIES.forEach((category) => {
+    const line = document.createElement("div");
+    line.className = "pdf-lang-cat";
+    const name = document.createElement("span");
+    name.className = "pdf-lang-cat__name";
+    const dot = document.createElement("span");
+    dot.className = "category-dot";
+    dot.style.background = category.color;
+    const label = document.createElement("span");
+    label.textContent = category.label;
+    name.append(dot, label);
+    const time = document.createElement("span");
+    time.className = "pdf-lang-cat__time";
+    time.style.color = category.color;
+    time.textContent = formatMinutesLabel(categoryTotals[category.id] || 0);
+    line.append(name, time);
+    categoryList.appendChild(line);
+  });
+  categoryCard.append(categoryTitle, categoryList);
+
+  const calendarCard = document.createElement("section");
+  calendarCard.className = "pdf-card pdf-card--calendar";
+  const calendarTitleEl = document.createElement("h2");
+  calendarTitleEl.className = "pdf-card__title";
+  calendarTitleEl.textContent = "캘린더";
+  calendarCard.append(calendarTitleEl, buildPdfCalendar(year, monthIndex, "dev"));
+
+  row.append(stack, categoryCard, calendarCard);
+  root.appendChild(row);
+
+  const tableWrap = document.createElement("div");
+  tableWrap.className = "pdf-table-wrap";
+  const table = document.createElement("table");
+  table.className = "pdf-table pdf-table--language";
+  const thead = document.createElement("thead");
+  thead.innerHTML =
+    "<tr><th>날짜</th><th>분류</th><th>시작시간</th><th>끝난시간</th><th>공부시간</th><th>메모 상세</th></tr>";
+  table.appendChild(thead);
+  const monthEntries = devEntriesInMonth(year, monthIndex);
+  if (!monthEntries.length) {
+    const tbody = document.createElement("tbody");
+    const emptyRow = document.createElement("tr");
+    emptyRow.innerHTML =
+      '<td colspan="6" style="text-align:center;color:#8a8174;font-weight:700;">이번 달 작성된 기록이 없습니다.</td>';
+    tbody.appendChild(emptyRow);
+    table.appendChild(tbody);
+  } else {
+    let index = 0;
+    while (index < monthEntries.length) {
+      const tbody = document.createElement("tbody");
+      tbody.className = "pdf-record";
+      const dateValue = monthEntries[index].date;
+      let span = 0;
+      while (index + span < monthEntries.length && monthEntries[index + span].date === dateValue) {
+        span += 1;
+      }
+      for (let offset = 0; offset < span; offset += 1) {
+        const entry = monthEntries[index + offset];
+        const category = devCategoryById(entry.category);
+        const tr = document.createElement("tr");
+        if (offset === 0) {
+          const dateCell = document.createElement("td");
+          dateCell.className = "pdf-date-span";
+          dateCell.rowSpan = span;
+          dateCell.textContent = `${Number(entry.date.slice(-2))}일`;
+          tr.appendChild(dateCell);
+        }
+        const catCell = document.createElement("td");
+        const cat = document.createElement("span");
+        cat.className = "pdf-cat";
+        const dot = document.createElement("span");
+        dot.className = "category-dot";
+        dot.style.background = category?.color || "#8a8174";
+        const label = document.createElement("span");
+        label.textContent = category?.label || "미분류";
+        cat.append(dot, label);
+        catCell.appendChild(cat);
+        const startCell = document.createElement("td");
+        startCell.textContent = entry.startTime || "-";
+        const endCell = document.createElement("td");
+        endCell.textContent = entry.endTime || "-";
+        const durationCell = document.createElement("td");
+        durationCell.textContent = formatStudyDuration(entry.startTime, entry.endTime) || "-";
+        const detailCell = document.createElement("td");
+        const detail = document.createElement("div");
+        detail.className = "pdf-memo-detail";
+        if (entry.body) {
+          const body = document.createElement("div");
+          body.className = "pdf-memo-body";
+          body.textContent = entry.body;
+          detail.appendChild(body);
+        } else {
+          detail.textContent = "-";
+        }
+        detailCell.appendChild(detail);
+        tr.append(catCell, startCell, endCell, durationCell, detailCell);
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
+      index += span;
+    }
+  }
+  tableWrap.appendChild(table);
+  root.appendChild(tableWrap);
+  host.appendChild(root);
+  return { host, root };
+}
+
+async function downloadDevMonthPdf() {
+  const { host, root } = buildDevPdfSheet(devViewYear, devViewMonth);
+  document.body.appendChild(host);
+  const filename = `개발 _ ${devViewYear}년 ${pad2(devViewMonth + 1)}월.pdf`;
+  try {
+    await waitForPaint();
+    splitWrappedTable(root, ".pdf-table-wrap", "tbody.pdf-record");
+    await savePdfFromRoot(root, filename, devPdfBtn);
+  } finally {
+    host.remove();
+  }
+}
+
 function categoryCountsInMonth(year, monthIndex) {
   const prefix = monthPrefix(year, monthIndex);
   const counts = Object.fromEntries(CATEGORIES.map((item) => [item.id, 0]));
@@ -6644,6 +7769,8 @@ function snapHomeCalendarsToCurrentMonth() {
   viewMonth = now.getMonth();
   langViewYear = now.getFullYear();
   langViewMonth = now.getMonth();
+  devViewYear = now.getFullYear();
+  devViewMonth = now.getMonth();
   scheduleViewYear = now.getFullYear();
   scheduleViewMonth = now.getMonth();
   workoutViewYear = now.getFullYear();
@@ -6651,6 +7778,14 @@ function snapHomeCalendarsToCurrentMonth() {
   selectedDateKey = null;
   economyAchieveEdit = false;
   selectedLangDateKey = null;
+  selectedDevDateKey = null;
+  devDayEditing = false;
+  devDayNewDrafts = [];
+  devDayTodoLoadedDate = "";
+  devDayTodoEditMode = false;
+  devDayTodoDraft = null;
+  closeDevDayTodoMove();
+  closeDevGoalPopup();
   selectedScheduleDateKey = dateKey(now);
   selectedWorkoutDateKey = dateKey(now);
   economyMemoLoadedMonth = "";
@@ -9538,7 +10673,10 @@ function logout() {
   flushEconomyMonthMemo();
   flushLanguageMonthMemo();
   flushLanguageDayTodos();
+  flushDevDayTodos();
   closeLanguageDayTodoMove();
+  closeDevDayTodoMove();
+  closeDevGoalPopup();
   closeLanguageDayTodoRoutine();
   closeLanguageDayTodoDelete();
   flushScheduleWeekTodos();
@@ -9695,6 +10833,12 @@ function buildPdfCalendar(year, monthIndex, kind = "economy") {
     if (kind === "language") {
       const dayEntries = languageEntriesForDay(year, monthIndex, day);
       if (dayEntries.length) {
+        cell.classList.add("has-memo");
+        cell.style.background = LANG_CALENDAR_COLOR;
+      }
+    } else if (kind === "dev") {
+      const key = `${year}-${pad2(monthIndex + 1)}-${pad2(day)}`;
+      if (devDayReachedGoal(key)) {
         cell.classList.add("has-memo");
         cell.style.background = LANG_CALENDAR_COLOR;
       }
@@ -11051,6 +12195,58 @@ calendarPrev.addEventListener("click", () => shiftMonth(-1));
 calendarNext.addEventListener("click", () => shiftMonth(1));
 langCalendarPrev.addEventListener("click", () => shiftLanguageMonth(-1));
 langCalendarNext.addEventListener("click", () => shiftLanguageMonth(1));
+devCalendarPrev?.addEventListener("click", () => shiftDevMonth(-1));
+devCalendarNext?.addEventListener("click", () => shiftDevMonth(1));
+devDayEditBtn?.addEventListener("click", () => {
+  if (devDayEditing) {
+    saveDevDayEdits();
+    return;
+  }
+  devDayEditing = true;
+  renderDevDayDetail();
+});
+devDayAddBtn?.addEventListener("click", () => openDevDayAdd());
+devGoalEditBtn?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  openDevGoalPopup(devGoalEditBtn);
+});
+devGoalCancel?.addEventListener("click", () => closeDevGoalPopup());
+devGoalSave?.addEventListener("click", () => saveDevGoalFromPopup());
+devDayTodoAddBtn?.addEventListener("click", () => addDevDayTodoItem());
+devDayTodoEditBtn?.addEventListener("click", () => {
+  if (!devDayTodoEditMode || !devDayTodoDraft) {
+    devDayTodoDraft = cloneScheduleTodoBucket(getDevDayTodoBucket(viewedDevDateKey()));
+  }
+  devDayTodoEditMode = true;
+  renderDevDayTodoList();
+  devDayTodoList?.querySelector(".clean-item__input")?.focus();
+});
+devDayTodoSaveBtn?.addEventListener("click", () => saveDevDayTodosFromEditor());
+devDayTodoMovePrev?.addEventListener("click", () => shiftDevDayTodoMoveMonth(-1));
+devDayTodoMoveNext?.addEventListener("click", () => shiftDevDayTodoMoveMonth(1));
+devDayTodoMoveCancel?.addEventListener("click", () => closeDevDayTodoMove());
+devDayTodoMoveConfirm?.addEventListener("click", () => confirmDevDayTodoMove());
+devPdfBtn?.addEventListener("click", () => {
+  downloadDevMonthPdf();
+});
+document.addEventListener("click", (event) => {
+  if (!devGoalPopup || devGoalPopup.hidden) {
+    return;
+  }
+  if (event.target.closest("#devGoalPopup, #devGoalEditBtn")) {
+    return;
+  }
+  closeDevGoalPopup();
+});
+document.addEventListener("click", (event) => {
+  if (!devDayTodoMove || devDayTodoMove.hidden) {
+    return;
+  }
+  if (event.target.closest("#devDayTodoMove, [data-dev-day-todo-move]")) {
+    return;
+  }
+  closeDevDayTodoMove();
+});
 if (scheduleCalendarPrev) {
   scheduleCalendarPrev.addEventListener("click", () => shiftScheduleMonth(-1));
 }
