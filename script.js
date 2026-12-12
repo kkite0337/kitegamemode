@@ -4992,7 +4992,7 @@ function saveLanguageDayTodosFromEditor() {
   closeLanguageDayTodoMove();
   updateLanguageDayTodoEditButtons();
   renderLanguageDayTodoList();
-  showToast(`${parseDateKey(key).getDate()}일 투두를 저장했습니다`);
+  showToast(`${parseDateKey(key).getDate()}일 할 일을 저장했습니다`);
 }
 
 function setLanguageDayTodoChecked(itemId, done) {
@@ -5120,7 +5120,7 @@ function confirmLanguageDayTodoMove() {
   const fromKey = langDayTodoLoadedDate || viewedLanguageDayTodoKey();
   if (langDayTodoMoveKey === fromKey) {
     closeLanguageDayTodoMove();
-    showToast("이미 이 날짜의 투두입니다");
+    showToast("이미 이 날짜의 할 일입니다");
     return;
   }
   const done = Boolean(langDayTodoDraft.checked?.[item.id]);
@@ -5349,7 +5349,7 @@ function confirmLanguageDayTodoDelete() {
   if (choice === "forward" && seriesId) {
     deleteLanguageRoutineFromDate(seriesId, fromKey);
   }
-  showToast(choice === "forward" ? "앞으로의 루틴 투두를 삭제했습니다" : "이 날짜의 투두를 삭제했습니다");
+  showToast(choice === "forward" ? "앞으로의 루틴 투두를 삭제했습니다" : "이 날짜의 할 일을 삭제했습니다");
 }
 
 function renderLanguageDayTodoList() {
@@ -5371,8 +5371,8 @@ function renderLanguageDayTodoList() {
   const doneCount = items.filter((item) => Boolean(bucket.checked[item.id])).length;
   const viewed = parseDateKey(viewKey);
   langDayTodoTitle.textContent = sameDay(viewed, todayDate())
-    ? "오늘 투두"
-    : `${viewed.getDate()}일 투두`;
+    ? "오늘 할 일"
+    : `${viewed.getDate()}일 할 일`;
   langDayTodoCount.textContent = `${doneCount}/${items.length}`;
   langDayTodoList.replaceChildren();
 
