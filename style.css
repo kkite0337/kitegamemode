@@ -3045,10 +3045,16 @@ body:has(.shared-page:not([hidden])) {
   min-height: 160px;
 }
 
-#scheduleTodoList {
+#scheduleTodoList,
+#scheduleWeekTodoList {
   flex: 0 0 auto;
   overflow: visible;
   min-height: 176px;
+}
+
+#scheduleWeekTodoBox {
+  flex: 0 0 auto;
+  min-height: 0;
 }
 
 #scheduleDayTodoList {
@@ -3067,6 +3073,13 @@ body:has(.shared-page:not([hidden])) {
 .clean-item.is-editing.has-day-actions {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.clean-item.is-editing.has-routine-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 6px;
 }
@@ -3108,6 +3121,26 @@ body:has(.shared-page:not([hidden])) {
   font-size: 14px;
   font-weight: 800;
   color: #222;
+}
+
+.day-todo-choice__options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.day-todo-choice__options .btn-text {
+  width: 100%;
+  border: 1px solid #ddd4c4;
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.day-todo-choice__options .btn-text.is-selected {
+  border-color: #d97706;
+  color: #d97706;
 }
 
 .day-todo-move__head {
@@ -3792,7 +3825,7 @@ body:has(.shared-page:not([hidden])) {
     min-height: auto;
   }
 
-  /* 일정: 달력 → 개별 일정 → 개별 투두 → 월별 투두 → 월별 일정 */
+  /* 일정: 달력 → 개별 일정 → 오늘 투두 → 주간 투두 → 월별 투두 → 월별 일정 */
   #scheduleView .home-right,
   #scheduleView .side-panel {
     display: contents;
@@ -3806,16 +3839,27 @@ body:has(.shared-page:not([hidden])) {
     order: 2;
   }
 
+  #scheduleView #scheduleDayTodoBox,
+  #scheduleView #scheduleWeekTodoBox {
+    flex: 0 0 auto;
+    max-height: none;
+    min-height: auto;
+  }
+
   #scheduleView #scheduleDayTodoBox {
     order: 3;
   }
 
-  #scheduleView #scheduleTodoBox {
+  #scheduleView #scheduleWeekTodoBox {
     order: 4;
   }
 
-  #scheduleView #scheduleDayDetail {
+  #scheduleView #scheduleTodoBox {
     order: 5;
+  }
+
+  #scheduleView #scheduleDayDetail {
+    order: 6;
   }
 
   #workoutView .home-right {
