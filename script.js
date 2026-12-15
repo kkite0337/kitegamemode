@@ -10994,9 +10994,6 @@ function readWorkoutLogForm() {
     const strength = {};
     GYM_STRENGTH_GROUPS.forEach((group) => {
       const enabled = Boolean(mount.querySelector(`[data-log-toggle="${group.id}"]`)?.checked);
-      if (!enabled) {
-        return;
-      }
       const moves = {};
       group.moves.forEach(([moveId]) => {
         const sets = readWorkoutLogField(`move-${group.id}-${moveId}-sets`);
@@ -11006,7 +11003,9 @@ function readWorkoutLogForm() {
           moves[moveId] = { sets, reps, kg };
         }
       });
-      strength[group.id] = { enabled: true, moves };
+      if (enabled || Object.keys(moves).length) {
+        strength[group.id] = { enabled, moves };
+      }
     });
     if (Object.keys(strength).length) {
       gym.strength = strength;
