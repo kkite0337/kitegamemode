@@ -4896,11 +4896,56 @@ body:has(.shared-page:not([hidden])) {
   font-weight: 800;
 }
 
-.workout-log-section,
+#workoutLogMount,
+.workout-log-section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
 .workout-log-block {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.workout-date-lock {
+  display: flex;
+  align-items: center;
+  cursor: default;
+}
+
+.category-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.workout-log-box {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border: 1px solid #ddd4c4;
+  border-radius: 12px;
+  background: #fff;
+  padding: 14px;
+}
+
+.workout-log-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid #e6dfd2;
+  border-radius: 12px;
+  background: #f6f4ef;
+  padding: 12px;
+}
+
+.workout-log-card__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
 }
 
 .workout-log-title,
