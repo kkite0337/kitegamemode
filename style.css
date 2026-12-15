@@ -4265,6 +4265,44 @@ body:has(.shared-page:not([hidden])) {
 #workoutView .side-panel__box--day-schedule {
   flex: 0 1 auto;
   max-height: none;
+  overflow: auto;
+}
+
+.workout-achieve-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.workout-achieve-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 14px;
+}
+
+.workout-achieve-col:first-child {
+  padding-left: 0;
+}
+
+.workout-achieve-col:last-child {
+  padding-right: 0;
+  border-left: 1px solid #e7dfd0;
+}
+
+.workout-achieve-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #222;
+}
+
+.workout-achieve-col .achieve-percent {
+  font-size: 28px;
+}
+
+#workoutAchieveBox .side-box-head {
+  align-items: center;
 }
 
 .day-detail {

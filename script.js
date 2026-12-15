@@ -10265,7 +10265,23 @@ function normalizeWorkoutGoals(raw) {
   const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const next = {};
   Object.entries(source).forEach(([month, goals]) => {
-    if (!/^\d{4}-\d{2}$/.test(month) || !goals || typeof goals !== "object" || Array.isArray(goals)) {
+    if (!goals || typeof goals !== "object" || Array.isArray(goals)) {
+      return;
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(month)) {
+      const weekGoals = {};
+      ["gym", "home"].forEach((place) => {
+        const value = Number(goals[place]);
+        if (Number.isInteger(value) && value >= 1 && value <= 7) {
+          weekGoals[place] = value;
+        }
+      });
+      if (Object.keys(weekGoals).length) {
+        next[month] = weekGoals;
+      }
+      return;
+    }
+    if (!/^\d{4}-\d{2}$/.test(month)) {
       return;
     }
     const monthGoals = {};
@@ -10311,6 +10327,128 @@ function saveWorkoutGoal(categoryId, days) {
     delete all[key];
   }
   return writeJson(WORKOUT_GOALS_KEY, all);
+}
+
+function workoutWeekGoal(place, monday) {
+  const stored = loadWorkoutGoals()[dateKey(monday)]?.[place];
+  if (!Number.isInteger(stored) || stored < 1 || stored > 7) {
+    return 7;
+  }
+  return stored;
+}
+
+function workoutPlaceCountsInWeek(monday) {
+  const start = dateKey(monday);
+  const endDate = new Date(monday);
+  endDate.setDate(endDate.getDate() + 6);
+  const end = dateKey(endDate);
+  const counts = { gym: 0, home: 0 };
+  loadWorkoutEntries().forEach((entry) => {
+    if (typeof entry.date !== "string" || entry.date < start || entry.date > end) {
+      return;
+    }
+    const place = workoutShownPlace(entry.log);
+    if (place === "gym" || place === "home") {
+      counts[place] += 1;
+    }
+  });
+  return counts;
+}
+
+function saveWorkoutWeekGoals() {
+  const inputs = [...document.querySelectorAll("#workoutAchieveRow .workout-goal-input")];
+  const monday = startOfWeekMonday(parseDateKey(ensureWorkoutSelectedDateKey()));
+  const key = dateKey(monday);
+  const all = loadWorkoutGoals();
+  const week = {};
+  for (const input of inputs) {
+    const next = Number(input.value);
+    if (!Number.isInteger(next) || next < 1 || next > 7) {
+      showToast("목표는 1일부터 7일까지 입력해 주세요");
+      return;
+    }
+    if (next !== 7) {
+      week[input.dataset.place] = next;
+    }
+  }
+  if (Object.keys(week).length) {
+    all[key] = week;
+  } else {
+    delete all[key];
+  }
+  if (!writeJson(WORKOUT_GOALS_KEY, all)) {
+    return;
+  }
+  workoutGoalEdit = false;
+  renderWorkoutWeekAchieve();
+  showToast("목표를 저장했습니다");
+}
+
+function renderWorkoutWeekAchieve() {
+  const title = document.getElementById("workoutAchieveTitle");
+  const row = document.getElementById("workoutAchieveRow");
+  const editBtn = document.getElementById("workoutGoalEditBtn");
+  if (!title || !row) {
+    return;
+  }
+  const monday = startOfWeekMonday(parseDateKey(ensureWorkoutSelectedDateKey()));
+  const { monthIndex, week } = weekNumberInMajorityMonth(monday);
+  title.textContent = `${monthIndex + 1}월 ${week}주차 달성률`;
+  const counts = workoutPlaceCountsInWeek(monday);
+  row.replaceChildren();
+  WORKOUT_PLACES.forEach((place) => {
+    const goal = workoutWeekGoal(place.id, monday);
+    const achieved = counts[place.id] || 0;
+    const percent = goal ? Math.round((achieved / goal) * 100) : 0;
+    const col = document.createElement("div");
+    col.className = "workout-achieve-col";
+    const label = document.createElement("p");
+    label.className = "workout-achieve-label";
+    label.textContent = `${place.label} 달성률`;
+    const percentEl = document.createElement("p");
+    percentEl.className = "achieve-percent";
+    percentEl.style.color = place.color;
+    percentEl.append(String(percent), "%");
+    const countEl = document.createElement("p");
+    countEl.className = "achieve-count";
+    if (workoutGoalEdit) {
+      countEl.append(`${achieved}일 / `);
+      const input = document.createElement("input");
+      input.type = "number";
+      input.className = "workout-goal-input";
+      input.min = "1";
+      input.max = "7";
+      input.inputMode = "numeric";
+      input.value = String(goal);
+      input.dataset.place = place.id;
+      input.setAttribute("aria-label", `${place.label} 목표 일수`);
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          saveWorkoutWeekGoals();
+        } else if (event.key === "Escape") {
+          workoutGoalEdit = false;
+          renderWorkoutWeekAchieve();
+        }
+      });
+      countEl.append(input, "일");
+    } else {
+      countEl.textContent = `${achieved}일 / ${goal}일`;
+    }
+    const bar = document.createElement("div");
+    bar.className = "achieve-bar";
+    bar.setAttribute("aria-hidden", "true");
+    const fill = document.createElement("div");
+    fill.className = "achieve-bar__fill";
+    fill.style.width = `${Math.min(percent, 100)}%`;
+    fill.style.background = place.color;
+    bar.appendChild(fill);
+    col.append(label, percentEl, countEl, bar);
+    row.appendChild(col);
+  });
+  if (editBtn) {
+    editBtn.textContent = workoutGoalEdit ? "저장" : "수정";
+  }
 }
 
 function workoutCountsInMonth(year, monthIndex) {
@@ -11233,13 +11371,14 @@ function renderWorkoutCalendar() {
 
     cell.addEventListener("click", () => {
       workoutDayEditing = false;
+      workoutGoalEdit = false;
       selectedWorkoutDateKey = key;
       renderWorkoutCalendar();
     });
     workoutCalendarGrid.appendChild(cell);
   }
 
-  renderWorkoutChart();
+  renderWorkoutWeekAchieve();
   renderWorkoutSelectedDayPanels();
 }
 
@@ -13442,6 +13581,17 @@ workoutFormBackBtn?.addEventListener("click", () => closeWorkoutForm());
 workoutFormSaveBtn?.addEventListener("click", () => saveWorkoutEntry());
 workoutChartPrev?.addEventListener("click", () => shiftWorkoutChart(-1));
 workoutChartNext?.addEventListener("click", () => shiftWorkoutChart(1));
+document.getElementById("workoutGoalEditBtn")?.addEventListener("click", () => {
+  if (!workoutGoalEdit) {
+    workoutGoalEdit = true;
+    renderWorkoutWeekAchieve();
+    const field = document.querySelector("#workoutAchieveRow .workout-goal-input");
+    field?.focus();
+    field?.select();
+    return;
+  }
+  saveWorkoutWeekGoals();
+});
 document.querySelectorAll("#workoutForm input[data-workout]").forEach((box) => {
   box.addEventListener("change", () => syncWorkoutDetailVisibility(box.dataset.workout));
 });
