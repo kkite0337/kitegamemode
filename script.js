@@ -10058,6 +10058,60 @@ function workoutEntryForDate(key) {
   return loadWorkoutEntries().find((entry) => entry.date === key) || null;
 }
 
+function workoutShownPlace(log) {
+  if (log?.lastPlace === "home" && log.home?.enabled) {
+    return "home";
+  }
+  if (log?.lastPlace === "gym" && log.gym?.enabled) {
+    return "gym";
+  }
+  if (log?.home?.enabled && !log?.gym?.enabled) {
+    return "home";
+  }
+  if (log?.gym?.enabled) {
+    return "gym";
+  }
+  return "";
+}
+
+function prunePastWorkoutLogs() {
+  if (prunePastWorkoutLogs.running) {
+    return;
+  }
+  const today = dateKey(todayDate());
+  const entries = loadWorkoutEntries();
+  let changed = false;
+  const next = entries.map((entry) => {
+    const log = entry?.log;
+    if (!log || typeof entry.date !== "string" || entry.date >= today) {
+      return entry;
+    }
+    const shown = workoutShownPlace(log);
+    const other = shown === "gym" ? "home" : shown === "home" ? "gym" : "";
+    if (!other || !log[other]?.enabled) {
+      return entry;
+    }
+    changed = true;
+    return {
+      ...entry,
+      log: {
+        ...log,
+        lastPlace: shown,
+        [other]: { enabled: false },
+      },
+    };
+  });
+  if (!changed) {
+    return;
+  }
+  prunePastWorkoutLogs.running = true;
+  try {
+    saveWorkoutEntries(next);
+  } finally {
+    prunePastWorkoutLogs.running = false;
+  }
+}
+
 function workoutCheckInput(id) {
   return document.querySelector(`#workoutForm input[data-workout="${id}"]`);
 }
@@ -10618,8 +10672,9 @@ function renderWorkoutLogForm(entry) {
   dateField.append(dateLabel, dateRow);
   mount.appendChild(dateField);
 
-  const showGym = Boolean(gym.enabled);
-  const showHome = Boolean(home.enabled) && !showGym;
+  const shownPlace = workoutShownPlace(log);
+  const showGym = shownPlace === "gym";
+  const showHome = shownPlace === "home";
   const gymSheet = document.createElement("div");
   gymSheet.className = "workout-log-section";
   gymSheet.hidden = !showGym;
@@ -10738,11 +10793,16 @@ function renderWorkoutLogForm(entry) {
   strengthTitle.className = "workout-log-card__title";
   strengthTitle.textContent = "무산소";
   strengthCard.appendChild(strengthTitle);
+  let strengthChosen = false;
   GYM_STRENGTH_GROUPS.forEach((group) => {
     const savedGroup = gym.strength?.[group.id] || {};
+    const enabled = Boolean(savedGroup.enabled) && !strengthChosen;
+    if (enabled) {
+      strengthChosen = true;
+    }
     const list = document.createElement("div");
     list.className = "workout-log-block";
-    list.hidden = !savedGroup.enabled;
+    list.hidden = !enabled;
     group.moves.forEach(([moveId, moveLabel]) => {
       const savedMove = savedGroup.moves?.[moveId] || {};
       const row = document.createElement("div");
@@ -10778,10 +10838,27 @@ function renderWorkoutLogForm(entry) {
     const box = document.createElement("input");
     box.type = "checkbox";
     box.dataset.logToggle = group.id;
-    box.checked = Boolean(savedGroup.enabled);
+    box.checked = enabled;
     const name = document.createElement("span");
     name.textContent = box.checked ? group.active : group.idle;
     box.addEventListener("change", () => {
+      if (box.checked) {
+        strengthCard.querySelectorAll("[data-log-toggle]").forEach((other) => {
+          if (other === box) {
+            return;
+          }
+          other.checked = false;
+          const otherGroup = GYM_STRENGTH_GROUPS.find((item) => item.id === other.dataset.logToggle);
+          const otherName = other.parentElement?.querySelector("span");
+          if (otherName && otherGroup) {
+            otherName.textContent = otherGroup.idle;
+          }
+          const otherList = other.parentElement?.nextElementSibling;
+          if (otherList) {
+            otherList.hidden = true;
+          }
+        });
+      }
       name.textContent = box.checked ? group.active : group.idle;
       list.hidden = !box.checked;
     });
@@ -10971,8 +11048,9 @@ function readWorkoutLogForm() {
 }
 
 function appendWorkoutLogSummary(list, log) {
-  const gym = log?.gym;
-  const home = log?.home;
+  const shown = workoutShownPlace(log);
+  const gym = shown === "gym" ? log?.gym : null;
+  const home = shown === "home" ? log?.home : null;
   if (gym?.enabled) {
     const lines = ["헬스장"];
     GYM_TIME_FIELDS.forEach(([key, label]) => {
@@ -11047,6 +11125,7 @@ function appendWorkoutLogSummary(list, log) {
 }
 
 function openWorkoutLogForm() {
+  prunePastWorkoutLogs();
   const key = ensureWorkoutSelectedDateKey();
   const entry = workoutEntryForDate(key);
   editingWorkoutId = entry?.id || null;
@@ -11068,6 +11147,7 @@ function saveWorkoutEntry() {
   const existing = workoutEntryForDate(date);
   const previous = existing?.log && typeof existing.log === "object" ? existing.log : {};
   const merged = {
+    lastPlace: log.place,
     gym: log.place === "gym" ? log.gym : (previous.gym || { enabled: false }),
     home: log.place === "home" ? log.home : (previous.home || { enabled: false }),
   };
@@ -11094,6 +11174,7 @@ function renderWorkoutCalendar() {
   if (!workoutCalendarGrid || !workoutCalendarTitle) {
     return;
   }
+  prunePastWorkoutLogs();
   const today = new Date();
   const firstDay = new Date(workoutViewYear, workoutViewMonth, 1);
   const totalDays = daysInMonth(workoutViewYear, workoutViewMonth);
