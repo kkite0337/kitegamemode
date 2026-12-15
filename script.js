@@ -10375,44 +10375,524 @@ function shiftWorkoutChart(delta) {
   renderWorkoutChart();
 }
 
-function saveWorkoutEntry() {
-  const items = {};
-  WORKOUT_CATEGORIES.forEach((category) => {
-    const box = workoutCheckInput(category.id);
-    const detail = workoutDetailInput(category.id);
-    if (box?.checked) {
-      items[category.id] = String(detail?.value || "");
+const GYM_TIME_FIELDS = [
+  ["arrival", "헬스장 도착시간"],
+  ["stretchStart", "스트레칭 운동 시작 시간"],
+  ["strengthStart", "무산소 운동 시작 시간"],
+  ["cardioStart", "유산소 운동 시작 시간"],
+  ["finish", "헬스 마무리 시간"],
+  ["leave", "헬스장 출발시간"],
+];
+
+const GYM_STRENGTH_GROUPS = [
+  {
+    id: "upper1",
+    idle: "상체1",
+    active: "상체1(등, 가슴+ 복부)",
+    moves: [
+      ["latpulldown", "렛풀다운"],
+      ["pecdeck", "펙덱"],
+      ["crunch", "크런치"],
+    ],
+  },
+  {
+    id: "upper2",
+    idle: "상체2",
+    active: "상체2 (팔,어깨)",
+    moves: [
+      ["shoulderpress", "숄더프레스"],
+      ["lateral", "사레레"],
+      ["overhead", "오버헤드익스텐션"],
+    ],
+  },
+  {
+    id: "lower",
+    idle: "하체",
+    active: "하체(하체+복부)",
+    moves: [
+      ["legpress", "레그프레스"],
+      ["abduction", "힙어브덕션"],
+      ["legraise", "레그레이즈"],
+      ["seated", "시티드니업"],
+    ],
+  },
+];
+
+function bindWorkoutNumberInput(input, { decimal = false, maxLength = 4, max = null } = {}) {
+  input.type = "text";
+  input.inputMode = decimal ? "decimal" : "numeric";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.enterKeyHint = "done";
+  input.className = "workout-num";
+  input.addEventListener("beforeinput", (event) => {
+    if (!event.data) {
+      return;
+    }
+    if (decimal ? /[^0-9.]/.test(event.data) : /[^0-9]/.test(event.data)) {
+      event.preventDefault();
     }
   });
-  const date = dateKey(workoutFormDate);
-  const existing = workoutEntryForDate(date);
-  const entries = loadWorkoutEntries().filter((entry) => entry.date !== date);
-  if (!Object.keys(items).length) {
-    if (!existing && !editingWorkoutId) {
-      showToast("항목을 하나 이상 선택해 주세요");
+  input.addEventListener("input", () => {
+    let next = input.value.replace(decimal ? /[^0-9.]/g : /[^0-9]/g, "");
+    if (decimal) {
+      const parts = next.split(".");
+      next = parts.length > 1 ? `${parts[0]}.${parts.slice(1).join("")}` : parts[0];
+    }
+    if (maxLength) {
+      next = next.slice(0, maxLength);
+    }
+    if (next !== input.value) {
+      input.value = next;
+    }
+  });
+  input.addEventListener("blur", () => {
+    if (!input.value || max === null) {
       return;
     }
-    if (!saveWorkoutEntries(entries)) {
+    const number = Number(input.value);
+    if (!Number.isFinite(number)) {
+      input.value = "";
       return;
     }
-    const cleared = parseDateKey(date);
-    workoutViewYear = cleared.getFullYear();
-    workoutViewMonth = cleared.getMonth();
-    selectedWorkoutDateKey = date;
-    showToast("운동을 삭제했습니다");
-    closeWorkoutForm();
+    input.value = String(Math.min(Math.max(Math.trunc(number), 0), max));
+  });
+}
+
+function createWorkoutNumberInput(value, options) {
+  const input = document.createElement("input");
+  input.value = value || "";
+  bindWorkoutNumberInput(input, options);
+  if (options.log) {
+    input.dataset.log = options.log;
+  }
+  if (options.label) {
+    input.setAttribute("aria-label", options.label);
+  }
+  return input;
+}
+
+function workoutLogValue(log, path, fallback = "") {
+  const found = path.reduce((current, key) => current?.[key], log);
+  return found == null ? fallback : String(found);
+}
+
+function appendWorkoutTimeRow(parent, label, key, saved) {
+  const row = document.createElement("div");
+  row.className = "workout-log-row";
+  const name = document.createElement("span");
+  name.textContent = label;
+  const [hour = "", minute = ""] = String(saved || "").split(":");
+  const fields = document.createElement("span");
+  fields.className = "workout-time";
+  const hourInput = createWorkoutNumberInput(hour, {
+    max: 23,
+    maxLength: 2,
+    log: `time-${key}-hour`,
+    label: `${label} 시`,
+  });
+  const minuteInput = createWorkoutNumberInput(minute, {
+    max: 59,
+    maxLength: 2,
+    log: `time-${key}-minute`,
+    label: `${label} 분`,
+  });
+  const colon = document.createElement("span");
+  colon.textContent = ":";
+  fields.append(hourInput, colon, minuteInput);
+  row.append(name, fields);
+  parent.appendChild(row);
+}
+
+function appendWorkoutMeasure(parent, label, unit, logName, value, { decimal = false, maxLength = 6, max = null } = {}) {
+  const row = document.createElement("div");
+  row.className = "workout-log-row";
+  const name = document.createElement("span");
+  name.textContent = label;
+  const fields = document.createElement("span");
+  fields.className = "workout-unit";
+  fields.append(
+    createWorkoutNumberInput(value, {
+      decimal,
+      maxLength,
+      max,
+      log: logName,
+      label,
+    }),
+    document.createTextNode(unit),
+  );
+  row.append(name, fields);
+  parent.appendChild(row);
+}
+
+function renderWorkoutLogForm(entry) {
+  const mount = document.getElementById("workoutLogMount");
+  if (!mount) {
     return;
   }
+  const log = entry?.log && typeof entry.log === "object" ? entry.log : {};
+  const gym = log.gym && typeof log.gym === "object" ? log.gym : {};
+  const home = log.home && typeof log.home === "object" ? log.home : {};
+  const date = parseDateKey(ensureWorkoutSelectedDateKey());
+  mount.replaceChildren();
+
+  const dateTitle = document.createElement("p");
+  dateTitle.className = "workout-log-date";
+  dateTitle.textContent = workoutSelectedDayLabel(date);
+  mount.appendChild(dateTitle);
+
+  const categoryTitle = document.createElement("h2");
+  categoryTitle.className = "workout-log-title";
+  categoryTitle.textContent = "분류";
+  mount.appendChild(categoryTitle);
+
+  const gymBox = document.createElement("input");
+  gymBox.type = "checkbox";
+  gymBox.dataset.place = "gym";
+  gymBox.checked = Boolean(gym.enabled);
+  const homeBox = document.createElement("input");
+  homeBox.type = "checkbox";
+  homeBox.dataset.place = "home";
+  homeBox.checked = Boolean(home.enabled);
+
+  const gymSheet = document.createElement("div");
+  gymSheet.className = "workout-log-section";
+  gymSheet.hidden = !gymBox.checked;
+  const homeSheet = document.createElement("div");
+  homeSheet.className = "workout-log-section";
+  homeSheet.hidden = !homeBox.checked;
+
+  const addPlace = (box, label, sheet) => {
+    const row = document.createElement("label");
+    row.className = "workout-check";
+    const name = document.createElement("span");
+    name.textContent = label;
+    box.addEventListener("change", () => {
+      sheet.hidden = !box.checked;
+    });
+    row.append(box, name);
+    mount.appendChild(row);
+  };
+  addPlace(gymBox, "헬스장", gymSheet);
+  addPlace(homeBox, "집", homeSheet);
+
+  const timeTitle = document.createElement("h2");
+  timeTitle.className = "workout-log-title";
+  timeTitle.textContent = "시간 기록";
+  gymSheet.appendChild(timeTitle);
+  GYM_TIME_FIELDS.forEach(([key, label]) => {
+    appendWorkoutTimeRow(gymSheet, label, key, gym.times?.[key] || "");
+  });
+
+  const recordTitle = document.createElement("h2");
+  recordTitle.className = "workout-log-title";
+  recordTitle.textContent = "운동 기록";
+  gymSheet.appendChild(recordTitle);
+
+  const stretchTitle = document.createElement("h3");
+  stretchTitle.className = "workout-log-subtitle";
+  stretchTitle.textContent = "스트레칭";
+  gymSheet.appendChild(stretchTitle);
+  const stretchNote = document.createElement("textarea");
+  stretchNote.className = "workout-detail";
+  stretchNote.dataset.log = "stretch-note";
+  stretchNote.rows = 3;
+  stretchNote.placeholder = "스트레칭 기록을 작성하세요";
+  stretchNote.value = gym.stretch?.note || "";
+  stretchNote.hidden = !gym.stretch?.enabled;
+  const stretchRow = document.createElement("label");
+  stretchRow.className = "workout-check";
+  const stretchBox = document.createElement("input");
+  stretchBox.type = "checkbox";
+  stretchBox.dataset.logToggle = "stretch";
+  stretchBox.checked = Boolean(gym.stretch?.enabled);
+  const stretchName = document.createElement("span");
+  stretchName.textContent = "기록";
+  stretchBox.addEventListener("change", () => {
+    stretchNote.hidden = !stretchBox.checked;
+    if (stretchBox.checked) {
+      stretchNote.focus();
+    }
+  });
+  stretchRow.append(stretchBox, stretchName);
+  gymSheet.append(stretchRow, stretchNote);
+
+  const strengthTitle = document.createElement("h3");
+  strengthTitle.className = "workout-log-subtitle";
+  strengthTitle.textContent = "무산소";
+  gymSheet.appendChild(strengthTitle);
+  GYM_STRENGTH_GROUPS.forEach((group) => {
+    const savedGroup = gym.strength?.[group.id] || {};
+    const list = document.createElement("div");
+    list.className = "workout-log-block";
+    list.hidden = !savedGroup.enabled;
+    group.moves.forEach(([moveId, moveLabel]) => {
+      const savedMove = savedGroup.moves?.[moveId] || {};
+      const row = document.createElement("div");
+      row.className = "workout-ex";
+      const moveName = document.createElement("span");
+      moveName.className = "workout-ex__name";
+      moveName.textContent = moveLabel;
+      const nums = document.createElement("div");
+      nums.className = "workout-ex__nums";
+      [
+        ["sets", "세트", false],
+        ["reps", "개", false],
+        ["kg", "KG", true],
+      ].forEach(([field, unit, decimal]) => {
+        const wrap = document.createElement("span");
+        wrap.className = "workout-unit";
+        wrap.append(
+          createWorkoutNumberInput(savedMove[field] || "", {
+            decimal,
+            maxLength: decimal ? 6 : 3,
+            log: `move-${group.id}-${moveId}-${field}`,
+            label: `${moveLabel} ${unit}`,
+          }),
+          document.createTextNode(unit),
+        );
+        nums.appendChild(wrap);
+      });
+      row.append(moveName, nums);
+      list.appendChild(row);
+    });
+    const row = document.createElement("label");
+    row.className = "workout-check";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.dataset.logToggle = group.id;
+    box.checked = Boolean(savedGroup.enabled);
+    const name = document.createElement("span");
+    name.textContent = box.checked ? group.active : group.idle;
+    box.addEventListener("change", () => {
+      name.textContent = box.checked ? group.active : group.idle;
+      list.hidden = !box.checked;
+    });
+    row.append(box, name);
+    gymSheet.append(row, list);
+  });
+
+  const cardioTitle = document.createElement("h3");
+  cardioTitle.className = "workout-log-subtitle";
+  cardioTitle.textContent = "유산소";
+  gymSheet.appendChild(cardioTitle);
+  const cardioSheet = document.createElement("div");
+  cardioSheet.className = "workout-log-block";
+  cardioSheet.hidden = !gym.cardio?.enabled;
+  const cardioTime = document.createElement("div");
+  cardioTime.className = "workout-log-row";
+  const cardioTimeName = document.createElement("span");
+  cardioTimeName.textContent = "시간";
+  const cardioTimeFields = document.createElement("span");
+  cardioTimeFields.className = "workout-time";
+  const cardioMinute = createWorkoutNumberInput(gym.cardio?.minute || "", {
+    max: 999,
+    maxLength: 3,
+    log: "cardio-minute",
+    label: "유산소 분",
+  });
+  const cardioSecond = createWorkoutNumberInput(gym.cardio?.second || "", {
+    max: 59,
+    maxLength: 2,
+    log: "cardio-second",
+    label: "유산소 초",
+  });
+  const cardioColon = document.createElement("span");
+  cardioColon.textContent = ":";
+  cardioTimeFields.append(cardioMinute, document.createTextNode("분"), cardioColon, cardioSecond, document.createTextNode("초"));
+  cardioTime.append(cardioTimeName, cardioTimeFields);
+  cardioSheet.appendChild(cardioTime);
+  appendWorkoutMeasure(cardioSheet, "속도", "KM/H", "cardio-speed", gym.cardio?.speed || "", { decimal: true });
+  appendWorkoutMeasure(cardioSheet, "거리", "KM", "cardio-distance", gym.cardio?.distance || "", { decimal: true });
+  appendWorkoutMeasure(cardioSheet, "칼로리", "KCAL", "cardio-calorie", gym.cardio?.calorie || "", { decimal: true });
+  const cardioRow = document.createElement("label");
+  cardioRow.className = "workout-check";
+  const cardioBox = document.createElement("input");
+  cardioBox.type = "checkbox";
+  cardioBox.dataset.logToggle = "cardio";
+  cardioBox.checked = Boolean(gym.cardio?.enabled);
+  const cardioName = document.createElement("span");
+  cardioName.textContent = "기록";
+  cardioBox.addEventListener("change", () => {
+    cardioSheet.hidden = !cardioBox.checked;
+  });
+  cardioRow.append(cardioBox, cardioName);
+  gymSheet.append(cardioRow, cardioSheet);
+
+  const homeTitle = document.createElement("h2");
+  homeTitle.className = "workout-log-title";
+  homeTitle.textContent = "집";
+  homeSheet.appendChild(homeTitle);
+  mount.append(gymSheet, homeSheet);
+}
+
+function readWorkoutLogField(name) {
+  return document.querySelector(`#workoutLogMount [data-log="${name}"]`)?.value.trim() || "";
+}
+
+function readWorkoutTime(key) {
+  const hour = readWorkoutLogField(`time-${key}-hour`);
+  const minute = readWorkoutLogField(`time-${key}-minute`);
+  return hour || minute ? `${hour}:${minute}` : "";
+}
+
+function readWorkoutLogForm() {
+  const mount = document.getElementById("workoutLogMount");
+  const gymOn = Boolean(mount?.querySelector('[data-place="gym"]')?.checked);
+  const homeOn = Boolean(mount?.querySelector('[data-place="home"]')?.checked);
+  if (!gymOn && !homeOn) {
+    showToast("분류를 선택해 주세요");
+    return null;
+  }
+  const gym = { enabled: gymOn };
+  if (gymOn) {
+    const times = {};
+    GYM_TIME_FIELDS.forEach(([key]) => {
+      const value = readWorkoutTime(key);
+      if (value) {
+        times[key] = value;
+      }
+    });
+    if (Object.keys(times).length) {
+      gym.times = times;
+    }
+    const stretchOn = Boolean(mount.querySelector('[data-log-toggle="stretch"]')?.checked);
+    if (stretchOn) {
+      gym.stretch = { enabled: true, note: readWorkoutLogField("stretch-note") };
+    }
+    const strength = {};
+    GYM_STRENGTH_GROUPS.forEach((group) => {
+      const enabled = Boolean(mount.querySelector(`[data-log-toggle="${group.id}"]`)?.checked);
+      if (!enabled) {
+        return;
+      }
+      const moves = {};
+      group.moves.forEach(([moveId]) => {
+        const sets = readWorkoutLogField(`move-${group.id}-${moveId}-sets`);
+        const reps = readWorkoutLogField(`move-${group.id}-${moveId}-reps`);
+        const kg = readWorkoutLogField(`move-${group.id}-${moveId}-kg`);
+        if (sets || reps || kg) {
+          moves[moveId] = { sets, reps, kg };
+        }
+      });
+      strength[group.id] = { enabled: true, moves };
+    });
+    if (Object.keys(strength).length) {
+      gym.strength = strength;
+    }
+    const cardioOn = Boolean(mount.querySelector('[data-log-toggle="cardio"]')?.checked);
+    if (cardioOn) {
+      gym.cardio = {
+        enabled: true,
+        minute: readWorkoutLogField("cardio-minute"),
+        second: readWorkoutLogField("cardio-second"),
+        speed: readWorkoutLogField("cardio-speed"),
+        distance: readWorkoutLogField("cardio-distance"),
+        calorie: readWorkoutLogField("cardio-calorie"),
+      };
+    }
+  }
+  return {
+    gym,
+    home: { enabled: homeOn },
+  };
+}
+
+function appendWorkoutLogSummary(list, log) {
+  const gym = log?.gym;
+  const home = log?.home;
+  if (gym?.enabled) {
+    const lines = ["헬스장"];
+    GYM_TIME_FIELDS.forEach(([key, label]) => {
+      const value = gym.times?.[key];
+      if (value) {
+        lines.push(`${label} ${value}`);
+      }
+    });
+    if (gym.stretch?.enabled) {
+      lines.push(gym.stretch.note ? `스트레칭 ${gym.stretch.note}` : "스트레칭");
+    }
+    GYM_STRENGTH_GROUPS.forEach((group) => {
+      const saved = gym.strength?.[group.id];
+      if (!saved?.enabled) {
+        return;
+      }
+      lines.push(group.active);
+      group.moves.forEach(([moveId, moveLabel]) => {
+        const move = saved.moves?.[moveId];
+        if (!move) {
+          return;
+        }
+        const bits = [];
+        if (move.sets) bits.push(`${move.sets}세트`);
+        if (move.reps) bits.push(`${move.reps}개`);
+        if (move.kg) bits.push(`${move.kg}KG`);
+        if (bits.length) {
+          lines.push(`${moveLabel} ${bits.join(" ")}`);
+        }
+      });
+    });
+    if (gym.cardio?.enabled) {
+      const cardio = gym.cardio;
+      const bits = [];
+      if (cardio.minute || cardio.second) {
+        bits.push(`시간 ${cardio.minute || "0"}:${cardio.second || "0"}`);
+      }
+      if (cardio.speed) bits.push(`속도 ${cardio.speed}KM/H`);
+      if (cardio.distance) bits.push(`거리 ${cardio.distance}KM`);
+      if (cardio.calorie) bits.push(`칼로리 ${cardio.calorie}KCAL`);
+      lines.push(bits.length ? `유산소 ${bits.join(" · ")}` : "유산소");
+    }
+    const item = document.createElement("article");
+    item.className = "schedule-entry schedule-entry--selected";
+    const body = document.createElement("p");
+    body.className = "schedule-entry__detail workout-log-summary";
+    body.textContent = lines.join("\n");
+    item.appendChild(body);
+    list.appendChild(item);
+  }
+  if (home?.enabled) {
+    const item = document.createElement("article");
+    item.className = "schedule-entry schedule-entry--selected";
+    const body = document.createElement("p");
+    body.className = "schedule-entry__detail workout-log-summary";
+    body.textContent = "집";
+    item.appendChild(body);
+    list.appendChild(item);
+  }
+}
+
+function openWorkoutLogForm() {
+  const key = ensureWorkoutSelectedDateKey();
+  const entry = workoutEntryForDate(key);
+  editingWorkoutId = entry?.id || null;
+  workoutFormDate = parseDateKey(key);
+  renderWorkoutLogForm(entry);
+  homeHeader.hidden = true;
+  workoutView.hidden = true;
+  workoutFormView.hidden = false;
+  workoutActions?.classList.add("is-hidden");
+  headerActions.classList.add("is-empty");
+}
+
+function saveWorkoutEntry() {
+  const log = readWorkoutLogForm();
+  if (!log) {
+    return;
+  }
+  const date = ensureWorkoutSelectedDateKey();
+  const existing = workoutEntryForDate(date);
+  const entries = loadWorkoutEntries().filter((entry) => entry.date !== date);
   entries.push({
     id: existing?.id || editingWorkoutId || `workout-${Date.now()}`,
     date,
-    items,
+    items: existing?.items && typeof existing.items === "object" ? existing.items : {},
+    log,
     updatedAt: Date.now(),
   });
   if (!saveWorkoutEntries(entries)) {
     return;
   }
-
   const saved = parseDateKey(date);
   workoutViewYear = saved.getFullYear();
   workoutViewMonth = saved.getMonth();
@@ -10521,7 +11001,8 @@ function fillWorkoutSelectedDayPanel(titleEl, hintEl, contentEl, listEl, key) {
     Object.prototype.hasOwnProperty.call(items, category.id),
   );
 
-  if (!checked.length) {
+  const hasLog = Boolean(entry?.log?.gym?.enabled || entry?.log?.home?.enabled);
+  if (!checked.length && !hasLog) {
     hintEl.hidden = false;
     hintEl.textContent = "이 날짜의 운동이 없습니다.";
     contentEl.hidden = true;
@@ -10552,6 +11033,9 @@ function fillWorkoutSelectedDayPanel(titleEl, hintEl, contentEl, listEl, key) {
     item.appendChild(body);
     listEl.appendChild(item);
   });
+  if (hasLog) {
+    appendWorkoutLogSummary(listEl, entry.log);
+  }
 }
 
 function renderWorkoutDayEditor(key) {
@@ -12676,14 +13160,7 @@ if (workoutCalendarPrev) {
 if (workoutCalendarNext) {
   workoutCalendarNext.addEventListener("click", () => shiftWorkoutMonth(1));
 }
-document.getElementById("workoutDayEditBtn")?.addEventListener("click", () => {
-  if (workoutDayEditing) {
-    saveWorkoutDayEdits();
-    return;
-  }
-  workoutDayEditing = true;
-  renderWorkoutSelectedDayPanels();
-});
+document.getElementById("addWorkoutBtn")?.addEventListener("click", () => openWorkoutLogForm());
 workoutFormBackBtn?.addEventListener("click", () => closeWorkoutForm());
 workoutFormSaveBtn?.addEventListener("click", () => saveWorkoutEntry());
 workoutChartPrev?.addEventListener("click", () => shiftWorkoutChart(-1));
