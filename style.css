@@ -4297,6 +4297,43 @@ body:has(.shared-page:not([hidden])) {
   color: #222;
 }
 
+.workout-day-log {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid #ddd4c4;
+  border-radius: 12px;
+  background: #fff;
+  padding: 12px 14px;
+}
+
+.workout-day-log__cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.workout-day-log__col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.workout-day-log__col + .workout-day-log__col {
+  border-left: 1px solid #e7dfd0;
+  padding-left: 12px;
+}
+
+.workout-day-log__line {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #5c574e;
+  overflow-wrap: anywhere;
+}
+
 .workout-achieve-col .achieve-percent {
   font-size: 28px;
 }
