@@ -13301,18 +13301,15 @@ function gymExerciseGroups(gym) {
   const groups = [];
   if (gym.stretch?.enabled) {
     const note = String(gym.stretch.note || "").trim();
-    const lines = [{ text: "스트레칭", label: true }];
-    if (note) {
-      lines.push({ text: note, label: false });
-    }
-    groups.push(lines);
+    groups.push([{ label: "스트레칭", detail: note }]);
   }
   GYM_STRENGTH_GROUPS.forEach((group) => {
     const saved = gym.strength?.[group.id];
     if (!saved?.enabled) {
       return;
     }
-    const lines = [{ text: group.active, label: true }];
+    const lines = [{ label: group.active }];
+    const details = [];
     group.moves.forEach(([moveId, moveLabel]) => {
       const move = saved.moves?.[moveId];
       if (!move) {
@@ -13329,9 +13326,12 @@ function gymExerciseGroups(gym) {
         bits.push(`${move.kg}KG`);
       }
       if (bits.length) {
-        lines.push({ text: `${moveLabel} ${bits.join(" ")}`, label: false });
+        details.push(`${moveLabel} ${bits.join(" ")}`);
       }
     });
+    if (details.length) {
+      lines.push({ columns: details });
+    }
     groups.push(lines);
   });
   if (gym.cardio?.enabled) {
@@ -13342,8 +13342,8 @@ function gymExerciseGroups(gym) {
     const distance = cardio.distance ? `${cardio.distance}KM` : "";
     const speed = cardio.speed ? `${cardio.speed}KM/H` : "";
     const calorie = cardio.calorie ? `${cardio.calorie}KCAL` : "";
-    const summary = ["유산소", duration, distance, speed, calorie].filter(Boolean).join(" ");
-    groups.push([{ text: summary, label: false }]);
+    const detail = [duration, distance, speed, calorie].filter(Boolean).join(" ");
+    groups.push([{ label: "유산소", detail }]);
   }
   return groups;
 }
@@ -13383,9 +13383,26 @@ function buildRoutinePdfGymLog(monday) {
     block.appendChild(head);
     groups.forEach((lines) => {
       lines.forEach((item) => {
+        if (item.columns) {
+          const grid = document.createElement("div");
+          grid.className = "pdf-gym-log__cols";
+          item.columns.forEach((text) => {
+            const line = document.createElement("p");
+            line.className = "pdf-gym-log__line";
+            line.textContent = text;
+            grid.appendChild(line);
+          });
+          block.appendChild(grid);
+          return;
+        }
         const line = document.createElement("p");
-        line.className = item.label ? "pdf-gym-log__line is-label" : "pdf-gym-log__line";
-        line.textContent = item.text;
+        line.className = "pdf-gym-log__line";
+        const name = document.createElement("strong");
+        name.textContent = item.label;
+        line.appendChild(name);
+        if (item.detail) {
+          line.appendChild(document.createTextNode(` ${item.detail}`));
+        }
         block.appendChild(line);
       });
     });
