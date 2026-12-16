@@ -299,6 +299,19 @@ const scheduleWeekTodoMovePrev = document.getElementById("scheduleWeekTodoMovePr
 const scheduleWeekTodoMoveNext = document.getElementById("scheduleWeekTodoMoveNext");
 const scheduleWeekTodoMoveCancel = document.getElementById("scheduleWeekTodoMoveCancel");
 const scheduleWeekTodoMoveConfirm = document.getElementById("scheduleWeekTodoMoveConfirm");
+const routineWeekTodoTitle = document.getElementById("routineWeekTodoTitle");
+const routineWeekTodoCount = document.getElementById("routineWeekTodoCount");
+const routineWeekTodoList = document.getElementById("routineWeekTodoList");
+const routineWeekTodoAddBtn = document.getElementById("routineWeekTodoAddBtn");
+const routineWeekTodoEditBtn = document.getElementById("routineWeekTodoEditBtn");
+const routineWeekTodoSaveBtn = document.getElementById("routineWeekTodoSaveBtn");
+const routineWeekTodoMove = document.getElementById("routineWeekTodoMove");
+const routineWeekTodoMoveLabel = document.getElementById("routineWeekTodoMoveLabel");
+const routineWeekTodoMoveGrid = document.getElementById("routineWeekTodoMoveGrid");
+const routineWeekTodoMovePrev = document.getElementById("routineWeekTodoMovePrev");
+const routineWeekTodoMoveNext = document.getElementById("routineWeekTodoMoveNext");
+const routineWeekTodoMoveCancel = document.getElementById("routineWeekTodoMoveCancel");
+const routineWeekTodoMoveConfirm = document.getElementById("routineWeekTodoMoveConfirm");
 const scheduleYearPickerBtn = document.getElementById("scheduleYearPickerBtn");
 const scheduleMonthPickerBtn = document.getElementById("scheduleMonthPickerBtn");
 const scheduleDayPickerBtn = document.getElementById("scheduleDayPickerBtn");
@@ -2375,6 +2388,8 @@ function setActiveSection(section) {
 
   if (activeSection !== "routine") {
     flushRoutineMemo();
+    flushRoutineWeekTodos();
+    closeRoutineWeekTodoMove();
   }
 
   if (activeSection !== "organize") {
@@ -3593,12 +3608,8 @@ function collectPersonalHomeState() {
   }
 
   const scheduleWeekTodos = { ...loadScheduleWeekTodoMap() };
-  if (scheduleWeekTodoLoadedKey && scheduleWeekTodoEditMode && scheduleWeekTodoDraft) {
-    syncScheduleWeekTodoDraftFromDom();
-    scheduleWeekTodos[scheduleWeekTodoLoadedKey] = normalizeScheduleTodoBucket(
-      scheduleWeekTodoDraft,
-    );
-  }
+  captureWeekTodoDraft(scheduleWeekTodos, scheduleWeekTodoView);
+  captureWeekTodoDraft(scheduleWeekTodos, routineWeekTodoView);
 
   return {
     scheduleEntries: loadScheduleEntries(),
@@ -3704,6 +3715,7 @@ function applyPersonalHomeState(payload) {
     scheduleWeekTodoEditMode = false;
     scheduleWeekTodoDraft = null;
     closeScheduleWeekTodoMove();
+    resetRoutineWeekTodoEditor();
     routineItemsConfig = null;
     loadRoutineItemsConfig();
     refreshPersonalUiFromStorage();
@@ -5668,6 +5680,7 @@ function renderRoutineBoard() {
   renderCleaningList();
   renderExerciseList();
   renderRoutineMemo();
+  renderBothWeekTodoLists();
   routineMatrix.replaceChildren();
 
   const head = document.createElement("div");
@@ -8027,6 +8040,7 @@ function snapHomeCalendarsToCurrentMonth() {
   scheduleWeekTodoEditMode = false;
   scheduleWeekTodoDraft = null;
   closeScheduleWeekTodoMove();
+  resetRoutineWeekTodoEditor();
 }
 
 function createScheduleTodoId() {
@@ -9108,68 +9122,261 @@ function saveScheduleWeekTodoBucket(bucket, weekKey) {
   return saveScheduleWeekTodoMap(map);
 }
 
-function currentScheduleWeekTodoBucket() {
-  if (scheduleWeekTodoEditMode && scheduleWeekTodoDraft) {
+const scheduleWeekTodoView = {
+  get editMode() {
+    return scheduleWeekTodoEditMode;
+  },
+  set editMode(value) {
+    scheduleWeekTodoEditMode = value;
+  },
+  get draft() {
     return scheduleWeekTodoDraft;
+  },
+  set draft(value) {
+    scheduleWeekTodoDraft = value;
+  },
+  get loadedKey() {
+    return scheduleWeekTodoLoadedKey;
+  },
+  set loadedKey(value) {
+    scheduleWeekTodoLoadedKey = value;
+  },
+  get moveItemId() {
+    return scheduleWeekTodoMoveItemId;
+  },
+  set moveItemId(value) {
+    scheduleWeekTodoMoveItemId = value;
+  },
+  get moveYear() {
+    return scheduleWeekTodoMoveYear;
+  },
+  set moveYear(value) {
+    scheduleWeekTodoMoveYear = value;
+  },
+  get moveMonth() {
+    return scheduleWeekTodoMoveMonth;
+  },
+  set moveMonth(value) {
+    scheduleWeekTodoMoveMonth = value;
+  },
+  get moveKey() {
+    return scheduleWeekTodoMoveKey;
+  },
+  set moveKey(value) {
+    scheduleWeekTodoMoveKey = value;
+  },
+  titleEl: scheduleWeekTodoTitle,
+  countEl: scheduleWeekTodoCount,
+  listEl: scheduleWeekTodoList,
+  editBtn: scheduleWeekTodoEditBtn,
+  moveEl: scheduleWeekTodoMove,
+  moveLabelEl: scheduleWeekTodoMoveLabel,
+  moveGridEl: scheduleWeekTodoMoveGrid,
+  viewKey() {
+    return viewedScheduleWeekTodoKey();
+  },
+  anchorDate() {
+    return parseDateKey(ensureScheduleSelectedDateKey());
+  },
+};
+
+const routineWeekTodoView = {
+  editMode: false,
+  draft: null,
+  loadedKey: "",
+  moveItemId: "",
+  moveYear: 0,
+  moveMonth: 0,
+  moveKey: "",
+  titleEl: routineWeekTodoTitle,
+  countEl: routineWeekTodoCount,
+  listEl: routineWeekTodoList,
+  editBtn: routineWeekTodoEditBtn,
+  moveEl: routineWeekTodoMove,
+  moveLabelEl: routineWeekTodoMoveLabel,
+  moveGridEl: routineWeekTodoMoveGrid,
+  viewKey() {
+    if (!routineViewMonday) {
+      routineViewMonday = startOfWeekMonday();
+    }
+    return dateKey(routineViewMonday);
+  },
+  anchorDate() {
+    if (!routineViewMonday) {
+      routineViewMonday = startOfWeekMonday();
+    }
+    return routineViewMonday;
+  },
+};
+
+function peerWeekTodoView(view) {
+  return view === routineWeekTodoView ? scheduleWeekTodoView : routineWeekTodoView;
+}
+
+function resetRoutineWeekTodoEditor() {
+  routineWeekTodoView.editMode = false;
+  routineWeekTodoView.draft = null;
+  routineWeekTodoView.loadedKey = "";
+  routineWeekTodoView.moveItemId = "";
+  if (routineWeekTodoView.moveEl) {
+    routineWeekTodoView.moveEl.hidden = true;
   }
-  return getScheduleWeekTodoBucket(viewedScheduleWeekTodoKey());
+  routineWeekTodoView.editBtn?.classList.remove("is-active");
 }
 
-function updateScheduleWeekTodoEditButtons() {
-  scheduleWeekTodoEditBtn?.classList.toggle("is-active", scheduleWeekTodoEditMode);
+function captureWeekTodoDraft(map, view) {
+  if (!view?.loadedKey || !view.editMode || !view.draft) {
+    return;
+  }
+  syncWeekTodoEditors(view);
+  map[view.loadedKey] = normalizeScheduleTodoBucket(view.draft);
 }
 
-function closeScheduleWeekTodoMove() {
-  scheduleWeekTodoMoveItemId = "";
-  if (scheduleWeekTodoMove) {
-    scheduleWeekTodoMove.hidden = true;
+function updateWeekTodoEditButtons(view) {
+  view.editBtn?.classList.toggle("is-active", view.editMode);
+}
+
+function closeWeekTodoMove(view) {
+  view.moveItemId = "";
+  if (view.moveEl) {
+    view.moveEl.hidden = true;
   }
 }
 
-function syncScheduleWeekTodoDraftFromDom() {
-  if (!scheduleWeekTodoEditMode || !scheduleWeekTodoDraft || !scheduleWeekTodoList) {
+function syncWeekTodoDraftFromDom(view) {
+  if (!view.editMode || !view.draft || !view.listEl) {
     return;
   }
   const labels = new Map();
-  scheduleWeekTodoList.querySelectorAll(".clean-item__input").forEach((input) => {
+  view.listEl.querySelectorAll(".clean-item__input").forEach((input) => {
     const id = input.dataset.itemId;
     if (id) {
       labels.set(id, String(input.value || ""));
     }
   });
-  scheduleWeekTodoDraft.items = scheduleWeekTodoDraft.items.map((item) => ({
+  view.draft.items = view.draft.items.map((item) => ({
     ...item,
     label: labels.has(item.id) ? labels.get(item.id) : item.label,
   }));
 }
 
-function flushScheduleWeekTodos() {
-  if (!scheduleWeekTodoLoadedKey) {
+function syncWeekTodoEditors(view) {
+  const peer = peerWeekTodoView(view);
+  const shared = Boolean(
+    view.editMode &&
+      view.draft &&
+      peer.editMode &&
+      peer.loadedKey === view.loadedKey &&
+      peer.draft === view.draft,
+  );
+  const activeList = document.activeElement?.closest?.(".clean-list");
+  if (shared && activeList === view.listEl) {
+    syncWeekTodoDraftFromDom(peer);
+    syncWeekTodoDraftFromDom(view);
     return;
   }
-  if (scheduleWeekTodoEditMode && scheduleWeekTodoDraft) {
-    syncScheduleWeekTodoDraftFromDom();
-    saveScheduleWeekTodoBucket(scheduleWeekTodoDraft, scheduleWeekTodoLoadedKey);
-    scheduleWeekTodoEditMode = false;
-    scheduleWeekTodoDraft = null;
-    updateScheduleWeekTodoEditButtons();
+  if (shared && activeList === peer.listEl) {
+    syncWeekTodoDraftFromDom(view);
+    syncWeekTodoDraftFromDom(peer);
+    return;
+  }
+  syncWeekTodoDraftFromDom(view);
+  if (shared) {
+    syncWeekTodoDraftFromDom(peer);
   }
 }
 
-function renderScheduleWeekTodoMoveCalendar() {
-  if (!scheduleWeekTodoMoveGrid || !scheduleWeekTodoMoveLabel) {
+function mirrorWeekTodoInputs(view) {
+  const peer = peerWeekTodoView(view);
+  if (!view.listEl || !peer.listEl || !view.draft || peer.draft !== view.draft) {
     return;
   }
-  scheduleWeekTodoMoveLabel.textContent = `${scheduleWeekTodoMoveYear}년 ${scheduleWeekTodoMoveMonth + 1}월`;
-  scheduleWeekTodoMoveGrid.replaceChildren();
+  const values = new Map();
+  view.listEl.querySelectorAll(".clean-item__input").forEach((input) => {
+    if (input.dataset.itemId) {
+      values.set(input.dataset.itemId, input.value);
+    }
+  });
+  peer.listEl.querySelectorAll(".clean-item__input").forEach((input) => {
+    if (input === document.activeElement || !values.has(input.dataset.itemId)) {
+      return;
+    }
+    input.value = values.get(input.dataset.itemId);
+  });
+}
+
+function flushWeekTodo(view) {
+  if (!view.loadedKey) {
+    view.editMode = false;
+    view.draft = null;
+    updateWeekTodoEditButtons(view);
+    return;
+  }
+  const peer = peerWeekTodoView(view);
+  const shared = Boolean(
+    view.editMode &&
+      view.draft &&
+      peer.editMode &&
+      peer.loadedKey === view.loadedKey &&
+      peer.draft === view.draft,
+  );
+  if (view.editMode && view.draft) {
+    syncWeekTodoEditors(view);
+    saveScheduleWeekTodoBucket(view.draft, view.loadedKey);
+  }
+  view.editMode = false;
+  view.draft = null;
+  updateWeekTodoEditButtons(view);
+  if (shared) {
+    peer.editMode = false;
+    peer.draft = null;
+    updateWeekTodoEditButtons(peer);
+  }
+}
+
+function renderBothWeekTodoLists() {
+  renderWeekTodoList(scheduleWeekTodoView);
+  renderWeekTodoList(routineWeekTodoView);
+}
+
+function updateScheduleWeekTodoEditButtons() {
+  updateWeekTodoEditButtons(scheduleWeekTodoView);
+}
+
+function closeScheduleWeekTodoMove() {
+  closeWeekTodoMove(scheduleWeekTodoView);
+}
+
+function closeRoutineWeekTodoMove() {
+  closeWeekTodoMove(routineWeekTodoView);
+}
+
+function syncScheduleWeekTodoDraftFromDom() {
+  syncWeekTodoDraftFromDom(scheduleWeekTodoView);
+}
+
+function flushScheduleWeekTodos() {
+  flushWeekTodo(scheduleWeekTodoView);
+}
+
+function flushRoutineWeekTodos() {
+  flushWeekTodo(routineWeekTodoView);
+}
+
+function renderWeekTodoMoveCalendar(view) {
+  if (!view.moveGridEl || !view.moveLabelEl) {
+    return;
+  }
+  view.moveLabelEl.textContent = `${view.moveYear}년 ${view.moveMonth + 1}월`;
+  view.moveGridEl.replaceChildren();
   const today = todayDate();
-  const startWeekday = new Date(scheduleWeekTodoMoveYear, scheduleWeekTodoMoveMonth, 1).getDay();
-  const totalDays = daysInMonth(scheduleWeekTodoMoveYear, scheduleWeekTodoMoveMonth);
+  const startWeekday = new Date(view.moveYear, view.moveMonth, 1).getDay();
+  const totalDays = daysInMonth(view.moveYear, view.moveMonth);
   for (let i = 0; i < startWeekday; i += 1) {
-    scheduleWeekTodoMoveGrid.appendChild(document.createElement("span"));
+    view.moveGridEl.appendChild(document.createElement("span"));
   }
   for (let day = 1; day <= totalDays; day += 1) {
-    const date = new Date(scheduleWeekTodoMoveYear, scheduleWeekTodoMoveMonth, day, 12);
+    const date = new Date(view.moveYear, view.moveMonth, day, 12);
     const key = dateKey(date);
     const button = document.createElement("button");
     button.type = "button";
@@ -9178,50 +9385,63 @@ function renderScheduleWeekTodoMoveCalendar() {
     if (sameDay(date, today)) {
       button.classList.add("is-today");
     }
-    if (key === scheduleWeekTodoMoveKey) {
+    if (key === view.moveKey) {
       button.classList.add("is-selected");
     }
     button.addEventListener("click", (event) => {
       event.stopPropagation();
-      scheduleWeekTodoMoveKey = key;
-      renderScheduleWeekTodoMoveCalendar();
+      view.moveKey = key;
+      renderWeekTodoMoveCalendar(view);
     });
-    scheduleWeekTodoMoveGrid.appendChild(button);
+    view.moveGridEl.appendChild(button);
   }
 }
 
-function openScheduleWeekTodoMove(itemId, anchor) {
-  syncScheduleWeekTodoDraftFromDom();
-  const item = scheduleWeekTodoDraft?.items.find((entry) => entry.id === itemId);
+function renderScheduleWeekTodoMoveCalendar() {
+  renderWeekTodoMoveCalendar(scheduleWeekTodoView);
+}
+
+function openWeekTodoMove(view, itemId, anchor) {
+  syncWeekTodoEditors(view);
+  const item = view.draft?.items.find((entry) => entry.id === itemId);
   if (!item || !String(item.label || "").trim()) {
     showToast("할 일을 입력한 뒤 이동해 주세요");
     return;
   }
-  scheduleWeekTodoMoveItemId = itemId;
-  const viewed = parseDateKey(ensureScheduleSelectedDateKey());
-  scheduleWeekTodoMoveYear = viewed.getFullYear();
-  scheduleWeekTodoMoveMonth = viewed.getMonth();
-  scheduleWeekTodoMoveKey = ensureScheduleSelectedDateKey();
-  renderScheduleWeekTodoMoveCalendar();
-  placeFloatingPanel(scheduleWeekTodoMove, anchor);
+  closeWeekTodoMove(peerWeekTodoView(view));
+  view.moveItemId = itemId;
+  const viewed = view.anchorDate();
+  view.moveYear = viewed.getFullYear();
+  view.moveMonth = viewed.getMonth();
+  view.moveKey = dateKey(viewed);
+  renderWeekTodoMoveCalendar(view);
+  placeFloatingPanel(view.moveEl, anchor);
+}
+
+function openScheduleWeekTodoMove(itemId, anchor) {
+  openWeekTodoMove(scheduleWeekTodoView, itemId, anchor);
+}
+
+function shiftWeekTodoMoveMonth(view, delta) {
+  const next = new Date(view.moveYear, view.moveMonth + delta, 1);
+  view.moveYear = next.getFullYear();
+  view.moveMonth = next.getMonth();
+  renderWeekTodoMoveCalendar(view);
 }
 
 function shiftScheduleWeekTodoMoveMonth(delta) {
-  const next = new Date(scheduleWeekTodoMoveYear, scheduleWeekTodoMoveMonth + delta, 1);
-  scheduleWeekTodoMoveYear = next.getFullYear();
-  scheduleWeekTodoMoveMonth = next.getMonth();
-  renderScheduleWeekTodoMoveCalendar();
+  shiftWeekTodoMoveMonth(scheduleWeekTodoView, delta);
 }
 
-function confirmScheduleWeekTodoMove() {
-  if (!scheduleWeekTodoEditMode || !scheduleWeekTodoDraft || !scheduleWeekTodoMoveItemId) {
-    closeScheduleWeekTodoMove();
+function confirmWeekTodoMove(view) {
+  if (!view.editMode || !view.draft || !view.moveItemId) {
+    closeWeekTodoMove(view);
     return;
   }
-  syncScheduleWeekTodoDraftFromDom();
-  const item = scheduleWeekTodoDraft.items.find((entry) => entry.id === scheduleWeekTodoMoveItemId);
+  syncWeekTodoEditors(view);
+  const item = view.draft.items.find((entry) => entry.id === view.moveItemId);
   if (!item) {
-    closeScheduleWeekTodoMove();
+    closeWeekTodoMove(view);
     return;
   }
   const label = String(item.label || "").trim();
@@ -9229,16 +9449,16 @@ function confirmScheduleWeekTodoMove() {
     showToast("할 일을 입력한 뒤 이동해 주세요");
     return;
   }
-  const fromKey = scheduleWeekTodoLoadedKey || viewedScheduleWeekTodoKey();
-  const targetKey = scheduleWeekTodoKeyFromDate(scheduleWeekTodoMoveKey);
+  const fromKey = view.loadedKey || view.viewKey();
+  const targetKey = scheduleWeekTodoKeyFromDate(view.moveKey);
   if (targetKey === fromKey) {
-    closeScheduleWeekTodoMove();
+    closeWeekTodoMove(view);
     showToast("이미 이 주의 할 일입니다");
     return;
   }
-  const done = Boolean(scheduleWeekTodoDraft.checked?.[item.id]);
-  scheduleWeekTodoDraft.items = scheduleWeekTodoDraft.items.filter((entry) => entry.id !== item.id);
-  delete scheduleWeekTodoDraft.checked[item.id];
+  const done = Boolean(view.draft.checked?.[item.id]);
+  view.draft.items = view.draft.items.filter((entry) => entry.id !== item.id);
+  delete view.draft.checked[item.id];
   const saved = cloneScheduleTodoBucket(getScheduleWeekTodoBucket(fromKey));
   saved.items = saved.items.filter((entry) => entry.id !== item.id);
   delete saved.checked[item.id];
@@ -9254,122 +9474,183 @@ function confirmScheduleWeekTodoMove() {
   if (!saveScheduleWeekTodoBucket(target, targetKey)) {
     return;
   }
-  closeScheduleWeekTodoMove();
-  renderScheduleWeekTodoList();
+  closeWeekTodoMove(view);
+  renderBothWeekTodoLists();
   showToast(`${formatScheduleWeekTodoTitle(targetKey)}로 이동했습니다`);
 }
 
-function enterScheduleWeekTodoEditMode({ focusLast = false } = {}) {
-  if (!scheduleWeekTodoEditMode || !scheduleWeekTodoDraft) {
-    scheduleWeekTodoDraft = cloneScheduleTodoBucket(
-      getScheduleWeekTodoBucket(viewedScheduleWeekTodoKey()),
-    );
+function confirmScheduleWeekTodoMove() {
+  confirmWeekTodoMove(scheduleWeekTodoView);
+}
+
+function joinWeekTodoDraft(view) {
+  const key = view.viewKey();
+  const peer = peerWeekTodoView(view);
+  if (peer.editMode && peer.loadedKey === key && peer.draft) {
+    view.draft = peer.draft;
+    view.loadedKey = key;
+    return;
   }
-  scheduleWeekTodoEditMode = true;
-  updateScheduleWeekTodoEditButtons();
-  renderScheduleWeekTodoList();
-  const inputs = scheduleWeekTodoList?.querySelectorAll(".clean-item__input");
+  if (!view.editMode || !view.draft || view.loadedKey !== key) {
+    view.draft = cloneScheduleTodoBucket(getScheduleWeekTodoBucket(key));
+    view.loadedKey = key;
+  }
+}
+
+function focusWeekTodoInput(view, { focusLast = false } = {}) {
+  const inputs = view.listEl?.querySelectorAll(".clean-item__input");
   const target = focusLast ? inputs?.[inputs.length - 1] : inputs?.[0];
   target?.focus();
   target?.select();
 }
 
-function addScheduleWeekTodoItem() {
-  closeScheduleWeekTodoMove();
-  if (!scheduleWeekTodoEditMode || !scheduleWeekTodoDraft) {
-    scheduleWeekTodoDraft = cloneScheduleTodoBucket(
-      getScheduleWeekTodoBucket(viewedScheduleWeekTodoKey()),
-    );
-    scheduleWeekTodoEditMode = true;
-  } else {
-    syncScheduleWeekTodoDraftFromDom();
+function enterWeekTodoEditMode(view, { focusLast = false } = {}) {
+  joinWeekTodoDraft(view);
+  view.editMode = true;
+  updateWeekTodoEditButtons(view);
+  renderBothWeekTodoLists();
+  focusWeekTodoInput(view, { focusLast });
+}
+
+function enterScheduleWeekTodoEditMode(options) {
+  enterWeekTodoEditMode(scheduleWeekTodoView, options);
+}
+
+function addWeekTodoItem(view) {
+  closeWeekTodoMove(view);
+  joinWeekTodoDraft(view);
+  view.editMode = true;
+  if (view.draft) {
+    syncWeekTodoEditors(view);
   }
-  scheduleWeekTodoDraft.items.push({
+  view.draft.items.push({
     id: createScheduleTodoId(),
     label: "새 할 일",
   });
-  updateScheduleWeekTodoEditButtons();
-  renderScheduleWeekTodoList();
-  const inputs = scheduleWeekTodoList?.querySelectorAll(".clean-item__input");
-  const last = inputs?.[inputs.length - 1];
-  last?.focus();
-  last?.select();
+  updateWeekTodoEditButtons(view);
+  renderBothWeekTodoLists();
+  focusWeekTodoInput(view, { focusLast: true });
 }
 
-function saveScheduleWeekTodosFromEditor() {
-  if (!scheduleWeekTodoEditMode || !scheduleWeekTodoDraft) {
+function addScheduleWeekTodoItem() {
+  addWeekTodoItem(scheduleWeekTodoView);
+}
+
+function saveWeekTodoFromEditor(view) {
+  if (!view.editMode || !view.draft) {
     showToast("수정을 누른 뒤 저장해 주세요");
     return;
   }
-  syncScheduleWeekTodoDraftFromDom();
-  const nextItems = scheduleWeekTodoDraft.items
+  syncWeekTodoEditors(view);
+  const nextItems = view.draft.items
     .map((item) => copyTodoItem(item))
     .filter((item) => item.label);
   const nextChecked = {};
   nextItems.forEach((item) => {
-    if (scheduleWeekTodoDraft.checked?.[item.id]) {
+    if (view.draft.checked?.[item.id]) {
       nextChecked[item.id] = true;
     }
   });
-  const key = scheduleWeekTodoLoadedKey || viewedScheduleWeekTodoKey();
+  const key = view.loadedKey || view.viewKey();
   saveScheduleWeekTodoBucket({ items: nextItems, checked: nextChecked }, key);
-  scheduleWeekTodoDraft = null;
-  scheduleWeekTodoEditMode = false;
-  scheduleWeekTodoLoadedKey = key;
-  closeScheduleWeekTodoMove();
-  updateScheduleWeekTodoEditButtons();
-  renderScheduleWeekTodoList();
+  const peer = peerWeekTodoView(view);
+  view.draft = null;
+  view.editMode = false;
+  view.loadedKey = key;
+  if (peer.loadedKey === key || peer.draft) {
+    if (peer.loadedKey === key || peer.viewKey() === key) {
+      peer.draft = null;
+      peer.editMode = false;
+      peer.loadedKey = peer.viewKey();
+    }
+  }
+  closeWeekTodoMove(view);
+  closeWeekTodoMove(peer);
+  updateWeekTodoEditButtons(view);
+  updateWeekTodoEditButtons(peer);
+  renderBothWeekTodoLists();
   showToast(`${formatScheduleWeekTodoTitle(key)}을 저장했습니다`);
 }
 
-function setScheduleWeekTodoChecked(itemId, done) {
-  const key = scheduleWeekTodoLoadedKey || viewedScheduleWeekTodoKey();
-  const bucket = cloneScheduleTodoBucket(getScheduleWeekTodoBucket(key));
+function saveScheduleWeekTodosFromEditor() {
+  saveWeekTodoFromEditor(scheduleWeekTodoView);
+}
+
+function setWeekTodoChecked(view, itemId, done) {
+  const key = view.loadedKey || view.viewKey();
+  const peer = peerWeekTodoView(view);
+  const live = [view, peer].find((item) => item.editMode && item.loadedKey === key && item.draft);
+  const bucket = cloneScheduleTodoBucket(live ? live.draft : getScheduleWeekTodoBucket(key));
   if (done) {
     bucket.checked[itemId] = true;
   } else {
     delete bucket.checked[itemId];
   }
   saveScheduleWeekTodoBucket(bucket, key);
-  scheduleWeekTodoLoadedKey = key;
+  if (live) {
+    live.draft.checked = { ...bucket.checked };
+  }
+  view.loadedKey = key;
+  renderBothWeekTodoLists();
+}
+
+function setScheduleWeekTodoChecked(itemId, done) {
+  setWeekTodoChecked(scheduleWeekTodoView, itemId, done);
+}
+
+function removeWeekTodoDraftItem(view, itemId) {
+  if (!view.draft) {
+    return;
+  }
+  syncWeekTodoEditors(view);
+  view.draft.items = view.draft.items.filter((item) => item.id !== itemId);
+  delete view.draft.checked[itemId];
+  if (view.moveItemId === itemId) {
+    closeWeekTodoMove(view);
+  }
+  const peer = peerWeekTodoView(view);
+  if (peer.moveItemId === itemId && peer.draft === view.draft) {
+    closeWeekTodoMove(peer);
+  }
+  renderBothWeekTodoLists();
 }
 
 function removeScheduleWeekTodoDraftItem(itemId) {
-  if (!scheduleWeekTodoDraft) {
-    return;
-  }
-  syncScheduleWeekTodoDraftFromDom();
-  scheduleWeekTodoDraft.items = scheduleWeekTodoDraft.items.filter((item) => item.id !== itemId);
-  delete scheduleWeekTodoDraft.checked[itemId];
-  if (scheduleWeekTodoMoveItemId === itemId) {
-    closeScheduleWeekTodoMove();
-  }
-  renderScheduleWeekTodoList();
+  removeWeekTodoDraftItem(scheduleWeekTodoView, itemId);
 }
 
-function renderScheduleWeekTodoList() {
-  if (!scheduleWeekTodoList || !scheduleWeekTodoCount || !scheduleWeekTodoTitle) {
+function renderWeekTodoList(view) {
+  if (!view.listEl || !view.countEl || !view.titleEl) {
     return;
   }
-  const viewKey = viewedScheduleWeekTodoKey();
-  if (scheduleWeekTodoLoadedKey && scheduleWeekTodoLoadedKey !== viewKey) {
-    flushScheduleWeekTodos();
-    closeScheduleWeekTodoMove();
+  const viewKey = view.viewKey();
+  if (view.loadedKey && view.loadedKey !== viewKey) {
+    flushWeekTodo(view);
+    closeWeekTodoMove(view);
   }
-  if (!scheduleWeekTodoEditMode) {
-    scheduleWeekTodoLoadedKey = viewKey;
-  } else if (!scheduleWeekTodoLoadedKey) {
-    scheduleWeekTodoLoadedKey = viewKey;
+  const peer = peerWeekTodoView(view);
+  if (peer.editMode && peer.loadedKey === viewKey && peer.draft) {
+    view.editMode = true;
+    view.draft = peer.draft;
+    view.loadedKey = viewKey;
+  } else if (!view.editMode) {
+    view.loadedKey = viewKey;
+    view.draft = null;
+  } else if (!view.loadedKey) {
+    view.loadedKey = viewKey;
   }
-  const bucket = currentScheduleWeekTodoBucket();
+  updateWeekTodoEditButtons(view);
+  const bucket = view.editMode && view.draft
+    ? view.draft
+    : getScheduleWeekTodoBucket(viewKey);
   const items = bucket.items;
   const doneCount = items.filter((item) => Boolean(bucket.checked[item.id])).length;
-  scheduleWeekTodoTitle.textContent = formatScheduleWeekTodoTitle(viewKey);
-  scheduleWeekTodoCount.textContent = `${doneCount}/${items.length}`;
-  scheduleWeekTodoList.replaceChildren();
+  view.titleEl.textContent = formatScheduleWeekTodoTitle(viewKey);
+  view.countEl.textContent = `${doneCount}/${items.length}`;
+  view.listEl.replaceChildren();
   items.forEach((item) => {
     const done = Boolean(bucket.checked[item.id]);
-    if (scheduleWeekTodoEditMode) {
+    if (view.editMode) {
       const row = document.createElement("div");
       row.className = "clean-item is-editing has-day-actions";
       if (done) {
@@ -9382,6 +9663,10 @@ function renderScheduleWeekTodoList() {
       input.value = item.label;
       input.maxLength = 40;
       input.setAttribute("aria-label", "할 일 이름");
+      input.addEventListener("input", () => {
+        syncWeekTodoDraftFromDom(view);
+        mirrorWeekTodoInputs(view);
+      });
       const move = document.createElement("button");
       move.type = "button";
       move.className = "day-todo-move-btn";
@@ -9389,7 +9674,7 @@ function renderScheduleWeekTodoList() {
       move.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
-        openScheduleWeekTodoMove(item.id, move);
+        openWeekTodoMove(view, item.id, move);
       });
       const remove = document.createElement("button");
       remove.type = "button";
@@ -9399,10 +9684,10 @@ function renderScheduleWeekTodoList() {
       remove.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
-        removeScheduleWeekTodoDraftItem(item.id);
+        removeWeekTodoDraftItem(view, item.id);
       });
       row.append(input, move, remove);
-      scheduleWeekTodoList.appendChild(row);
+      view.listEl.appendChild(row);
       return;
     }
     const box = document.createElement("span");
@@ -9421,11 +9706,14 @@ function renderScheduleWeekTodoList() {
     label.textContent = item.label;
     button.append(box, label);
     button.addEventListener("click", () => {
-      setScheduleWeekTodoChecked(item.id, !done);
-      renderScheduleWeekTodoList();
+      setWeekTodoChecked(view, item.id, !done);
     });
-    scheduleWeekTodoList.appendChild(button);
+    view.listEl.appendChild(button);
   });
+}
+
+function renderScheduleWeekTodoList() {
+  renderBothWeekTodoLists();
 }
 
 function refreshScheduleDayTodoForClock() {
@@ -12808,6 +13096,8 @@ function logout() {
   closeLanguageDayTodoDelete();
   flushScheduleWeekTodos();
   closeScheduleWeekTodoMove();
+  flushRoutineWeekTodos();
+  closeRoutineWeekTodoMove();
   flushScheduleDayTodos();
   closeScheduleDayTodoMove();
   flushPersonalHomePushNow();
@@ -14990,6 +15280,19 @@ scheduleWeekTodoMovePrev?.addEventListener("click", () => shiftScheduleWeekTodoM
 scheduleWeekTodoMoveNext?.addEventListener("click", () => shiftScheduleWeekTodoMoveMonth(1));
 scheduleWeekTodoMoveCancel?.addEventListener("click", () => closeScheduleWeekTodoMove());
 scheduleWeekTodoMoveConfirm?.addEventListener("click", () => confirmScheduleWeekTodoMove());
+routineWeekTodoAddBtn?.addEventListener("click", () => {
+  addWeekTodoItem(routineWeekTodoView);
+});
+routineWeekTodoEditBtn?.addEventListener("click", () => {
+  enterWeekTodoEditMode(routineWeekTodoView);
+});
+routineWeekTodoSaveBtn?.addEventListener("click", () => {
+  saveWeekTodoFromEditor(routineWeekTodoView);
+});
+routineWeekTodoMovePrev?.addEventListener("click", () => shiftWeekTodoMoveMonth(routineWeekTodoView, -1));
+routineWeekTodoMoveNext?.addEventListener("click", () => shiftWeekTodoMoveMonth(routineWeekTodoView, 1));
+routineWeekTodoMoveCancel?.addEventListener("click", () => closeRoutineWeekTodoMove());
+routineWeekTodoMoveConfirm?.addEventListener("click", () => confirmWeekTodoMove(routineWeekTodoView));
 langDayTodoAddBtn?.addEventListener("click", () => {
   addLanguageDayTodoItem();
 });
@@ -15046,6 +15349,15 @@ document.addEventListener("click", (event) => {
     return;
   }
   closeScheduleWeekTodoMove();
+});
+document.addEventListener("click", (event) => {
+  if (!routineWeekTodoMove || routineWeekTodoMove.hidden) {
+    return;
+  }
+  if (event.target.closest("#routineWeekTodoMove, #routineWeekTodoList .day-todo-move-btn")) {
+    return;
+  }
+  closeRoutineWeekTodoMove();
 });
 document.addEventListener("click", (event) => {
   if (!scheduleDayTodoMove || scheduleDayTodoMove.hidden) {

@@ -1673,14 +1673,30 @@ body:has(.shared-page:not([hidden])) {
 }
 
 #routineRight {
-  flex: 0 0 auto;
-  width: max-content;
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
   max-width: 100%;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 16px;
 }
 
 #routineBox {
   width: max-content;
   max-width: 100%;
+  flex: 0 0 auto;
+}
+
+#routineWeekTodoBox {
+  flex: 1 1 240px;
+  width: auto;
+  min-width: 220px;
+}
+
+#routineWeekTodoList {
+  flex: 1 1 auto;
+  min-height: 176px;
 }
 
 #routineLeft > .side-panel__box {
@@ -2141,9 +2157,16 @@ body:has(.shared-page:not([hidden])) {
   .routine-col,
   #routineLeft,
   #routineRight,
-  #routineBox {
+  #routineBox,
+  #routineWeekTodoBox {
     width: 100%;
     flex: none;
+    max-width: none;
+    min-width: 0;
+  }
+
+  #routineRight {
+    flex-direction: column;
   }
 
   #routineMemoBox {
