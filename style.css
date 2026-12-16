@@ -4171,6 +4171,7 @@ body:has(.shared-page:not([hidden])) {
     order: 1;
   }
 
+  #workoutView #workoutFightingBox,
   #workoutView .workout-side-top {
     order: 2;
   }
@@ -4483,6 +4484,16 @@ body:has(.shared-page:not([hidden])) {
   flex: 0 1 auto;
   max-height: none;
   overflow: auto;
+}
+
+#workoutFightingBox {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+.workout-fighting-input {
+  flex: 0 0 auto;
+  min-height: 96px;
 }
 
 .workout-side-top {

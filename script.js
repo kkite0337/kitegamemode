@@ -30,6 +30,7 @@ const DEV_GOALS_KEY = "kitegamemode-dev-goals";
 const WORKOUT_ENTRIES_KEY = "kitegamemode-workout-entries";
 const WORKOUT_GOALS_KEY = "kitegamemode-workout-goals";
 const WORKOUT_PLANS_KEY = "kitegamemode-workout-plans";
+const WORKOUT_FIGHTING_MEMO_KEY = "kitegamemode-workout-fighting-memo";
 const ROUTINE_DAY_LABELS = ["월", "화", "수", "목", "금", "토", "일"];
 const ROUTINE_MATRIX_GROUPS = [
   [
@@ -474,6 +475,7 @@ let selectedWorkoutDateKey = null;
 let workoutChartIndex = 0;
 let workoutGoalEdit = false;
 let workoutPlanEdit = false;
+let workoutFightingMemoDirty = false;
 let workoutDayEditing = false;
 let workoutFormDate = todayDate();
 let editingWorkoutId = null;
@@ -767,6 +769,7 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   WORKOUT_ENTRIES_KEY,
   WORKOUT_GOALS_KEY,
   WORKOUT_PLANS_KEY,
+  WORKOUT_FIGHTING_MEMO_KEY,
 ]);
 
 function writeJson(key, value) {
@@ -3612,6 +3615,7 @@ function collectPersonalHomeState() {
     workoutEntries: loadWorkoutEntries(),
     workoutGoals: loadWorkoutGoals(),
     workoutPlans: loadWorkoutPlans(),
+    workoutFightingMemo: readWorkoutFightingMemoForSync(),
     economyAchieveGoals: loadEconomyAchieveGoals(),
     devEntries: loadDevEntries(),
     devDayTodos,
@@ -3660,6 +3664,7 @@ function applyPersonalHomeState(payload) {
     writePersonalStorageKey(WORKOUT_ENTRIES_KEY, next.workoutEntries);
     writePersonalStorageKey(WORKOUT_GOALS_KEY, next.workoutGoals);
     writePersonalStorageKey(WORKOUT_PLANS_KEY, next.workoutPlans);
+    writePersonalStorageKey(WORKOUT_FIGHTING_MEMO_KEY, next.workoutFightingMemo);
     writePersonalStorageKey(ECONOMY_ACHIEVE_GOALS_KEY, next.economyAchieveGoals);
     writePersonalStorageKey(DEV_ENTRIES_KEY, next.devEntries);
     writePersonalStorageKey(DEV_DAY_TODOS_KEY, next.devDayTodos);
@@ -3776,6 +3781,10 @@ function normalizePersonalHomePayload(raw) {
       source.workoutPlans == null
         ? loadWorkoutPlans()
         : normalizeWorkoutPlans(source.workoutPlans),
+    workoutFightingMemo:
+      typeof source.workoutFightingMemo === "string"
+        ? memoPlainText(source.workoutFightingMemo)
+        : loadWorkoutFightingMemo(),
     economyAchieveGoals:
       source.economyAchieveGoals == null
         ? loadEconomyAchieveGoals()
@@ -4232,6 +4241,13 @@ function autosavePersonalMemos() {
         loaded.year,
         loaded.monthIndex,
       );
+    }
+  }
+  if (workoutFightingMemoDirty) {
+    const fighting = document.getElementById("workoutFightingInput");
+    if (fighting) {
+      saveWorkoutFightingMemo(fighting.value);
+      workoutFightingMemoDirty = false;
     }
   }
 }
@@ -11712,6 +11728,31 @@ function workoutRunSvg(name, attrs) {
   return el;
 }
 
+function loadWorkoutFightingMemo() {
+  const value = readJson(WORKOUT_FIGHTING_MEMO_KEY, "");
+  return typeof value === "string" ? memoPlainText(value) : "";
+}
+
+function readWorkoutFightingMemoForSync() {
+  const input = document.getElementById("workoutFightingInput");
+  if (workoutFightingMemoDirty && input) {
+    return memoPlainText(input.value);
+  }
+  return loadWorkoutFightingMemo();
+}
+
+function saveWorkoutFightingMemo(text) {
+  writeJson(WORKOUT_FIGHTING_MEMO_KEY, memoPlainText(text));
+}
+
+function renderWorkoutFightingMemo() {
+  const input = document.getElementById("workoutFightingInput");
+  if (!input || document.activeElement === input) {
+    return;
+  }
+  input.value = loadWorkoutFightingMemo();
+}
+
 function renderWorkoutRunChart() {
   const body = document.getElementById("workoutRunBody");
   if (!body) {
@@ -12034,6 +12075,7 @@ function renderWorkoutCalendar() {
   renderWorkoutWeekAchieve();
   renderWorkoutWeekPlan();
   renderWorkoutSelectedDayPanels();
+  renderWorkoutFightingMemo();
   renderWorkoutRunChart();
 }
 
@@ -14064,8 +14106,12 @@ langMonthMemoInput?.addEventListener("input", () => {
   organizeImproveInput,
   economyMonthMemoInput,
   langMonthMemoInput,
+  document.getElementById("workoutFightingInput"),
 ].forEach((input) => {
   input?.addEventListener("input", () => {
+    if (input.id === "workoutFightingInput") {
+      workoutFightingMemoDirty = true;
+    }
     queueMemoAutosave();
   });
   input?.addEventListener("blur", () => {

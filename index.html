@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-507";
+      const BUILD = "20260301-508";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-507">
+  <link rel="stylesheet" href="style.css?v=20260301-508">
 </head>
 <body>
   <main class="app">
@@ -838,7 +838,19 @@
               <div id="workoutRunBody"></div>
             </section>
           </div>
-          <aside class="side-panel" aria-label="운동 달성률, 주간 계획과 선택한 날짜">
+          <aside class="side-panel" aria-label="운동 메모, 달성률, 주간 계획과 선택한 날짜">
+            <section class="side-panel__box side-panel__box--memo" id="workoutFightingBox" aria-label="화이팅">
+              <div class="side-box-head">
+                <h2 class="side-box-title">화이팅!</h2>
+              </div>
+              <textarea
+                id="workoutFightingInput"
+                class="routine-memo-input workout-fighting-input"
+                rows="4"
+                placeholder="메모를 작성하세요"
+                aria-label="화이팅 메모"
+              ></textarea>
+            </section>
             <div class="workout-side-top">
             <div class="side-panel__box side-panel__box--rate" id="workoutAchieveBox">
               <div class="side-box-head">
@@ -1366,6 +1378,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-451"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-507"></script>
+  <script src="script.js?v=20260301-508"></script>
 </body>
 </html>
