@@ -14098,15 +14098,16 @@ function buildWorkoutPdfLogTable(left, right) {
 }
 
 function workoutPdfLogRowsPerColumn(tableWrap) {
-  const pageHeight = 1064;
   const head = tableWrap.querySelector("thead")?.getBoundingClientRect().height || 32;
-  const row = tableWrap.querySelector("tbody tr")?.getBoundingClientRect().height || 30;
+  const bodyRows = [...tableWrap.querySelectorAll("tbody tr")];
+  const row = bodyRows[0]?.getBoundingClientRect().height || 30;
   const used = tableWrap.getBoundingClientRect().height;
-  const chrome = Math.max(0, used - head - row);
+  const bodyHeight = bodyRows.reduce((sum, item) => sum + item.getBoundingClientRect().height, 0);
+  const chrome = Math.max(0, used - head - bodyHeight);
   if (!(row > 0)) {
     return 28;
   }
-  return Math.max(1, Math.floor((pageHeight - head - chrome - 8) / row));
+  return Math.max(1, Math.floor((PDF_PAGE_PX - PDF_PAGE_SLACK - head - chrome) / row));
 }
 
 function layoutWorkoutPdfLog(root, perColumn) {
@@ -14119,29 +14120,45 @@ function layoutWorkoutPdfLog(root, perColumn) {
   }
   let capacity = perColumn;
   if (!capacity) {
-    first.replaceChildren(buildWorkoutPdfLogTable(rows.slice(0, 1), []));
+    first.replaceChildren(buildWorkoutPdfLogTable(rows.slice(0, 2), []));
     capacity = workoutPdfLogRowsPerColumn(first.querySelector(".pdf-table-wrap"));
   }
-  root.querySelectorAll(".pdf-workout-log").forEach((section, index) => {
-    if (index > 0) {
-      section.remove();
+  const place = () => {
+    root.querySelectorAll(".pdf-workout-log").forEach((section, index) => {
+      if (index > 0) {
+        section.remove();
+      }
+    });
+    const perPage = capacity * 2;
+    const pageCount = Math.max(1, Math.ceil(rows.length / perPage));
+    let previous = first;
+    for (let page = 0; page < pageCount; page += 1) {
+      const section = page === 0 ? first : document.createElement("section");
+      if (page > 0) {
+        section.className = "pdf-workout-log pdf-page-break";
+        previous.after(section);
+        previous = section;
+      }
+      const start = page * perPage;
+      section.replaceChildren(buildWorkoutPdfLogTable(
+        rows.slice(start, start + capacity),
+        rows.slice(start + capacity, start + perPage),
+      ));
     }
-  });
-  const perPage = capacity * 2;
-  const pageCount = Math.max(1, Math.ceil(rows.length / perPage));
-  let previous = first;
-  for (let page = 0; page < pageCount; page += 1) {
-    const section = page === 0 ? first : document.createElement("section");
-    if (page > 0) {
-      section.className = "pdf-workout-log pdf-page-break";
-      previous.after(section);
-      previous = section;
+  };
+  place();
+  if (!perColumn) {
+    const limit = PDF_PAGE_PX - PDF_PAGE_SLACK;
+    for (let guard = 0; guard < 8; guard += 1) {
+      const tooTall = [...root.querySelectorAll(".pdf-workout-log")].some(
+        (section) => section.getBoundingClientRect().height > limit,
+      );
+      if (!tooTall || capacity <= 1) {
+        break;
+      }
+      capacity -= 1;
+      place();
     }
-    const start = page * perPage;
-    section.replaceChildren(buildWorkoutPdfLogTable(
-      rows.slice(start, start + capacity),
-      rows.slice(start + capacity, start + perPage),
-    ));
   }
 }
 
