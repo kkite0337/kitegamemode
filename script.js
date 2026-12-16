@@ -11211,13 +11211,27 @@ function appendWorkoutDayLine(col, text, mark) {
   col.appendChild(line);
 }
 
-function appendWorkoutDayCard(list, placeLabel, color, times, exercises) {
+function appendWorkoutExerciseLine(parent, item) {
+  if (item.mark) {
+    appendWorkoutDayLine(parent, item.text || "", {
+      text: item.mark,
+      color: item.markColor || "",
+      plain: Boolean(item.markPlain),
+    });
+    return;
+  }
+  appendWorkoutDayLine(parent, item.text);
+}
+
+function appendWorkoutDayCard(list, placeLabel, color, times, exercises, groups) {
   const place = document.createElement("p");
   place.className = "workout-day-place";
   place.style.color = color;
   place.textContent = placeLabel;
   list.appendChild(place);
-  if (!times.length && !exercises.length) {
+  const exerciseGroups = groups || [];
+  const hasExercises = exerciseGroups.some((group) => group.length) || Boolean(exercises?.length);
+  if (!times.length && !hasExercises) {
     return;
   }
   const card = document.createElement("article");
@@ -11225,21 +11239,24 @@ function appendWorkoutDayCard(list, placeLabel, color, times, exercises) {
   const cols = document.createElement("div");
   cols.className = "workout-day-log__cols";
   const timeCol = document.createElement("div");
-  timeCol.className = "workout-day-log__col";
+  timeCol.className = "workout-day-log__col workout-day-log__col--time";
   const exerciseCol = document.createElement("div");
   exerciseCol.className = "workout-day-log__col";
   times.forEach((item) => appendWorkoutDayLine(timeCol, item.label, { text: item.time }));
-  exercises.forEach((item) => {
-    if (item.mark) {
-      appendWorkoutDayLine(exerciseCol, item.text || "", {
-        text: item.mark,
-        color: item.markColor || "",
-        plain: Boolean(item.markPlain),
-      });
-      return;
-    }
-    appendWorkoutDayLine(exerciseCol, item.text);
-  });
+  if (groups) {
+    exerciseCol.classList.add("is-grouped");
+    exerciseGroups.forEach((group) => {
+      if (!group.length) {
+        return;
+      }
+      const block = document.createElement("div");
+      block.className = "workout-day-log__group";
+      group.forEach((item) => appendWorkoutExerciseLine(block, item));
+      exerciseCol.appendChild(block);
+    });
+  } else {
+    exercises.forEach((item) => appendWorkoutExerciseLine(exerciseCol, item));
+  }
   cols.append(timeCol, exerciseCol);
   card.appendChild(cols);
   list.appendChild(card);
@@ -11260,16 +11277,16 @@ function appendWorkoutLogSummary(list, log) {
         times.push({ time, label });
       }
     });
-    const exercises = [];
+    const groups = [];
     if (gym.stretch?.enabled) {
-      exercises.push({ mark: "스트레칭", text: gym.stretch.note || "" });
+      groups.push([{ mark: "스트레칭", text: gym.stretch.note || "" }]);
     }
     GYM_STRENGTH_GROUPS.forEach((group) => {
       const saved = gym.strength?.[group.id];
       if (!saved?.enabled) {
         return;
       }
-      exercises.push({ mark: group.active });
+      const lines = [{ mark: group.active }];
       group.moves.forEach(([moveId, moveLabel]) => {
         const move = saved.moves?.[moveId];
         if (!move) {
@@ -11280,27 +11297,29 @@ function appendWorkoutLogSummary(list, log) {
         if (move.reps) bits.push(`${move.reps}개`);
         if (move.kg) bits.push(`${move.kg}KG`);
         if (bits.length) {
-          exercises.push({ text: `${moveLabel} ${bits.join(" ")}` });
+          lines.push({ text: `${moveLabel} ${bits.join(" ")}` });
         }
       });
+      groups.push(lines);
     });
     if (gym.cardio?.enabled) {
       const cardio = gym.cardio;
+      const lines = [{ mark: "유산소" }];
       const duration = cardio.minute || cardio.second ? `${cardio.minute || "0"}:${cardio.second || "0"}` : "";
       const distance = cardio.distance ? `${cardio.distance}KM` : "";
       const speed = cardio.speed ? `${cardio.speed}KM/H` : "";
       const calorie = cardio.calorie ? `${cardio.calorie}KCAL` : "";
       const timeDistance = [duration, distance].filter(Boolean).join(" ");
       const speedCalorie = [speed, calorie].filter(Boolean).join(" ");
-      exercises.push({ mark: "유산소" });
       if (timeDistance) {
-        exercises.push({ text: timeDistance });
+        lines.push({ text: timeDistance });
       }
       if (speedCalorie) {
-        exercises.push({ text: speedCalorie });
+        lines.push({ text: speedCalorie });
       }
+      groups.push(lines);
     }
-    appendWorkoutDayCard(list, "헬스장", color, times, exercises);
+    appendWorkoutDayCard(list, "헬스장", color, times, null, groups);
     rendered = true;
   }
   if (home?.enabled) {
