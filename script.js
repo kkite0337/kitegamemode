@@ -161,6 +161,7 @@ const addMemoBtn = document.getElementById("addMemoBtn");
 const pdfBtn = document.getElementById("pdfBtn");
 const langPdfBtn = document.getElementById("langPdfBtn");
 const routinePdfBtn = document.getElementById("routinePdfBtn");
+const workoutPdfBtn = document.getElementById("workoutPdfBtn");
 const homeHeader = document.getElementById("homeHeader");
 const calendarView = document.getElementById("calendarView");
 const memoView = document.getElementById("memoView");
@@ -13668,8 +13669,8 @@ async function savePdfFromRoot(root, filename, button) {
   }
 }
 
-function workoutPdfFilename(year = workoutViewYear, monthIndex = workoutViewMonth) {
-  return `운동 _ ${year}년 ${pad2(monthIndex + 1)}월.pdf`;
+function workoutPdfFilename(year = workoutViewYear) {
+  return `운동 _ ${year}년.pdf`;
 }
 
 function workoutItemsForEntry(entry) {
@@ -13852,7 +13853,7 @@ function splitWrappedTable(root, wrapSelector, blockSelector) {
   });
 }
 
-function buildWorkoutPdfSheet(year, monthIndex) {
+function buildWorkoutPdfSheet(year) {
   const host = document.createElement("div");
   host.className = "pdf-host";
   host.setAttribute("aria-hidden", "true");
@@ -13862,44 +13863,19 @@ function buildWorkoutPdfSheet(year, monthIndex) {
 
   const title = document.createElement("h1");
   title.className = "pdf-title";
-  title.textContent = `${year}년 ${monthIndex + 1}월`;
+  title.textContent = `${year}년`;
   root.appendChild(title);
-
-  const achieve = document.createElement("div");
-  achieve.className = "pdf-workout-achieve";
-  const { counts } = workoutCountsInMonth(year, monthIndex);
-  WORKOUT_CATEGORIES.forEach((category) => {
-    achieve.appendChild(
-      buildWorkoutAchieveCard(
-        category,
-        counts[category.id] || 0,
-        workoutGoalFor(category.id, year, monthIndex),
-      ),
-    );
-  });
-  root.appendChild(achieve);
-
-  const days = workoutDaysInMonth(year, monthIndex);
-  if (!days.length) {
-    const empty = document.createElement("p");
-    empty.className = "pdf-empty";
-    empty.textContent = "이번 달 작성된 운동이 없습니다.";
-    root.appendChild(empty);
-  } else {
-    root.appendChild(buildWorkoutDaysTable(days));
-  }
 
   host.appendChild(root);
   return { host, root };
 }
 
 async function downloadWorkoutMonthPdf() {
-  const { host, root } = buildWorkoutPdfSheet(workoutViewYear, workoutViewMonth);
+  const { host, root } = buildWorkoutPdfSheet(workoutViewYear);
   document.body.appendChild(host);
   try {
     await waitForPaint();
-    splitWrappedTable(root, ".pdf-workout-days-wrap", ".pdf-workout-day");
-    await savePdfFromRoot(root, workoutPdfFilename());
+    await savePdfFromRoot(root, workoutPdfFilename(), workoutPdfBtn);
   } finally {
     host.remove();
   }
@@ -14360,6 +14336,9 @@ langPdfBtn.addEventListener("click", () => {
 });
 routinePdfBtn.addEventListener("click", () => {
   downloadRoutineWeekPdf();
+});
+workoutPdfBtn?.addEventListener("click", () => {
+  downloadWorkoutMonthPdf();
 });
 memoBackBtn.addEventListener("click", closeMemoForm);
 langFormBackBtn.addEventListener("click", closeLangForm);
