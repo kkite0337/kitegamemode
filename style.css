@@ -1332,10 +1332,31 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .workout-run-chart {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
   width: 100%;
+}
+
+.workout-run-chart__tip {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #222;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px));
+}
+
+.workout-run-chart__tip[hidden] {
+  display: none;
 }
 
 .workout-run-chart__unit,
