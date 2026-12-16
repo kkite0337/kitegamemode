@@ -3215,12 +3215,18 @@ body:has(.shared-page:not([hidden])) {
 
 #workoutView .workout-run > .side-box-head {
   grid-area: head;
-  justify-content: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
 }
 
+#workoutView .workout-run > .side-box-head .side-box-title {
+  justify-self: start;
+}
+
 #workoutView .workout-run > .side-box-head .workout-run-tabs {
-  justify-content: flex-start;
+  grid-column: 2;
+  justify-content: center;
 }
 
 #workoutView .workout-run > .workout-run-ranges {
