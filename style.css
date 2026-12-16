@@ -2203,7 +2203,7 @@ body:has(.shared-page:not([hidden])) {
 
 @media (max-width: 760px) {
   .page-top-right {
-    min-height: 0;
+    min-height: 40px;
   }
 }
 
