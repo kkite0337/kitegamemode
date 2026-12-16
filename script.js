@@ -11620,6 +11620,10 @@ function workoutCardioRecords(metric) {
       month: date.getMonth(),
       day: date.getDate(),
       value,
+      time: workoutCardioMetricValue(cardio, "time"),
+      km: workoutCardioMetricValue(cardio, "km"),
+      pace: workoutCardioMetricValue(cardio, "pace"),
+      cal: workoutCardioMetricValue(cardio, "cal"),
     });
   });
   records.sort((left, right) => (
@@ -11644,8 +11648,21 @@ function workoutRunRecordText(record, metric) {
   return `${number}kcal`;
 }
 
-function workoutRunRecordTip(record, metric) {
-  return `${record.month + 1}월 ${record.day}일 ${workoutRunRecordText(record, metric)}`;
+function workoutRunMetricText(value, metric) {
+  if (value == null) {
+    return "-";
+  }
+  return workoutRunRecordText({ value }, metric);
+}
+
+function workoutRunDetail(record) {
+  return {
+    date: `${record.month + 1}월 ${record.day}일`,
+    time: workoutRunMetricText(record.time, "time"),
+    km: workoutRunMetricText(record.km, "km"),
+    pace: workoutRunMetricText(record.pace, "pace"),
+    cal: workoutRunMetricText(record.cal, "cal"),
+  };
 }
 
 function workoutRunPreferLower(metric) {
@@ -11741,8 +11758,8 @@ function renderWorkoutRunChart() {
         }
       });
       const label = showYear ? `${high.year}년 ${high.month + 1}월` : `${high.month + 1}월`;
-      highPoints.push({ x: index, value: high.value, tip: workoutRunRecordTip(high, metric) });
-      lowPoints.push({ x: index, value: low.value, tip: workoutRunRecordTip(low, metric) });
+      highPoints.push({ x: index, value: high.value, detail: workoutRunDetail(high) });
+      lowPoints.push({ x: index, value: low.value, detail: workoutRunDetail(low) });
       axisLabels = axisLabels || [];
       axisLabels.push({ x: index, text: label });
     });
@@ -11772,7 +11789,7 @@ function renderWorkoutRunChart() {
         points: current.map((record) => ({
           x: record.day,
           value: record.value,
-          tip: workoutRunRecordTip(record, metric),
+          detail: workoutRunDetail(record),
         })),
       }];
       axisLabels = current.map((record) => ({ x: record.day, text: `${record.day}일` }));
@@ -11796,8 +11813,9 @@ function renderWorkoutRunChart() {
   unit.textContent = meta.unit;
   wrap.appendChild(unit);
 
-  const width = 320;
-  const height = 176;
+  const slots = Math.max((axisLabels && axisLabels.length) || 1, 1);
+  const width = Math.min(460, Math.max(240, 150 + (slots - 1) * 34));
+  const height = 156;
   const padL = 36;
   const padR = 10;
   const padT = 12;
@@ -11832,6 +11850,8 @@ function renderWorkoutRunChart() {
 
   const svg = workoutRunSvg("svg", {
     class: "workout-run-chart__svg",
+    width,
+    height,
     viewBox: `0 0 ${width} ${height}`,
     role: "img",
     "aria-label": range === "all"
@@ -11875,9 +11895,19 @@ function renderWorkoutRunChart() {
     svg.appendChild(label);
   });
 
-  const tip = document.createElement("p");
+  const tip = document.createElement("div");
   tip.className = "workout-run-chart__tip";
   tip.hidden = true;
+  const tipDate = document.createElement("p");
+  const tipMetrics = document.createElement("p");
+  const tipTime = document.createElement("span");
+  const tipKm = document.createElement("span");
+  tipMetrics.append(tipTime, tipKm);
+  const tipExtra = document.createElement("p");
+  const tipPace = document.createElement("span");
+  const tipCal = document.createElement("span");
+  tipExtra.append(tipPace, tipCal);
+  tip.append(tipDate, tipMetrics, tipExtra);
   const moveTip = (event) => {
     const bounds = wrap.getBoundingClientRect();
     tip.style.left = `${event.clientX - bounds.left}px`;
@@ -11903,7 +11933,7 @@ function renderWorkoutRunChart() {
         stroke: "#fff",
         "stroke-width": 1.5,
       }));
-      if (!point.tip) {
+      if (!point.detail) {
         return;
       }
       const hit = workoutRunSvg("circle", {
@@ -11915,7 +11945,11 @@ function renderWorkoutRunChart() {
       });
       hit.addEventListener("pointerenter", (event) => {
         tip.hidden = false;
-        tip.textContent = point.tip;
+        tipDate.textContent = point.detail.date;
+        tipTime.textContent = point.detail.time;
+        tipKm.textContent = point.detail.km;
+        tipPace.textContent = point.detail.pace;
+        tipCal.textContent = point.detail.cal;
         moveTip(event);
       });
       hit.addEventListener("pointermove", moveTip);
