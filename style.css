@@ -4309,8 +4309,22 @@ body:has(.shared-page:not([hidden])) {
   justify-content: flex-start;
 }
 
-.workout-plan-title__short {
-  display: none;
+.workout-achieve-days {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: #222;
+}
+
+.workout-achieve-days .workout-goal-input {
+  width: 42px;
+  margin: 0 2px;
+  padding: 0 4px;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .workout-plan-list {
@@ -4439,14 +4453,6 @@ body:has(.shared-page:not([hidden])) {
     border-top: 1px solid #e7dfd0;
     padding-right: 0;
     padding-bottom: 0;
-  }
-
-  .workout-plan-title__full {
-    display: none;
-  }
-
-  .workout-plan-title__short {
-    display: inline;
   }
 
   #workoutPlanTitle {

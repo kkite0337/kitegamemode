@@ -10417,14 +10417,15 @@ function renderWorkoutWeekAchieve() {
     const label = document.createElement("p");
     label.className = "workout-achieve-label";
     label.textContent = `${place.label} 달성률`;
-    const percentEl = document.createElement("p");
-    percentEl.className = "achieve-percent";
-    percentEl.style.color = place.color;
-    percentEl.append(String(percent), "%");
     const countEl = document.createElement("p");
-    countEl.className = "achieve-count";
+    countEl.className = "workout-achieve-days";
+    const done = document.createElement("span");
+    done.className = "workout-achieve-days__done";
+    done.style.color = place.color;
+    done.textContent = `${achieved}일`;
+    countEl.append(done);
     if (workoutGoalEdit) {
-      countEl.append(`${achieved}일 / `);
+      countEl.append(" / ");
       const input = document.createElement("input");
       input.type = "number";
       input.className = "workout-goal-input";
@@ -10445,7 +10446,7 @@ function renderWorkoutWeekAchieve() {
       });
       countEl.append(input, "일");
     } else {
-      countEl.textContent = `${achieved}일 / ${goal}일`;
+      countEl.append(` / ${goal}일`);
     }
     const bar = document.createElement("div");
     bar.className = "achieve-bar";
@@ -10455,7 +10456,7 @@ function renderWorkoutWeekAchieve() {
     fill.style.width = `${Math.min(percent, 100)}%`;
     fill.style.background = place.color;
     bar.appendChild(fill);
-    col.append(label, percentEl, countEl, bar);
+    col.append(label, countEl, bar);
     row.appendChild(col);
   });
   if (editBtn) {
@@ -10521,15 +10522,8 @@ function renderWorkoutWeekPlan() {
     return;
   }
   const monday = startOfWeekMonday(parseDateKey(ensureWorkoutSelectedDateKey()));
-  const { monthIndex, week } = weekNumberInMajorityMonth(monday);
-  title.replaceChildren();
-  const fullTitle = document.createElement("span");
-  fullTitle.className = "workout-plan-title__full";
-  fullTitle.textContent = `${monthIndex + 1}월 ${week}주차 계획`;
-  const shortTitle = document.createElement("span");
-  shortTitle.className = "workout-plan-title__short";
-  shortTitle.textContent = `${week}주차 계획`;
-  title.append(fullTitle, shortTitle);
+  const { week } = weekNumberInMajorityMonth(monday);
+  title.textContent = `${week}주차 계획`;
   const plans = loadWorkoutPlans();
   list.replaceChildren();
   ROUTINE_DAY_LABELS.forEach((label, index) => {
