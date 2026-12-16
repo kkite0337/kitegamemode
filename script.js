@@ -10579,8 +10579,8 @@ const GYM_TIME_FIELDS = [
 ];
 
 const WORKOUT_PLACES = [
-  { id: "gym", label: "헬스장", color: "#d97706" },
-  { id: "home", label: "집", color: "#43a047" },
+  { id: "gym", label: "헬스장", color: "#d97706", labelColor: "#c46a05" },
+  { id: "home", label: "집", color: "#43a047", labelColor: "#348a3a" },
 ];
 
 const HOME_TIME_FIELDS = [
@@ -11217,6 +11217,9 @@ function appendWorkoutDayCard(list, placeLabel, color, times, exercises) {
   place.style.color = color;
   place.textContent = placeLabel;
   list.appendChild(place);
+  if (!times.length && !exercises.length) {
+    return;
+  }
   const card = document.createElement("article");
   card.className = "workout-day-log";
   const cols = document.createElement("div");
@@ -11225,7 +11228,7 @@ function appendWorkoutDayCard(list, placeLabel, color, times, exercises) {
   timeCol.className = "workout-day-log__col";
   const exerciseCol = document.createElement("div");
   exerciseCol.className = "workout-day-log__col";
-  times.forEach((item) => appendWorkoutDayLine(timeCol, item.label, { color, text: item.time }));
+  times.forEach((item) => appendWorkoutDayLine(timeCol, item.label, { text: item.time }));
   exercises.forEach((item) => {
     if (item.mark) {
       appendWorkoutDayLine(exerciseCol, item.text || "", {
@@ -11248,7 +11251,8 @@ function appendWorkoutLogSummary(list, log) {
   const gym = shown === "gym" ? log?.gym : null;
   const home = shown === "home" ? log?.home : null;
   if (gym?.enabled) {
-    const color = WORKOUT_PLACES.find((item) => item.id === "gym")?.color || "#d97706";
+    const placeMeta = WORKOUT_PLACES.find((item) => item.id === "gym");
+    const color = placeMeta?.labelColor || "#c46a05";
     const times = [];
     GYM_TIME_FIELDS.forEach(([key, label]) => {
       const time = formatWorkoutClock(gym.times?.[key]);
@@ -11276,12 +11280,7 @@ function appendWorkoutLogSummary(list, log) {
         if (move.reps) bits.push(`${move.reps}개`);
         if (move.kg) bits.push(`${move.kg}KG`);
         if (bits.length) {
-          exercises.push({
-            mark: moveLabel,
-            markColor: color,
-            markPlain: true,
-            text: bits.join(" "),
-          });
+          exercises.push({ text: `${moveLabel} ${bits.join(" ")}` });
         }
       });
     });
@@ -11301,13 +11300,12 @@ function appendWorkoutLogSummary(list, log) {
         exercises.push({ text: speedCalorie });
       }
     }
-    if (times.length || exercises.length) {
-      appendWorkoutDayCard(list, "헬스장", color, times, exercises);
-      rendered = true;
-    }
+    appendWorkoutDayCard(list, "헬스장", color, times, exercises);
+    rendered = true;
   }
   if (home?.enabled) {
-    const color = WORKOUT_PLACES.find((item) => item.id === "home")?.color || "#43a047";
+    const placeMeta = WORKOUT_PLACES.find((item) => item.id === "home");
+    const color = placeMeta?.labelColor || "#348a3a";
     const times = [];
     HOME_TIME_FIELDS.forEach(([key, label]) => {
       const time = formatWorkoutClock(home.times?.[key]);
@@ -11321,10 +11319,8 @@ function appendWorkoutLogSummary(list, log) {
         exercises.push({ mark: label });
       }
     });
-    if (times.length || exercises.length) {
-      appendWorkoutDayCard(list, "집", color, times, exercises);
-      rendered = true;
-    }
+    appendWorkoutDayCard(list, "집", color, times, exercises);
+    rendered = true;
   }
   return rendered;
 }

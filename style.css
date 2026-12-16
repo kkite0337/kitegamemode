@@ -4313,8 +4313,15 @@ body:has(.shared-page:not([hidden])) {
   color: #222;
 }
 
-#workoutSelectedDayTitle,
-.workout-day-place {
+#workoutSelectedDayBox {
+  gap: 6px;
+}
+
+#workoutSelectedDayList {
+  gap: 6px;
+}
+
+#workoutSelectedDayTitle {
   font-size: 15px;
   font-weight: 800;
   line-height: 1.2;
@@ -4322,6 +4329,9 @@ body:has(.shared-page:not([hidden])) {
 
 .workout-day-place {
   margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
   color: #222;
 }
 
