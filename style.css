@@ -4291,7 +4291,7 @@ body:has(.shared-page:not([hidden])) {
 
 .workout-side-top {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(188px, 210px);
   gap: 12px;
   align-items: stretch;
   flex: 0 0 auto;
@@ -4311,15 +4311,19 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .workout-plan-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr);
   align-items: center;
-  gap: 6px 10px;
+  column-gap: 8px;
   min-width: 0;
   font-size: 13px;
   font-weight: 800;
   line-height: 1.35;
   color: #222;
+}
+
+.workout-plan-day {
+  width: 4.5em;
 }
 
 .workout-plan-day.is-sat {
@@ -4331,17 +4335,20 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .workout-plan-options {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: max-content max-content;
   align-items: center;
-  gap: 8px;
+  justify-self: end;
+  column-gap: 10px;
 }
 
 .workout-plan-option {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: 14px max-content;
   align-items: center;
-  gap: 4px;
+  column-gap: 4px;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .workout-plan-option input {
@@ -4349,7 +4356,9 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .workout-plan-choice {
+  justify-self: end;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .workout-achieve-row {
