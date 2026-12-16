@@ -11320,6 +11320,24 @@ function openWorkoutLogForm() {
   headerActions.classList.add("is-empty");
 }
 
+function deleteWorkoutEntry() {
+  const date = ensureWorkoutSelectedDateKey();
+  const existing = workoutEntryForDate(date);
+  if (!existing) {
+    showToast("이 날짜의 운동 기록이 없습니다");
+    return;
+  }
+  if (!window.confirm("이 날짜의 운동 기록을 모두 삭제할까요?")) {
+    return;
+  }
+  const entries = loadWorkoutEntries().filter((entry) => entry.date !== date);
+  if (!saveWorkoutEntries(entries)) {
+    return;
+  }
+  showToast("이 날짜의 운동 기록을 삭제했습니다");
+  closeWorkoutForm();
+}
+
 function saveWorkoutEntry() {
   const log = readWorkoutLogForm();
   if (!log) {
@@ -13630,6 +13648,7 @@ document.getElementById("workoutForm")?.addEventListener("click", (event) => {
 });
 workoutFormBackBtn?.addEventListener("click", () => closeWorkoutForm());
 workoutFormSaveBtn?.addEventListener("click", () => saveWorkoutEntry());
+document.getElementById("workoutFormDeleteBtn")?.addEventListener("click", () => deleteWorkoutEntry());
 workoutChartPrev?.addEventListener("click", () => shiftWorkoutChart(-1));
 workoutChartNext?.addEventListener("click", () => shiftWorkoutChart(1));
 document.getElementById("workoutGoalEditBtn")?.addEventListener("click", () => {
