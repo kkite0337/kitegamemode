@@ -4718,12 +4718,20 @@ body:has(.shared-page:not([hidden])) {
   }
 
   #workoutPlanBox {
-    justify-content: center;
-    align-items: flex-start;
+    justify-content: flex-start;
+    align-items: stretch;
+  }
+
+  #workoutPlanBox .side-box-head {
+    flex: 0 0 auto;
+    width: 100%;
   }
 
   .workout-plan-list {
+    flex: 1 1 auto;
+    justify-content: center;
     align-items: flex-start;
+    width: 100%;
   }
 
   .workout-plan-day {
