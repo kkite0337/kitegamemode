@@ -11585,14 +11585,6 @@ function workoutCardioMetricValue(cardio, metric) {
   return workoutCardioNumber(cardio.calorie);
 }
 
-function workoutRunMonthName(year, monthIndex, seriesList) {
-  const years = new Set(seriesList.map((series) => series.year));
-  if (years.size > 1) {
-    return `${year}년 ${monthIndex + 1}월`;
-  }
-  return `${monthIndex + 1}월`;
-}
-
 function formatWorkoutRunMinutes(value) {
   const totalSeconds = Math.round(value * 60);
   const minutes = Math.floor(totalSeconds / 60);
@@ -11958,28 +11950,6 @@ function renderWorkoutRunChart() {
   });
   wrap.appendChild(svg);
   wrap.appendChild(tip);
-
-  if (range !== "all") {
-    const legend = document.createElement("div");
-    legend.className = "workout-run-chart__legend";
-    seriesList.forEach((series) => {
-      const key = document.createElement("p");
-      key.className = "workout-run-chart__key";
-      const swatch = document.createElement("span");
-      swatch.className = "workout-run-chart__swatch";
-      swatch.style.background = series.color;
-      const name = document.createElement("span");
-      if (series.legend) {
-        name.textContent = series.legend;
-      } else {
-        const monthName = workoutRunMonthName(series.year, series.month, seriesList);
-        name.textContent = series.tag ? `${monthName} · ${series.tag}` : monthName;
-      }
-      key.append(swatch, name);
-      legend.appendChild(key);
-    });
-    wrap.appendChild(legend);
-  }
   body.appendChild(wrap);
 }
 
