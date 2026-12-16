@@ -13824,10 +13824,12 @@ if (workoutCalendarPrev) {
 if (workoutCalendarNext) {
   workoutCalendarNext.addEventListener("click", () => shiftWorkoutMonth(1));
 }
-document.querySelectorAll(".workout-run-tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".workout-run-tab").forEach((item) => {
-      item.classList.toggle("is-active", item === tab);
+document.querySelectorAll(".workout-run-tabs, .workout-run-ranges").forEach((nav) => {
+  nav.querySelectorAll(".workout-run-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      nav.querySelectorAll(".workout-run-tab").forEach((item) => {
+        item.classList.toggle("is-active", item === tab);
+      });
     });
   });
 });
