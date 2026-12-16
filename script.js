@@ -14065,8 +14065,7 @@ function workoutYearCardioRows(year) {
   return rows;
 }
 
-function buildWorkoutPdfLogTable(year) {
-  const rows = workoutYearCardioRows(year);
+function buildWorkoutPdfLogTable(left, right) {
   const wrap = document.createElement("div");
   wrap.className = "pdf-table-wrap";
   const table = document.createElement("table");
@@ -14080,10 +14079,11 @@ function buildWorkoutPdfLogTable(year) {
   const thead = document.createElement("thead");
   thead.appendChild(head);
   const tbody = document.createElement("tbody");
-  for (let index = 0; index < rows.length; index += 2) {
+  const count = Math.max(left.length, right.length);
+  for (let index = 0; index < count; index += 1) {
     const tr = document.createElement("tr");
     tr.className = "pdf-record";
-    [rows[index], rows[index + 1] || null].forEach((row) => {
+    [left[index] || null, right[index] || null].forEach((row) => {
       ["label", "time", "speed", "distance", "calorie"].forEach((key) => {
         const cell = document.createElement("td");
         cell.textContent = row ? row[key] : "";
@@ -14095,6 +14095,54 @@ function buildWorkoutPdfLogTable(year) {
   table.append(thead, tbody);
   wrap.appendChild(table);
   return wrap;
+}
+
+function workoutPdfLogRowsPerColumn(tableWrap) {
+  const pageHeight = 1064;
+  const head = tableWrap.querySelector("thead")?.getBoundingClientRect().height || 32;
+  const row = tableWrap.querySelector("tbody tr")?.getBoundingClientRect().height || 30;
+  const used = tableWrap.getBoundingClientRect().height;
+  const chrome = Math.max(0, used - head - row);
+  if (!(row > 0)) {
+    return 28;
+  }
+  return Math.max(1, Math.floor((pageHeight - head - chrome - 8) / row));
+}
+
+function layoutWorkoutPdfLog(root, perColumn) {
+  const title = root.querySelector(".pdf-title");
+  const year = Number(String(title?.textContent || "").replace("년", ""));
+  const rows = workoutYearCardioRows(year);
+  const first = root.querySelector(".pdf-workout-log");
+  if (!first) {
+    return;
+  }
+  let capacity = perColumn;
+  if (!capacity) {
+    first.replaceChildren(buildWorkoutPdfLogTable(rows.slice(0, 1), []));
+    capacity = workoutPdfLogRowsPerColumn(first.querySelector(".pdf-table-wrap"));
+  }
+  root.querySelectorAll(".pdf-workout-log").forEach((section, index) => {
+    if (index > 0) {
+      section.remove();
+    }
+  });
+  const perPage = capacity * 2;
+  const pageCount = Math.max(1, Math.ceil(rows.length / perPage));
+  let previous = first;
+  for (let page = 0; page < pageCount; page += 1) {
+    const section = page === 0 ? first : document.createElement("section");
+    if (page > 0) {
+      section.className = "pdf-workout-log pdf-page-break";
+      previous.after(section);
+      previous = section;
+    }
+    const start = page * perPage;
+    section.replaceChildren(buildWorkoutPdfLogTable(
+      rows.slice(start, start + capacity),
+      rows.slice(start + capacity, start + perPage),
+    ));
+  }
 }
 
 function buildWorkoutPdfSheet(year) {
@@ -14130,7 +14178,7 @@ function buildWorkoutPdfSheet(year) {
 
   const log = document.createElement("section");
   log.className = "pdf-workout-log pdf-page-break";
-  log.appendChild(buildWorkoutPdfLogTable(year));
+  log.appendChild(buildWorkoutPdfLogTable([], []));
   root.appendChild(log);
 
   host.appendChild(root);
@@ -14142,6 +14190,7 @@ async function downloadWorkoutMonthPdf() {
   document.body.appendChild(host);
   try {
     await waitForPaint();
+    layoutWorkoutPdfLog(root);
     await rasterizeWorkoutPdfCharts(root);
     await savePdfFromRoot(root, workoutPdfFilename(), workoutPdfBtn);
   } finally {
