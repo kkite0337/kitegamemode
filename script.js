@@ -10465,7 +10465,7 @@ function renderWorkoutWeekAchieve() {
 
 const WORKOUT_PLAN_OPTIONS = [
   { id: "gym", label: "헬스장", color: "#d97706" },
-  { id: "focus", label: "집중", color: "#6d28d9" },
+  { id: "home", label: "집", color: "#43a047" },
 ];
 
 function loadWorkoutPlans() {
@@ -10479,8 +10479,8 @@ function normalizeWorkoutPlans(raw) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) {
       return;
     }
-    if (value === "gym" || value === "focus") {
-      next[key] = value;
+    if (value === "gym" || value === "home" || value === "focus") {
+      next[key] = value === "focus" ? "home" : value;
     }
   });
   return next;
@@ -10499,7 +10499,7 @@ function saveWorkoutWeekPlan() {
     const key = dateKey(date);
     const checked = document.querySelector(`#workoutPlanList input[data-date="${key}"]:checked`);
     const value = checked?.dataset.plan;
-    if (value === "gym" || value === "focus") {
+    if (value === "gym" || value === "home") {
       plans[key] = value;
     } else {
       delete plans[key];

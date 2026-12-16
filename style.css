@@ -3995,10 +3995,6 @@ body:has(.shared-page:not([hidden])) {
     order: 2;
   }
 
-  .workout-side-top {
-    grid-template-columns: 1fr;
-  }
-
   /* 경제/언어: 달성률 → 통계/공부시간 → 캘린더 → 메모 */
   #calendarView .side-panel,
   #languageView .side-panel {
@@ -4295,7 +4291,7 @@ body:has(.shared-page:not([hidden])) {
 
 .workout-side-top {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   gap: 12px;
   align-items: stretch;
   flex: 0 0 auto;
@@ -4303,7 +4299,8 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .workout-side-top > .side-panel__box {
-  height: 100%;
+  align-self: stretch;
+  height: auto;
   min-width: 0;
 }
 
@@ -4375,6 +4372,31 @@ body:has(.shared-page:not([hidden])) {
 .workout-achieve-col:last-child {
   padding-right: 0;
   border-left: 1px solid #e7dfd0;
+}
+
+@media (max-width: 760px) {
+  .workout-side-top {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+
+  #workoutAchieveRow {
+    grid-template-columns: 1fr;
+  }
+
+  #workoutAchieveRow .workout-achieve-col {
+    padding: 8px 0;
+  }
+
+  #workoutAchieveRow .workout-achieve-col:first-child {
+    padding-top: 0;
+  }
+
+  #workoutAchieveRow .workout-achieve-col:last-child {
+    border-left: none;
+    border-top: 1px solid #e7dfd0;
+    padding-right: 0;
+    padding-bottom: 0;
+  }
 }
 
 .workout-achieve-label {
