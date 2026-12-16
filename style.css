@@ -4393,9 +4393,11 @@ body:has(.shared-page:not([hidden])) {
 
 .workout-achieve-days {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
   margin: 0;
   font-size: 28px;
   font-weight: 800;
@@ -4405,11 +4407,13 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .workout-achieve-days__goal {
+  margin-left: auto;
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1.2;
   color: #5c574e;
+  white-space: nowrap;
 }
 
 .workout-plan-list {
@@ -4513,8 +4517,22 @@ body:has(.shared-page:not([hidden])) {
     column-gap: 8px;
   }
 
+  #workoutPlanBox {
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .workout-plan-list {
+    align-items: flex-start;
+  }
+
   .workout-plan-day {
     width: auto;
+    font-weight: 700;
+  }
+
+  .workout-achieve-col {
+    gap: 4px;
   }
 
   .workout-plan-options {
