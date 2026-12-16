@@ -161,7 +161,6 @@ const addMemoBtn = document.getElementById("addMemoBtn");
 const pdfBtn = document.getElementById("pdfBtn");
 const langPdfBtn = document.getElementById("langPdfBtn");
 const routinePdfBtn = document.getElementById("routinePdfBtn");
-const workoutPdfBtn = document.getElementById("workoutPdfBtn");
 const homeHeader = document.getElementById("homeHeader");
 const calendarView = document.getElementById("calendarView");
 const memoView = document.getElementById("memoView");
@@ -13466,7 +13465,9 @@ async function savePdfFromRoot(root, filename, button) {
     return;
   }
 
-  button.disabled = true;
+  if (button) {
+    button.disabled = true;
+  }
   const originalAppend = document.body.appendChild.bind(document.body);
   document.body.appendChild = function (node) {
     const result = originalAppend(node);
@@ -13509,7 +13510,9 @@ async function savePdfFromRoot(root, filename, button) {
     showToast("PDF 저장에 실패했습니다");
   } finally {
     document.body.appendChild = originalAppend;
-    button.disabled = false;
+    if (button) {
+      button.disabled = false;
+    }
   }
 }
 
@@ -13744,7 +13747,7 @@ async function downloadWorkoutMonthPdf() {
   try {
     await waitForPaint();
     splitWrappedTable(root, ".pdf-workout-days-wrap", ".pdf-workout-day");
-    await savePdfFromRoot(root, workoutPdfFilename(), workoutPdfBtn);
+    await savePdfFromRoot(root, workoutPdfFilename());
   } finally {
     host.remove();
   }
@@ -14205,9 +14208,6 @@ langPdfBtn.addEventListener("click", () => {
 });
 routinePdfBtn.addEventListener("click", () => {
   downloadRoutineWeekPdf();
-});
-workoutPdfBtn.addEventListener("click", () => {
-  downloadWorkoutMonthPdf();
 });
 memoBackBtn.addEventListener("click", closeMemoForm);
 langFormBackBtn.addEventListener("click", closeLangForm);
