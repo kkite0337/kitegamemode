@@ -11786,6 +11786,212 @@ function renderWorkoutFightingMemo() {
   input.dataset.acceptedValue = input.value;
 }
 
+function workoutRunYearSeries(metric, year) {
+  const byMonth = new Map();
+  workoutCardioRecords(metric).forEach((record) => {
+    if (record.year !== year) {
+      return;
+    }
+    const bucket = byMonth.get(record.month) || [];
+    bucket.push(record);
+    byMonth.set(record.month, bucket);
+  });
+  const highPoints = [];
+  const lowPoints = [];
+  byMonth.forEach((bucket, month) => {
+    let high = bucket[0];
+    let low = bucket[0];
+    bucket.forEach((record) => {
+      if (record.value > high.value || (record.value === high.value && record.day > high.day)) {
+        high = record;
+      }
+      if (record.value < low.value || (record.value === low.value && record.day < low.day)) {
+        low = record;
+      }
+    });
+    highPoints.push({ x: month, value: high.value, detail: workoutRunDetail(high) });
+    lowPoints.push({ x: month, value: low.value, detail: workoutRunDetail(low) });
+  });
+  highPoints.sort((left, right) => left.x - right.x);
+  lowPoints.sort((left, right) => left.x - right.x);
+  const axisLabels = Array.from({ length: 12 }, (_, month) => ({ x: month, text: `${month + 1}월` }));
+  if (!highPoints.length) {
+    return { seriesList: [], axisLabels };
+  }
+  const lowerIsBetter = workoutRunPreferLower(metric);
+  return {
+    axisLabels,
+    seriesList: [
+      {
+        points: lowerIsBetter ? lowPoints : highPoints,
+        color: WORKOUT_RUN_GOOD,
+      },
+      {
+        points: lowerIsBetter ? highPoints : lowPoints,
+        color: WORKOUT_RUN_BAD,
+      },
+    ],
+  };
+}
+
+function appendWorkoutRunChart(wrap, seriesList, axisLabels, options = {}) {
+  const width = options.width ?? 320;
+  const height = options.height ?? 156;
+  const fontSize = options.fontSize ?? 10;
+  const padL = 36;
+  const padR = 10;
+  const padT = 12;
+  const padB = 24;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+  const pointX = (point) => (Number.isFinite(point.x) ? point.x : point.day);
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minValue = Infinity;
+  let maxValue = -Infinity;
+  seriesList.forEach((series) => {
+    series.points.forEach((point) => {
+      const x = pointX(point);
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minValue = Math.min(minValue, point.value);
+      maxValue = Math.max(maxValue, point.value);
+    });
+  });
+  if (options.xDomain) {
+    minX = options.xDomain.min;
+    maxX = options.xDomain.max;
+  } else if (minX === maxX) {
+    minX -= 0.45;
+    maxX += 0.45;
+  } else {
+    const xPad = (maxX - minX) * 0.08;
+    minX -= xPad;
+    maxX += xPad;
+  }
+  const yAxis = workoutRunYAxis(minValue, maxValue);
+  const xAt = (x) => padL + ((x - minX) / (maxX - minX)) * plotW;
+  const yAt = (value) => padT + plotH - ((value - yAxis.min) / (yAxis.max - yAxis.min)) * plotH;
+
+  const svg = workoutRunSvg("svg", {
+    class: "workout-run-chart__svg",
+    viewBox: `0 0 ${width} ${height}`,
+    role: "img",
+    "aria-label": options.ariaLabel || "",
+  });
+  yAxis.ticks.forEach((value) => {
+    const y = yAt(value);
+    svg.appendChild(workoutRunSvg("line", {
+      x1: padL,
+      y1: y,
+      x2: width - padR,
+      y2: y,
+      stroke: "#efe8da",
+      "stroke-width": 1,
+    }));
+    const label = workoutRunSvg("text", {
+      x: padL - 6,
+      y,
+      "text-anchor": "end",
+      "dominant-baseline": "middle",
+      fill: "#8a8174",
+      "font-size": fontSize,
+      "font-weight": 700,
+      "font-family": "Pretendard, Apple SD Gothic Neo, sans-serif",
+    });
+    label.textContent = workoutRunTick(value);
+    svg.appendChild(label);
+  });
+
+  (axisLabels || []).forEach((item) => {
+    const label = workoutRunSvg("text", {
+      x: xAt(item.x),
+      y: height - 6,
+      "text-anchor": "middle",
+      fill: "#8a8174",
+      "font-size": fontSize,
+      "font-weight": 700,
+      "font-family": "Pretendard, Apple SD Gothic Neo, sans-serif",
+    });
+    label.textContent = item.text;
+    svg.appendChild(label);
+  });
+
+  const tip = options.interactive === false ? null : document.createElement("div");
+  if (tip) {
+    tip.className = "workout-run-chart__tip";
+    tip.hidden = true;
+    const tipDate = document.createElement("p");
+    const tipMetrics = document.createElement("p");
+    const tipTime = document.createElement("span");
+    const tipKm = document.createElement("span");
+    tipMetrics.append(tipTime, tipKm);
+    const tipExtra = document.createElement("p");
+    const tipPace = document.createElement("span");
+    const tipCal = document.createElement("span");
+    tipExtra.append(tipPace, tipCal);
+    tip.append(tipDate, tipMetrics, tipExtra);
+    const moveTip = (event) => {
+      const bounds = wrap.getBoundingClientRect();
+      tip.style.left = `${event.clientX - bounds.left}px`;
+      tip.style.top = `${event.clientY - bounds.top}px`;
+    };
+    tip._show = (point, event) => {
+      tip.hidden = false;
+      tipDate.textContent = point.detail.date;
+      tipTime.textContent = point.detail.time;
+      tipKm.textContent = point.detail.km;
+      tipPace.textContent = point.detail.pace;
+      tipCal.textContent = point.detail.cal;
+      moveTip(event);
+    };
+    tip._move = moveTip;
+  }
+
+  seriesList.forEach((series) => {
+    if (series.points.length > 1) {
+      svg.appendChild(workoutRunSvg("polyline", {
+        points: series.points.map((point) => `${xAt(pointX(point))},${yAt(point.value)}`).join(" "),
+        fill: "none",
+        stroke: series.color,
+        "stroke-width": 2.5,
+        "stroke-linejoin": "round",
+        "stroke-linecap": "round",
+      }));
+    }
+    series.points.forEach((point) => {
+      svg.appendChild(workoutRunSvg("circle", {
+        cx: xAt(pointX(point)),
+        cy: yAt(point.value),
+        r: 3.5,
+        fill: series.color,
+        stroke: "#fff",
+        "stroke-width": 1.5,
+      }));
+      if (!tip || !point.detail) {
+        return;
+      }
+      const hit = workoutRunSvg("circle", {
+        cx: xAt(pointX(point)),
+        cy: yAt(point.value),
+        r: 9,
+        fill: "transparent",
+        cursor: "pointer",
+      });
+      hit.addEventListener("pointerenter", (event) => tip._show(point, event));
+      hit.addEventListener("pointermove", tip._move);
+      hit.addEventListener("pointerleave", () => {
+        tip.hidden = true;
+      });
+      svg.appendChild(hit);
+    });
+  });
+  wrap.appendChild(svg);
+  if (tip) {
+    wrap.appendChild(tip);
+  }
+}
+
 function renderWorkoutRunChart() {
   const body = document.getElementById("workoutRunBody");
   if (!body) {
@@ -11878,152 +12084,11 @@ function renderWorkoutRunChart() {
   unit.className = "workout-run-chart__unit";
   unit.textContent = meta.unit;
   wrap.appendChild(unit);
-
-  const width = 320;
-  const height = 156;
-  const padL = 36;
-  const padR = 10;
-  const padT = 12;
-  const padB = 24;
-  const plotW = width - padL - padR;
-  const plotH = height - padT - padB;
-  const pointX = (point) => (Number.isFinite(point.x) ? point.x : point.day);
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minValue = Infinity;
-  let maxValue = -Infinity;
-  seriesList.forEach((series) => {
-    series.points.forEach((point) => {
-      const x = pointX(point);
-      minX = Math.min(minX, x);
-      maxX = Math.max(maxX, x);
-      minValue = Math.min(minValue, point.value);
-      maxValue = Math.max(maxValue, point.value);
-    });
-  });
-  if (minX === maxX) {
-    minX -= 0.45;
-    maxX += 0.45;
-  } else {
-    const xPad = (maxX - minX) * 0.08;
-    minX -= xPad;
-    maxX += xPad;
-  }
-  const yAxis = workoutRunYAxis(minValue, maxValue);
-  const xAt = (x) => padL + ((x - minX) / (maxX - minX)) * plotW;
-  const yAt = (value) => padT + plotH - ((value - yAxis.min) / (yAxis.max - yAxis.min)) * plotH;
-
-  const svg = workoutRunSvg("svg", {
-    class: "workout-run-chart__svg",
-    viewBox: `0 0 ${width} ${height}`,
-    role: "img",
-    "aria-label": range === "all"
+  appendWorkoutRunChart(wrap, seriesList, axisLabels, {
+    ariaLabel: range === "all"
       ? `유산소 ${meta.label} 비교`
       : `${workoutViewMonth + 1}월 유산소 ${meta.label}`,
   });
-  yAxis.ticks.forEach((value) => {
-    const y = yAt(value);
-    svg.appendChild(workoutRunSvg("line", {
-      x1: padL,
-      y1: y,
-      x2: width - padR,
-      y2: y,
-      stroke: "#efe8da",
-      "stroke-width": 1,
-    }));
-    const label = workoutRunSvg("text", {
-      x: padL - 6,
-      y,
-      "text-anchor": "end",
-      "dominant-baseline": "middle",
-      fill: "#8a8174",
-      "font-size": 10,
-      "font-weight": 700,
-    });
-    label.textContent = workoutRunTick(value);
-    svg.appendChild(label);
-  });
-
-  const labels = axisLabels || [];
-  labels.forEach((item) => {
-    const label = workoutRunSvg("text", {
-      x: xAt(item.x),
-      y: height - 6,
-      "text-anchor": "middle",
-      fill: "#8a8174",
-      "font-size": 10,
-      "font-weight": 700,
-    });
-    label.textContent = item.text;
-    svg.appendChild(label);
-  });
-
-  const tip = document.createElement("div");
-  tip.className = "workout-run-chart__tip";
-  tip.hidden = true;
-  const tipDate = document.createElement("p");
-  const tipMetrics = document.createElement("p");
-  const tipTime = document.createElement("span");
-  const tipKm = document.createElement("span");
-  tipMetrics.append(tipTime, tipKm);
-  const tipExtra = document.createElement("p");
-  const tipPace = document.createElement("span");
-  const tipCal = document.createElement("span");
-  tipExtra.append(tipPace, tipCal);
-  tip.append(tipDate, tipMetrics, tipExtra);
-  const moveTip = (event) => {
-    const bounds = wrap.getBoundingClientRect();
-    tip.style.left = `${event.clientX - bounds.left}px`;
-    tip.style.top = `${event.clientY - bounds.top}px`;
-  };
-  seriesList.forEach((series) => {
-    if (series.points.length > 1) {
-      svg.appendChild(workoutRunSvg("polyline", {
-        points: series.points.map((point) => `${xAt(pointX(point))},${yAt(point.value)}`).join(" "),
-        fill: "none",
-        stroke: series.color,
-        "stroke-width": 2.5,
-        "stroke-linejoin": "round",
-        "stroke-linecap": "round",
-      }));
-    }
-    series.points.forEach((point) => {
-      svg.appendChild(workoutRunSvg("circle", {
-        cx: xAt(pointX(point)),
-        cy: yAt(point.value),
-        r: 3.5,
-        fill: series.color,
-        stroke: "#fff",
-        "stroke-width": 1.5,
-      }));
-      if (!point.detail) {
-        return;
-      }
-      const hit = workoutRunSvg("circle", {
-        cx: xAt(pointX(point)),
-        cy: yAt(point.value),
-        r: 9,
-        fill: "transparent",
-        cursor: "pointer",
-      });
-      hit.addEventListener("pointerenter", (event) => {
-        tip.hidden = false;
-        tipDate.textContent = point.detail.date;
-        tipTime.textContent = point.detail.time;
-        tipKm.textContent = point.detail.km;
-        tipPace.textContent = point.detail.pace;
-        tipCal.textContent = point.detail.cal;
-        moveTip(event);
-      });
-      hit.addEventListener("pointermove", moveTip);
-      hit.addEventListener("pointerleave", () => {
-        tip.hidden = true;
-      });
-      svg.appendChild(hit);
-    });
-  });
-  wrap.appendChild(svg);
-  wrap.appendChild(tip);
   body.appendChild(wrap);
 }
 
@@ -13861,6 +13926,78 @@ function splitWrappedTable(root, wrapSelector, blockSelector) {
   });
 }
 
+function appendWorkoutYearChart(parent, metric, year) {
+  const meta = WORKOUT_RUN_METRICS[metric];
+  const { seriesList, axisLabels } = workoutRunYearSeries(metric, year);
+  if (!seriesList.length) {
+    const empty = document.createElement("p");
+    empty.className = "workout-run-chart__empty";
+    empty.textContent = `${year}년 ${meta.label} 기록이 없습니다.`;
+    parent.appendChild(empty);
+    return;
+  }
+  const wrap = document.createElement("div");
+  wrap.className = "workout-run-chart";
+  const unit = document.createElement("p");
+  unit.className = "workout-run-chart__unit";
+  unit.textContent = meta.unit;
+  wrap.appendChild(unit);
+  appendWorkoutRunChart(wrap, seriesList, axisLabels, {
+    ariaLabel: `${year}년 유산소 ${meta.label}`,
+    width: 720,
+    height: 168,
+    fontSize: 12,
+    xDomain: { min: -0.45, max: 11.45 },
+    interactive: false,
+  });
+  parent.appendChild(wrap);
+}
+
+async function rasterizeWorkoutPdfCharts(root) {
+  const svgs = [...root.querySelectorAll(".pdf-workout-metric svg")];
+  await Promise.all(svgs.map(async (svg) => {
+    const rect = svg.getBoundingClientRect();
+    const width = Math.max(1, Math.round(rect.width));
+    const height = Math.max(1, Math.round(rect.height));
+    const clone = svg.cloneNode(true);
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    clone.setAttribute("width", String(width));
+    clone.setAttribute("height", String(height));
+    const url = URL.createObjectURL(new Blob(
+      [new XMLSerializer().serializeToString(clone)],
+      { type: "image/svg+xml;charset=utf-8" },
+    ));
+    try {
+      const image = new Image();
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = reject;
+        image.src = url;
+      });
+      const canvas = document.createElement("canvas");
+      const scale = 2;
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const png = document.createElement("img");
+      png.alt = svg.getAttribute("aria-label") || "";
+      png.src = canvas.toDataURL("image/png");
+      png.style.width = "100%";
+      png.style.height = "100%";
+      png.style.display = "block";
+      svg.replaceWith(png);
+    } catch (error) {
+      svg.setAttribute("width", String(width));
+      svg.setAttribute("height", String(height));
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }));
+}
+
 function buildWorkoutPdfSheet(year) {
   const host = document.createElement("div");
   host.className = "pdf-host";
@@ -13876,13 +14013,14 @@ function buildWorkoutPdfSheet(year) {
 
   const metrics = document.createElement("div");
   metrics.className = "pdf-workout-metrics";
-  ["시간", "키로수", "페이스", "칼로리"].forEach((label) => {
+  Object.entries(WORKOUT_RUN_METRICS).forEach(([metric, meta]) => {
     const card = document.createElement("section");
     card.className = "pdf-card pdf-workout-metric";
     const heading = document.createElement("h2");
     heading.className = "pdf-card__title";
-    heading.textContent = label;
+    heading.textContent = meta.label;
     card.appendChild(heading);
+    appendWorkoutYearChart(card, metric, year);
     metrics.appendChild(card);
   });
   root.appendChild(metrics);
@@ -13896,6 +14034,7 @@ async function downloadWorkoutMonthPdf() {
   document.body.appendChild(host);
   try {
     await waitForPaint();
+    await rasterizeWorkoutPdfCharts(root);
     await savePdfFromRoot(root, workoutPdfFilename(), workoutPdfBtn);
   } finally {
     host.remove();
