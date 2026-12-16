@@ -4465,17 +4465,6 @@ body:has(.shared-page:not([hidden])) {
   color: #b45309;
 }
 
-#workoutCalendarGrid .calendar-cell.is-selected {
-  box-shadow: none;
-}
-
-#workoutCalendarGrid .calendar-cell.is-selected:not(.is-today),
-#workoutCalendarGrid .calendar-cell.is-selected:not(.is-today):hover,
-#workoutCalendarGrid .calendar-cell.is-selected:not(.is-today):focus-visible,
-#workoutCalendarGrid .calendar-cell.is-selected:not(.is-today) .calendar-day {
-  color: #0ea5e9;
-}
-
 #workoutCalendarGrid .calendar-cell.is-gym,
 #workoutCalendarGrid .calendar-cell.is-home,
 #workoutCalendarGrid .calendar-cell.is-gym .calendar-day,
