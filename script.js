@@ -11257,7 +11257,16 @@ function appendWorkoutDayCard(list, placeLabel, color, times, exercises, groups)
   } else {
     exercises.forEach((item) => appendWorkoutExerciseLine(exerciseCol, item));
   }
-  cols.append(timeCol, exerciseCol);
+  const hasTimes = times.length > 0;
+  if (hasTimes && hasExercises) {
+    cols.append(timeCol, exerciseCol);
+  } else if (hasTimes) {
+    cols.classList.add("is-single");
+    cols.append(timeCol);
+  } else {
+    cols.classList.add("is-single");
+    cols.append(exerciseCol);
+  }
   card.appendChild(cols);
   list.appendChild(card);
 }

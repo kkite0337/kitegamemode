@@ -4356,6 +4356,10 @@ body:has(.shared-page:not([hidden])) {
   gap: 12px;
 }
 
+.workout-day-log__cols.is-single {
+  grid-template-columns: 1fr;
+}
+
 .workout-day-log__col {
   display: flex;
   flex-direction: column;
