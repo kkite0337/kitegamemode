@@ -11834,14 +11834,25 @@ function workoutRunYearSeries(metric, year) {
   };
 }
 
+function workoutPdfPointLabel(value, metric) {
+  if (metric === "time") {
+    const totalSeconds = Math.round(value * 60);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+  return workoutRunTick(value);
+}
+
 function appendWorkoutRunChart(wrap, seriesList, axisLabels, options = {}) {
   const width = options.width ?? 320;
   const height = options.height ?? 156;
   const fontSize = options.fontSize ?? 10;
+  const labeled = typeof options.pointLabel === "function";
   const padL = 36;
   const padR = 10;
-  const padT = 12;
-  const padB = 24;
+  const padT = labeled ? 26 : 12;
+  const padB = labeled ? 42 : 24;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
   const pointX = (point) => (Number.isFinite(point.x) ? point.x : point.day);
@@ -11948,6 +11959,7 @@ function appendWorkoutRunChart(wrap, seriesList, axisLabels, options = {}) {
     tip._move = moveTip;
   }
 
+  const pointLabels = [];
   seriesList.forEach((series) => {
     if (series.points.length > 1) {
       svg.appendChild(workoutRunSvg("polyline", {
@@ -11960,14 +11972,20 @@ function appendWorkoutRunChart(wrap, seriesList, axisLabels, options = {}) {
       }));
     }
     series.points.forEach((point) => {
+      const cx = xAt(pointX(point));
+      const cy = yAt(point.value);
       svg.appendChild(workoutRunSvg("circle", {
-        cx: xAt(pointX(point)),
-        cy: yAt(point.value),
+        cx,
+        cy,
         r: 3.5,
         fill: series.color,
         stroke: "#fff",
         "stroke-width": 1.5,
       }));
+      if (labeled) {
+        const above = series.color === WORKOUT_RUN_GOOD;
+        pointLabels.push({ cx, cy, above, color: series.color, text: options.pointLabel(point.value) });
+      }
       if (!tip || !point.detail) {
         return;
       }
@@ -11985,6 +12003,20 @@ function appendWorkoutRunChart(wrap, seriesList, axisLabels, options = {}) {
       });
       svg.appendChild(hit);
     });
+  });
+  pointLabels.forEach((item) => {
+    const label = workoutRunSvg("text", {
+      x: item.cx,
+      y: item.above ? item.cy - 7 : item.cy + 7,
+      "text-anchor": "middle",
+      "dominant-baseline": item.above ? "auto" : "hanging",
+      fill: item.color,
+      "font-size": fontSize,
+      "font-weight": 700,
+      "font-family": "Pretendard, Apple SD Gothic Neo, sans-serif",
+    });
+    label.textContent = item.text;
+    svg.appendChild(label);
   });
   wrap.appendChild(svg);
   if (tip) {
@@ -13949,6 +13981,7 @@ function appendWorkoutYearChart(parent, metric, year) {
     fontSize: 12,
     xDomain: { min: -0.45, max: 11.45 },
     interactive: false,
+    pointLabel: (value) => workoutPdfPointLabel(value, metric),
   });
   parent.appendChild(wrap);
 }
