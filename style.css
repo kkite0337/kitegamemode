@@ -3097,6 +3097,24 @@ body:has(.shared-page:not([hidden])) {
   min-width: 0;
 }
 
+#workoutView .workout-run {
+  display: none;
+  width: 100%;
+  align-self: stretch;
+  flex: 0 0 auto;
+  gap: 10px;
+}
+
+#workoutView .workout-run #workoutRunBody {
+  min-height: 96px;
+}
+
+@media (min-width: 761px) {
+  #workoutView .workout-run {
+    display: flex;
+  }
+}
+
 .home-main--calendar-left .calendar,
 .home-main--calendar-left .schedule-month-list {
   width: 100%;
@@ -4018,6 +4036,10 @@ body:has(.shared-page:not([hidden])) {
     width: 100%;
   }
 
+  #workoutView .workout-run {
+    display: none;
+  }
+
   /* 경제/언어: 달성률 → 통계/공부시간 → 캘린더 → 메모 */
   #calendarView .side-panel,
   #languageView .side-panel {
@@ -4491,7 +4513,10 @@ body:has(.shared-page:not([hidden])) {
 }
 
 #workoutAchieveTitle,
-#workoutPlanTitle,
+#workoutPlanTitle {
+  font-size: 15px;
+}
+
 .workout-achieve-label {
   font-size: 17px;
 }

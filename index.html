@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-488";
+      const BUILD = "20260301-489";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-488">
+  <link rel="stylesheet" href="style.css?v=20260301-489">
 </head>
 <body>
   <main class="app">
@@ -821,6 +821,12 @@
               </div>
               <div class="calendar-grid" id="workoutCalendarGrid"></div>
             </div>
+            <section class="side-panel__box workout-run" id="workoutRunBox" aria-label="러닝 변화">
+              <div class="side-box-head">
+                <h2 class="side-box-title">러닝 변화</h2>
+              </div>
+              <div id="workoutRunBody"></div>
+            </section>
           </div>
           <aside class="side-panel" aria-label="운동 달성률, 주간 계획과 선택한 날짜">
             <div class="workout-side-top">
@@ -1350,6 +1356,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-451"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-488"></script>
+  <script src="script.js?v=20260301-489"></script>
 </body>
 </html>
