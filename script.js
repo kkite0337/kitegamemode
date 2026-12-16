@@ -13300,14 +13300,18 @@ function gymExerciseGroups(gym) {
   const groups = [];
   if (gym.stretch?.enabled) {
     const note = String(gym.stretch.note || "").trim();
-    groups.push(note ? [`스트레칭 ${note}`] : ["스트레칭"]);
+    const lines = [{ text: "스트레칭", label: true }];
+    if (note) {
+      lines.push({ text: note, label: false });
+    }
+    groups.push(lines);
   }
   GYM_STRENGTH_GROUPS.forEach((group) => {
     const saved = gym.strength?.[group.id];
     if (!saved?.enabled) {
       return;
     }
-    const lines = [group.active];
+    const lines = [{ text: group.active, label: true }];
     group.moves.forEach(([moveId, moveLabel]) => {
       const move = saved.moves?.[moveId];
       if (!move) {
@@ -13324,29 +13328,21 @@ function gymExerciseGroups(gym) {
         bits.push(`${move.kg}KG`);
       }
       if (bits.length) {
-        lines.push(`${moveLabel} ${bits.join(" ")}`);
+        lines.push({ text: `${moveLabel} ${bits.join(" ")}`, label: false });
       }
     });
     groups.push(lines);
   });
   if (gym.cardio?.enabled) {
     const cardio = gym.cardio;
-    const lines = ["유산소"];
     const duration = cardio.minute || cardio.second
       ? `${cardio.minute || "0"}:${cardio.second || "0"}`
       : "";
     const distance = cardio.distance ? `${cardio.distance}KM` : "";
     const speed = cardio.speed ? `${cardio.speed}KM/H` : "";
     const calorie = cardio.calorie ? `${cardio.calorie}KCAL` : "";
-    const timeDistance = [duration, distance].filter(Boolean).join(" ");
-    const speedCalorie = [speed, calorie].filter(Boolean).join(" ");
-    if (timeDistance) {
-      lines.push(timeDistance);
-    }
-    if (speedCalorie) {
-      lines.push(speedCalorie);
-    }
-    groups.push(lines);
+    const summary = ["유산소", duration, distance, speed, calorie].filter(Boolean).join(" ");
+    groups.push([{ text: summary, label: false }]);
   }
   return groups;
 }
@@ -13385,10 +13381,10 @@ function buildRoutinePdfGymLog(monday) {
     head.textContent = `${day.getDate()}일 (${ROUTINE_DAY_LABELS[index]})`;
     block.appendChild(head);
     groups.forEach((lines) => {
-      lines.forEach((text, lineIndex) => {
+      lines.forEach((item) => {
         const line = document.createElement("p");
-        line.className = lineIndex === 0 ? "pdf-gym-log__line is-label" : "pdf-gym-log__line";
-        line.textContent = text;
+        line.className = item.label ? "pdf-gym-log__line is-label" : "pdf-gym-log__line";
+        line.textContent = item.text;
         block.appendChild(line);
       });
     });
