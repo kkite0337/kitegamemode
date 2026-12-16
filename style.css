@@ -3229,6 +3229,12 @@ body:has(.shared-page:not([hidden])) {
   justify-content: center;
 }
 
+@media (max-width: 760px) {
+  #workoutView .workout-run > .side-box-head .workout-run-tabs {
+    transform: translateX(12px);
+  }
+}
+
 #workoutView .workout-run > .workout-run-ranges {
   grid-area: ranges;
 }
