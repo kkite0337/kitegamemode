@@ -11186,14 +11186,25 @@ function readWorkoutLogForm() {
   return { place: "home", home };
 }
 
-function appendWorkoutDayLine(col, text) {
+function appendWorkoutDayLine(col, text, mark) {
   const line = document.createElement("p");
   line.className = "workout-day-log__line";
-  line.textContent = text;
+  if (mark) {
+    const accent = document.createElement("span");
+    accent.className = "workout-day-log__mark";
+    accent.style.color = mark.color;
+    accent.textContent = mark.text;
+    line.append(accent);
+    if (text) {
+      line.append(` ${text}`);
+    }
+  } else {
+    line.textContent = text;
+  }
   col.appendChild(line);
 }
 
-function appendWorkoutDayCard(list, placeLabel, times, exercises) {
+function appendWorkoutDayCard(list, placeLabel, color, times, exercises) {
   const card = document.createElement("article");
   card.className = "workout-day-log";
   const place = document.createElement("p");
@@ -11205,8 +11216,14 @@ function appendWorkoutDayCard(list, placeLabel, times, exercises) {
   timeCol.className = "workout-day-log__col";
   const exerciseCol = document.createElement("div");
   exerciseCol.className = "workout-day-log__col";
-  times.forEach((text) => appendWorkoutDayLine(timeCol, text));
-  exercises.forEach((text) => appendWorkoutDayLine(exerciseCol, text));
+  times.forEach((item) => appendWorkoutDayLine(timeCol, item.label, { color, text: item.time }));
+  exercises.forEach((item) => {
+    if (item.mark) {
+      appendWorkoutDayLine(exerciseCol, item.text || "", { color, text: item.mark });
+      return;
+    }
+    appendWorkoutDayLine(exerciseCol, item.text);
+  });
   cols.append(timeCol, exerciseCol);
   card.append(place, cols);
   list.appendChild(card);
@@ -11217,23 +11234,24 @@ function appendWorkoutLogSummary(list, log) {
   const gym = shown === "gym" ? log?.gym : null;
   const home = shown === "home" ? log?.home : null;
   if (gym?.enabled) {
+    const color = WORKOUT_PLACES.find((item) => item.id === "gym")?.color || "#d97706";
     const times = [];
     GYM_TIME_FIELDS.forEach(([key, label]) => {
-      const value = formatWorkoutClock(gym.times?.[key]);
-      if (value) {
-        times.push(`${label} ${value}`);
+      const time = formatWorkoutClock(gym.times?.[key]);
+      if (time) {
+        times.push({ time, label });
       }
     });
     const exercises = [];
     if (gym.stretch?.enabled) {
-      exercises.push(gym.stretch.note ? `스트레칭 ${gym.stretch.note}` : "스트레칭");
+      exercises.push({ mark: "스트레칭", text: gym.stretch.note || "" });
     }
     GYM_STRENGTH_GROUPS.forEach((group) => {
       const saved = gym.strength?.[group.id];
       if (!saved?.enabled) {
         return;
       }
-      exercises.push(group.active);
+      exercises.push({ mark: group.active });
       group.moves.forEach(([moveId, moveLabel]) => {
         const move = saved.moves?.[moveId];
         if (!move) {
@@ -11244,7 +11262,7 @@ function appendWorkoutLogSummary(list, log) {
         if (move.reps) bits.push(`${move.reps}개`);
         if (move.kg) bits.push(`${move.kg}KG`);
         if (bits.length) {
-          exercises.push(`${moveLabel} ${bits.join(" ")}`);
+          exercises.push({ text: `${moveLabel} ${bits.join(" ")}` });
         }
       });
     });
@@ -11257,25 +11275,26 @@ function appendWorkoutLogSummary(list, log) {
       if (cardio.speed) bits.push(`${cardio.speed}KM/H`);
       if (cardio.distance) bits.push(`${cardio.distance}KM`);
       if (cardio.calorie) bits.push(`${cardio.calorie}KCAL`);
-      exercises.push(bits.length ? `유산소 ${bits.join(" ")}` : "유산소");
+      exercises.push({ mark: "유산소", text: bits.join(" ") });
     }
-    appendWorkoutDayCard(list, "헬스장", times, exercises);
+    appendWorkoutDayCard(list, "헬스장", color, times, exercises);
   }
   if (home?.enabled) {
+    const color = WORKOUT_PLACES.find((item) => item.id === "home")?.color || "#43a047";
     const times = [];
     HOME_TIME_FIELDS.forEach(([key, label]) => {
-      const value = formatWorkoutClock(home.times?.[key]);
-      if (value) {
-        times.push(`${label} ${value}`);
+      const time = formatWorkoutClock(home.times?.[key]);
+      if (time) {
+        times.push({ time, label });
       }
     });
     const exercises = [];
     HOME_DONE_FIELDS.forEach(([key, label]) => {
       if (home.done?.[key]) {
-        exercises.push(label);
+        exercises.push({ mark: label });
       }
     });
-    appendWorkoutDayCard(list, "집", times, exercises);
+    appendWorkoutDayCard(list, "집", color, times, exercises);
   }
 }
 
