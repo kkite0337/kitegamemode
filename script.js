@@ -11745,12 +11745,43 @@ function saveWorkoutFightingMemo(text) {
   writeJson(WORKOUT_FIGHTING_MEMO_KEY, memoPlainText(text));
 }
 
+function workoutFightingFits(input) {
+  return input.scrollHeight <= input.clientHeight + 2;
+}
+
+function enforceWorkoutFightingLimit(input) {
+  if (input.dataset.composing === "1") {
+    return;
+  }
+  if (workoutFightingFits(input)) {
+    input.dataset.acceptedValue = input.value;
+    return;
+  }
+  const attempted = input.value;
+  let low = 0;
+  let high = attempted.length;
+  let best = "";
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    input.value = attempted.slice(0, mid);
+    if (workoutFightingFits(input)) {
+      best = input.value;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+  input.value = best;
+  input.dataset.acceptedValue = best;
+}
+
 function renderWorkoutFightingMemo() {
   const input = document.getElementById("workoutFightingInput");
   if (!input || document.activeElement === input) {
     return;
   }
   input.value = loadWorkoutFightingMemo();
+  input.dataset.acceptedValue = input.value;
 }
 
 function renderWorkoutRunChart() {
@@ -14110,6 +14141,7 @@ langMonthMemoInput?.addEventListener("input", () => {
 ].forEach((input) => {
   input?.addEventListener("input", () => {
     if (input.id === "workoutFightingInput") {
+      enforceWorkoutFightingLimit(input);
       workoutFightingMemoDirty = true;
     }
     queueMemoAutosave();
@@ -14117,6 +14149,15 @@ langMonthMemoInput?.addEventListener("input", () => {
   input?.addEventListener("blur", () => {
     flushMemoAutosaveNow();
   });
+});
+document.getElementById("workoutFightingInput")?.addEventListener("compositionstart", (event) => {
+  event.currentTarget.dataset.composing = "1";
+});
+document.getElementById("workoutFightingInput")?.addEventListener("compositionend", (event) => {
+  delete event.currentTarget.dataset.composing;
+  enforceWorkoutFightingLimit(event.currentTarget);
+  workoutFightingMemoDirty = true;
+  queueMemoAutosave();
 });
 routineDayMemoInputs.forEach((input) => {
   input.dataset.acceptedValue = input.value;

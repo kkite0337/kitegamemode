@@ -4154,7 +4154,7 @@ body:has(.shared-page:not([hidden])) {
     width: 100%;
   }
 
-  /* 운동: 달력 → 달성률·계획 → 하루 운동 → 러닝 변화 */
+  /* 운동: 달력 → 달성률·계획 → 하루 운동 → 기록 */
   #workoutView .home-right,
   #workoutView .side-panel {
     display: contents;
@@ -4493,7 +4493,11 @@ body:has(.shared-page:not([hidden])) {
 
 .workout-fighting-input {
   flex: 0 0 auto;
-  min-height: 96px;
+  height: calc(1.5em * 2 + 20px);
+  min-height: calc(1.5em * 2 + 20px);
+  max-height: calc(1.5em * 2 + 20px);
+  overflow: hidden;
+  resize: none;
 }
 
 .workout-side-top {
@@ -4687,6 +4691,12 @@ body:has(.shared-page:not([hidden])) {
 }
 
 @media (max-width: 760px) {
+  .workout-fighting-input {
+    height: calc(1.5em * 3 + 20px);
+    min-height: calc(1.5em * 3 + 20px);
+    max-height: calc(1.5em * 3 + 20px);
+  }
+
   .workout-side-top {
     grid-template-columns: minmax(0, 1fr) 132px;
     gap: 8px;
