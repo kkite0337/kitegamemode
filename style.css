@@ -3195,7 +3195,33 @@ body:has(.shared-page:not([hidden])) {
 
 @media (min-width: 761px) {
   #workoutView .workout-run {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "title title"
+      "tabs tabs"
+      "ranges chart";
+    align-items: start;
+    column-gap: 16px;
+    row-gap: 10px;
+  }
+
+  #workoutView .workout-run > .side-box-head {
+    grid-area: title;
+  }
+
+  #workoutView .workout-run > .workout-run-tabs {
+    grid-area: tabs;
+  }
+
+  #workoutView .workout-run > .workout-run-ranges {
+    grid-area: ranges;
+  }
+
+  #workoutView .workout-run > #workoutRunBody {
+    grid-area: chart;
+    min-width: 0;
+    width: 100%;
   }
 }
 
