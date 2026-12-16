@@ -4262,6 +4262,22 @@ body:has(.shared-page:not([hidden])) {
   color: #0ea5e9;
 }
 
+#workoutCalendarGrid .calendar-cell.is-gym,
+#workoutCalendarGrid .calendar-cell.is-home,
+#workoutCalendarGrid .calendar-cell.is-gym .calendar-day,
+#workoutCalendarGrid .calendar-cell.is-home .calendar-day,
+#workoutCalendarGrid .calendar-cell.is-today.is-gym .calendar-day,
+#workoutCalendarGrid .calendar-cell.is-today.is-home .calendar-day,
+#workoutCalendarGrid .calendar-cell.is-selected.is-gym .calendar-day,
+#workoutCalendarGrid .calendar-cell.is-selected.is-home .calendar-day {
+  color: #fff;
+}
+
+#workoutCalendarGrid .calendar-cell.is-selected.is-gym,
+#workoutCalendarGrid .calendar-cell.is-selected.is-home {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.95);
+}
+
 #workoutView .side-panel__box--day-schedule {
   flex: 0 1 auto;
   max-height: none;

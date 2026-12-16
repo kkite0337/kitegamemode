@@ -11356,21 +11356,27 @@ function renderWorkoutCalendar() {
     );
 
     const entry = workoutEntryForDate(key);
+    const place = WORKOUT_PLACES.find((item) => item.id === workoutShownPlace(entry?.log));
     const items = entry?.items && typeof entry.items === "object" ? entry.items : {};
-    const stripes = document.createElement("span");
-    stripes.className = "workout-stripes";
-    stripes.setAttribute("aria-hidden", "true");
-    let activeCount = 0;
-    WORKOUT_CATEGORIES.forEach((category) => {
-      const band = document.createElement("span");
-      const active = Object.prototype.hasOwnProperty.call(items, category.id);
-      if (active) {
-        activeCount += 1;
-      }
-      band.style.background = active ? category.color : WORKOUT_STRIPE_IDLE;
-      stripes.appendChild(band);
-    });
-    cell.appendChild(stripes);
+    let activeCount = place ? 1 : 0;
+    if (place) {
+      cell.classList.add(place.id === "home" ? "is-home" : "is-gym");
+      cell.style.background = place.color;
+    } else {
+      const stripes = document.createElement("span");
+      stripes.className = "workout-stripes";
+      stripes.setAttribute("aria-hidden", "true");
+      WORKOUT_CATEGORIES.forEach((category) => {
+        const band = document.createElement("span");
+        const active = Object.prototype.hasOwnProperty.call(items, category.id);
+        if (active) {
+          activeCount += 1;
+        }
+        band.style.background = active ? category.color : WORKOUT_STRIPE_IDLE;
+        stripes.appendChild(band);
+      });
+      cell.appendChild(stripes);
+    }
 
     const number = document.createElement("span");
     number.className = "calendar-day";
