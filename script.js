@@ -11549,10 +11549,12 @@ function saveWorkoutEntry() {
 
 const WORKOUT_RUN_METRICS = {
   time: { label: "시간", unit: "분" },
-  km: { label: "키로수", unit: "km" },
+  km: { label: "키로수", unit: "키로" },
   pace: { label: "페이스", unit: "km/h" },
   cal: { label: "칼로리", unit: "kcal" },
 };
+const WORKOUT_RUN_GOOD = "#2563eb";
+const WORKOUT_RUN_BAD = "#d97706";
 
 function workoutCardioNumber(raw) {
   if (raw == null || raw === "") {
@@ -11583,80 +11585,6 @@ function workoutCardioMetricValue(cardio, metric) {
   return workoutCardioNumber(cardio.calorie);
 }
 
-function workoutCardioSeriesForMonth(year, monthIndex, metric) {
-  const prefix = monthPrefix(year, monthIndex);
-  const byDay = new Map();
-  loadWorkoutEntries().forEach((entry) => {
-    if (typeof entry.date !== "string" || !entry.date.startsWith(prefix)) {
-      return;
-    }
-    const cardio = entry.log && entry.log.gym ? entry.log.gym.cardio : null;
-    const value = workoutCardioMetricValue(cardio, metric);
-    if (value == null) {
-      return;
-    }
-    const day = Number(entry.date.slice(-2));
-    if (!Number.isInteger(day)) {
-      return;
-    }
-    const bucket = byDay.get(day) || [];
-    bucket.push(value);
-    byDay.set(day, bucket);
-  });
-  const points = [...byDay.entries()]
-    .sort((left, right) => left[0] - right[0])
-    .map(([day, values]) => {
-      const total = values.reduce((sum, item) => sum + item, 0);
-      return {
-        day,
-        value: metric === "pace" ? total / values.length : total,
-      };
-    });
-  const total = points.reduce((sum, point) => sum + point.value, 0);
-  return {
-    year,
-    month: monthIndex,
-    points,
-    score: metric === "pace" && points.length ? total / points.length : total,
-  };
-}
-
-function workoutCardioMonthSeries(metric) {
-  const months = new Set();
-  loadWorkoutEntries().forEach((entry) => {
-    if (typeof entry.date !== "string" || entry.date.length < 7) {
-      return;
-    }
-    const cardio = entry.log && entry.log.gym ? entry.log.gym.cardio : null;
-    if (workoutCardioMetricValue(cardio, metric) == null) {
-      return;
-    }
-    months.add(entry.date.slice(0, 7));
-  });
-  return [...months]
-    .map((key) => {
-      const [year, month] = key.split("-").map(Number);
-      return workoutCardioSeriesForMonth(year, month - 1, metric);
-    })
-    .filter((series) => series.points.length);
-}
-
-function workoutRunExtremes(seriesList) {
-  let max = seriesList[0];
-  let min = seriesList[0];
-  seriesList.forEach((series) => {
-    const later = series.year > max.year || (series.year === max.year && series.month > max.month);
-    const earlier = series.year < min.year || (series.year === min.year && series.month < min.month);
-    if (series.score > max.score || (series.score === max.score && later)) {
-      max = series;
-    }
-    if (series.score < min.score || (series.score === min.score && earlier)) {
-      min = series;
-    }
-  });
-  return { max, min };
-}
-
 function workoutRunMonthName(year, monthIndex, seriesList) {
   const years = new Set(seriesList.map((series) => series.year));
   if (years.size > 1) {
@@ -11675,14 +11603,14 @@ function formatWorkoutRunMinutes(value) {
   return `${minutes}분 ${seconds}초`;
 }
 
-function workoutCardioTimeRecords() {
+function workoutCardioRecords(metric) {
   const records = [];
   loadWorkoutEntries().forEach((entry) => {
     if (typeof entry.date !== "string") {
       return;
     }
     const cardio = entry.log && entry.log.gym ? entry.log.gym.cardio : null;
-    const value = workoutCardioMetricValue(cardio, "time");
+    const value = workoutCardioMetricValue(cardio, metric);
     if (value == null) {
       return;
     }
@@ -11702,8 +11630,26 @@ function workoutCardioTimeRecords() {
   return records;
 }
 
-function workoutRunTimeTip(record) {
-  return `${record.month + 1}월 ${record.day}일 ${formatWorkoutRunMinutes(record.value)}`;
+function workoutRunRecordText(record, metric) {
+  if (metric === "time") {
+    return formatWorkoutRunMinutes(record.value);
+  }
+  const number = workoutRunTick(record.value);
+  if (metric === "km") {
+    return `${number}km`;
+  }
+  if (metric === "pace") {
+    return `${number}km/h`;
+  }
+  return `${number}kcal`;
+}
+
+function workoutRunRecordTip(record, metric) {
+  return `${record.month + 1}월 ${record.day}일 ${workoutRunRecordText(record, metric)}`;
+}
+
+function workoutRunPreferLower(metric) {
+  return metric === "pace";
 }
 
 function workoutRunTick(value) {
@@ -11742,84 +11688,67 @@ function renderWorkoutRunChart() {
 
   let seriesList = [];
   let axisLabels = null;
-  if (metric === "time") {
-    const records = workoutCardioTimeRecords();
-    if (range === "all") {
-      const byMonth = new Map();
-      records.forEach((record) => {
-        const key = `${record.year}-${pad2(record.month + 1)}`;
-        const bucket = byMonth.get(key) || [];
-        bucket.push(record);
-        byMonth.set(key, bucket);
+  const records = workoutCardioRecords(metric);
+  if (range === "all") {
+    const byMonth = new Map();
+    records.forEach((record) => {
+      const key = `${record.year}-${pad2(record.month + 1)}`;
+      const bucket = byMonth.get(key) || [];
+      bucket.push(record);
+      byMonth.set(key, bucket);
+    });
+    const months = [...byMonth.keys()].sort();
+    const showYear = new Set(months.map((key) => key.slice(0, 4))).size > 1;
+    const highPoints = [];
+    const lowPoints = [];
+    months.forEach((key, index) => {
+      const bucket = byMonth.get(key);
+      let high = bucket[0];
+      let low = bucket[0];
+      bucket.forEach((record) => {
+        if (record.value > high.value || (record.value === high.value && record.day > high.day)) {
+          high = record;
+        }
+        if (record.value < low.value || (record.value === low.value && record.day < low.day)) {
+          low = record;
+        }
       });
-      const months = [...byMonth.keys()].sort();
-      const showYear = new Set(months.map((key) => key.slice(0, 4))).size > 1;
-      const maxPoints = [];
-      const minPoints = [];
-      months.forEach((key, index) => {
-        const bucket = byMonth.get(key);
-        let most = bucket[0];
-        let least = bucket[0];
-        bucket.forEach((record) => {
-          if (record.value > most.value || (record.value === most.value && record.day > most.day)) {
-            most = record;
-          }
-          if (record.value < least.value || (record.value === least.value && record.day < least.day)) {
-            least = record;
-          }
-        });
-        const label = showYear ? `${most.year}년 ${most.month + 1}월` : `${most.month + 1}월`;
-        maxPoints.push({
-          x: index,
-          value: most.value,
-          tip: workoutRunTimeTip(most),
-        });
-        minPoints.push({
-          x: index,
-          value: least.value,
-          tip: workoutRunTimeTip(least),
-        });
-        axisLabels = axisLabels || [];
-        axisLabels.push({ x: index, text: label });
-      });
-      if (maxPoints.length) {
-        seriesList = [
-          { points: maxPoints, color: "#d97706", legend: "많음" },
-          { points: minPoints, color: "#2563eb", legend: "적음" },
-        ];
-      }
-    } else {
-      const current = records.filter(
-        (record) => record.year === workoutViewYear && record.month === workoutViewMonth,
-      );
-      if (current.length) {
-        seriesList = [{
-          color: "#d97706",
-          legend: `${workoutViewMonth + 1}월`,
-          points: current.map((record) => ({
-            x: record.day,
-            value: record.value,
-            tip: workoutRunTimeTip(record),
-          })),
-        }];
-        axisLabels = current.map((record) => ({ x: record.day, text: `${record.day}일` }));
-      }
-    }
-  } else if (range === "all") {
-    const months = workoutCardioMonthSeries(metric);
-    if (months.length === 1) {
-      seriesList = [{ ...months[0], color: "#d97706", tag: "" }];
-    } else if (months.length > 1) {
-      const { max, min } = workoutRunExtremes(months);
+      const label = showYear ? `${high.year}년 ${high.month + 1}월` : `${high.month + 1}월`;
+      highPoints.push({ x: index, value: high.value, tip: workoutRunRecordTip(high, metric) });
+      lowPoints.push({ x: index, value: low.value, tip: workoutRunRecordTip(low, metric) });
+      axisLabels = axisLabels || [];
+      axisLabels.push({ x: index, text: label });
+    });
+    if (highPoints.length) {
+      const lowerIsBetter = workoutRunPreferLower(metric);
       seriesList = [
-        { ...max, color: "#d97706", tag: "많음" },
-        { ...min, color: "#2563eb", tag: "적음" },
+        {
+          points: lowerIsBetter ? lowPoints : highPoints,
+          color: WORKOUT_RUN_GOOD,
+          legend: "좋음",
+        },
+        {
+          points: lowerIsBetter ? highPoints : lowPoints,
+          color: WORKOUT_RUN_BAD,
+          legend: "나쁨",
+        },
       ];
     }
   } else {
-    const current = workoutCardioSeriesForMonth(workoutViewYear, workoutViewMonth, metric);
-    if (current.points.length) {
-      seriesList = [{ ...current, color: "#d97706", tag: "" }];
+    const current = records.filter(
+      (record) => record.year === workoutViewYear && record.month === workoutViewMonth,
+    );
+    if (current.length) {
+      seriesList = [{
+        color: WORKOUT_RUN_BAD,
+        legend: `${workoutViewMonth + 1}월`,
+        points: current.map((record) => ({
+          x: record.day,
+          value: record.value,
+          tip: workoutRunRecordTip(record, metric),
+        })),
+      }];
+      axisLabels = current.map((record) => ({ x: record.day, text: `${record.day}일` }));
     }
   }
 
