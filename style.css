@@ -2393,7 +2393,12 @@ body:has(.shared-page:not([hidden])) {
 
 .pdf-row--schedule {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: stretch;
+  align-items: start;
+}
+
+.pdf-row--schedule > .pdf-card {
+  height: auto;
+  align-self: start;
 }
 
 .pdf-schedule-list {
@@ -2403,8 +2408,32 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .pdf-schedule-entry {
+  display: grid;
+  grid-template-columns: 2.4em minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: start;
   break-inside: avoid;
   page-break-inside: avoid;
+}
+
+.pdf-schedule-entry__day {
+  grid-column: 1;
+  align-self: center;
+}
+
+.pdf-schedule-entry__item {
+  grid-column: 2;
+  padding: 6px 0;
+  border-bottom: 1px solid #f0e9dc;
+}
+
+.pdf-schedule-list > .pdf-schedule-entry:first-child .pdf-schedule-entry__item:first-of-type {
+  padding-top: 2px;
+}
+
+.pdf-schedule-list > .pdf-schedule-entry:last-child .pdf-schedule-entry__item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
 }
 
 .pdf-cal--schedule .pdf-cal-weekdays,

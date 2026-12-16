@@ -14497,31 +14497,44 @@ function buildSchedulePdfList(entries) {
     list.appendChild(empty);
     return list;
   }
-  entries.forEach((entry) => {
-    const entryDate = parseDateKey(entry.date);
-    const category =
-      scheduleCategoryById(entry.category) || SCHEDULE_CATEGORIES[0];
-    const item = document.createElement("article");
-    item.className = "schedule-entry pdf-schedule-entry";
+  let index = 0;
+  while (index < entries.length) {
+    const dateValue = entries[index].date;
+    let span = 1;
+    while (index + span < entries.length && entries[index + span].date === dateValue) {
+      span += 1;
+    }
+    const groupEntries = entries.slice(index, index + span);
+    const entryDate = parseDateKey(dateValue);
+    const category = primaryScheduleCategory(groupEntries);
+    const group = document.createElement("article");
+    group.className = "pdf-schedule-entry";
     const day = document.createElement("p");
-    day.className = "schedule-entry__day";
+    day.className = "schedule-entry__day pdf-schedule-entry__day";
     day.textContent = `${entryDate.getDate()}일`;
     day.style.color = category.ink || category.soft;
-    const body = document.createElement("div");
-    body.className = "schedule-entry__body";
-    const title = document.createElement("p");
-    title.className = "schedule-entry__title";
-    title.textContent = entry.title || "제목 없음";
-    body.appendChild(title);
-    if (entry.detail) {
-      const detail = document.createElement("p");
-      detail.className = "schedule-entry__detail";
-      detail.textContent = entry.detail;
-      body.appendChild(detail);
+    if (span > 1) {
+      day.style.gridRow = `1 / span ${span}`;
     }
-    item.append(day, body);
-    list.appendChild(item);
-  });
+    group.appendChild(day);
+    groupEntries.forEach((entry) => {
+      const body = document.createElement("div");
+      body.className = "schedule-entry__body pdf-schedule-entry__item";
+      const title = document.createElement("p");
+      title.className = "schedule-entry__title";
+      title.textContent = entry.title || "제목 없음";
+      body.appendChild(title);
+      if (entry.detail) {
+        const detail = document.createElement("p");
+        detail.className = "schedule-entry__detail";
+        detail.textContent = entry.detail;
+        body.appendChild(detail);
+      }
+      group.appendChild(body);
+    });
+    list.appendChild(group);
+    index += span;
+  }
   return list;
 }
 
