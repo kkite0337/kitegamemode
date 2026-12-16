@@ -4567,7 +4567,7 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .calendar-cell.has-schedule-multi {
-  background: #e8b923;
+  background: #c4ae5a;
 }
 
 .calendar-cell.has-schedule:hover,
