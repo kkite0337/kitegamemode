@@ -2214,6 +2214,12 @@ body:has(.shared-page:not([hidden])) {
   gap: 8px;
 }
 
+@media (max-width: 760px) {
+  .header-actions {
+    flex-direction: row-reverse;
+  }
+}
+
 .header-actions.is-hidden {
   display: none;
 }
