@@ -4565,8 +4565,22 @@ body:has(.shared-page:not([hidden])) {
   color: #fff;
 }
 
-#workoutCalendarGrid .calendar-cell.is-selected.is-gym,
-#workoutCalendarGrid .calendar-cell.is-selected.is-home {
+#workoutCalendarGrid .calendar-cell.is-selected:not(.is-gym):not(.is-home) {
+  background: transparent;
+}
+
+#workoutCalendarGrid .calendar-cell.is-selected::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px #222;
+  pointer-events: none;
+  z-index: 2;
+}
+
+#workoutCalendarGrid .calendar-cell.is-selected.is-gym::after,
+#workoutCalendarGrid .calendar-cell.is-selected.is-home::after {
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.95);
 }
 
