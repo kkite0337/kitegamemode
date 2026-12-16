@@ -4245,10 +4245,15 @@ body:has(.shared-page:not([hidden])) {
 }
 
 #workoutCalendarGrid .calendar-cell.is-today,
+#workoutCalendarGrid .calendar-cell.is-today .calendar-day {
+  color: #d97706;
+}
+
 #workoutCalendarGrid .calendar-cell.is-today:hover,
 #workoutCalendarGrid .calendar-cell.is-today:focus-visible,
-#workoutCalendarGrid .calendar-cell.is-today .calendar-day {
-  color: #dc2626;
+#workoutCalendarGrid .calendar-cell.is-today:hover .calendar-day,
+#workoutCalendarGrid .calendar-cell.is-today:focus-visible .calendar-day {
+  color: #b45309;
 }
 
 #workoutCalendarGrid .calendar-cell.is-selected {
@@ -4360,8 +4365,8 @@ body:has(.shared-page:not([hidden])) {
 
 .workout-day-log__col--time {
   justify-content: center;
-  align-items: center;
-  text-align: center;
+  align-items: stretch;
+  text-align: left;
 }
 
 .workout-day-log__col.is-grouped {
