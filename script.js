@@ -11243,6 +11243,7 @@ function appendWorkoutDayCard(list, placeLabel, color, times, exercises) {
 }
 
 function appendWorkoutLogSummary(list, log) {
+  let rendered = false;
   const shown = workoutShownPlace(log);
   const gym = shown === "gym" ? log?.gym : null;
   const home = shown === "home" ? log?.home : null;
@@ -11300,7 +11301,10 @@ function appendWorkoutLogSummary(list, log) {
         exercises.push({ text: speedCalorie });
       }
     }
-    appendWorkoutDayCard(list, "헬스장", color, times, exercises);
+    if (times.length || exercises.length) {
+      appendWorkoutDayCard(list, "헬스장", color, times, exercises);
+      rendered = true;
+    }
   }
   if (home?.enabled) {
     const color = WORKOUT_PLACES.find((item) => item.id === "home")?.color || "#43a047";
@@ -11317,8 +11321,12 @@ function appendWorkoutLogSummary(list, log) {
         exercises.push({ mark: label });
       }
     });
-    appendWorkoutDayCard(list, "집", color, times, exercises);
+    if (times.length || exercises.length) {
+      appendWorkoutDayCard(list, "집", color, times, exercises);
+      rendered = true;
+    }
   }
+  return rendered;
 }
 
 function openWorkoutLogForm() {
@@ -11525,8 +11533,12 @@ function fillWorkoutSelectedDayPanel(titleEl, hintEl, contentEl, listEl, key) {
     item.appendChild(body);
     listEl.appendChild(item);
   });
-  if (hasLog) {
-    appendWorkoutLogSummary(listEl, entry.log);
+  const renderedLog = hasLog ? appendWorkoutLogSummary(listEl, entry.log) : false;
+  if (!checked.length && !renderedLog) {
+    hintEl.hidden = false;
+    hintEl.textContent = "이 날짜의 운동이 없습니다.";
+    contentEl.hidden = true;
+    listEl.replaceChildren();
   }
 }
 
