@@ -11675,8 +11675,8 @@ function workoutRunDetail(record) {
   };
 }
 
-function workoutRunPreferLower(metric) {
-  return metric === "pace";
+function workoutRunPreferLower() {
+  return false;
 }
 
 function workoutRunTick(value) {
