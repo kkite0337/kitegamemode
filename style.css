@@ -4559,6 +4559,10 @@ body:has(.shared-page:not([hidden])) {
   font-weight: 800;
 }
 
+.calendar-cell.has-schedule-multi {
+  background: #e8b923;
+}
+
 .calendar-cell.has-schedule:hover,
 .calendar-cell.has-schedule:focus-visible {
   filter: brightness(0.92);

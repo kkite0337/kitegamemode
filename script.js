@@ -10043,7 +10043,9 @@ function renderScheduleCalendar() {
     const category = dayEntries.length
       ? primaryScheduleCategory(dayEntries)
       : null;
-    if (category) {
+    if (dayEntries.length >= 2) {
+      cell.classList.add("has-memo", "has-schedule", "has-schedule-multi");
+    } else if (category) {
       cell.classList.add("has-memo", "has-schedule");
       cell.style.background = category.soft;
     } else if (sameDay(date, today)) {
