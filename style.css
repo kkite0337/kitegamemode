@@ -4318,7 +4318,7 @@ body:has(.shared-page:not([hidden])) {
   flex: 1;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 .workout-plan-row {
@@ -4329,7 +4329,7 @@ body:has(.shared-page:not([hidden])) {
   min-width: 0;
   font-size: 13px;
   font-weight: 800;
-  line-height: 1.35;
+  line-height: 1.2;
   color: #222;
 }
 
@@ -4454,9 +4454,14 @@ body:has(.shared-page:not([hidden])) {
   }
 }
 
+#workoutAchieveTitle,
+#workoutPlanTitle,
+.workout-achieve-label {
+  font-size: 17px;
+}
+
 .workout-achieve-label {
   margin: 0;
-  font-size: 15px;
   font-weight: 800;
   line-height: 1.2;
   color: #222;
@@ -4478,7 +4483,7 @@ body:has(.shared-page:not([hidden])) {
 
 .workout-day-place {
   margin: 0;
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 800;
   line-height: 1.2;
   color: #222;
