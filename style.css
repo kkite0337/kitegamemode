@@ -4313,6 +4313,18 @@ body:has(.shared-page:not([hidden])) {
   color: #222;
 }
 
+#workoutSelectedDayTitle,
+.workout-day-place {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.workout-day-place {
+  margin: 0;
+  color: #222;
+}
+
 .workout-day-log {
   display: flex;
   flex-direction: column;

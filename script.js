@@ -11208,11 +11208,12 @@ function appendWorkoutDayLine(col, text, mark, bold) {
 }
 
 function appendWorkoutDayCard(list, placeLabel, color, times, exercises) {
+  const place = document.createElement("p");
+  place.className = "workout-day-place";
+  place.textContent = placeLabel;
+  list.appendChild(place);
   const card = document.createElement("article");
   card.className = "workout-day-log";
-  const place = document.createElement("p");
-  place.className = "workout-achieve-label";
-  place.textContent = placeLabel;
   const cols = document.createElement("div");
   cols.className = "workout-day-log__cols";
   const timeCol = document.createElement("div");
@@ -11228,7 +11229,7 @@ function appendWorkoutDayCard(list, placeLabel, color, times, exercises) {
     appendWorkoutDayLine(exerciseCol, item.text, null, item.bold);
   });
   cols.append(timeCol, exerciseCol);
-  card.append(place, cols);
+  card.appendChild(cols);
   list.appendChild(card);
 }
 
