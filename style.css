@@ -4354,6 +4354,11 @@ body:has(.shared-page:not([hidden])) {
   font-weight: 800;
 }
 
+.workout-day-log__line.is-strong {
+  font-weight: 800;
+  color: #222;
+}
+
 .workout-achieve-col .achieve-percent {
   font-size: 28px;
 }

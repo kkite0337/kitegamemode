@@ -11186,9 +11186,12 @@ function readWorkoutLogForm() {
   return { place: "home", home };
 }
 
-function appendWorkoutDayLine(col, text, mark) {
+function appendWorkoutDayLine(col, text, mark, bold) {
   const line = document.createElement("p");
   line.className = "workout-day-log__line";
+  if (bold) {
+    line.classList.add("is-strong");
+  }
   if (mark) {
     const accent = document.createElement("span");
     accent.className = "workout-day-log__mark";
@@ -11219,10 +11222,10 @@ function appendWorkoutDayCard(list, placeLabel, color, times, exercises) {
   times.forEach((item) => appendWorkoutDayLine(timeCol, item.label, { color, text: item.time }));
   exercises.forEach((item) => {
     if (item.mark) {
-      appendWorkoutDayLine(exerciseCol, item.text || "", { color, text: item.mark });
+      appendWorkoutDayLine(exerciseCol, item.text || "", { color, text: item.mark }, item.bold);
       return;
     }
-    appendWorkoutDayLine(exerciseCol, item.text);
+    appendWorkoutDayLine(exerciseCol, item.text, null, item.bold);
   });
   cols.append(timeCol, exerciseCol);
   card.append(place, cols);
@@ -11262,20 +11265,25 @@ function appendWorkoutLogSummary(list, log) {
         if (move.reps) bits.push(`${move.reps}개`);
         if (move.kg) bits.push(`${move.kg}KG`);
         if (bits.length) {
-          exercises.push({ text: `${moveLabel} ${bits.join(" ")}` });
+          exercises.push({ text: `${moveLabel} ${bits.join(" ")}`, bold: true });
         }
       });
     });
     if (gym.cardio?.enabled) {
       const cardio = gym.cardio;
-      const bits = [];
-      if (cardio.minute || cardio.second) {
-        bits.push(`${cardio.minute || "0"}:${cardio.second || "0"}`);
+      const duration = cardio.minute || cardio.second ? `${cardio.minute || "0"}:${cardio.second || "0"}` : "";
+      const distance = cardio.distance ? `${cardio.distance}KM` : "";
+      const speed = cardio.speed ? `${cardio.speed}KM/H` : "";
+      const calorie = cardio.calorie ? `${cardio.calorie}KCAL` : "";
+      const timeDistance = [duration, distance].filter(Boolean).join(" ");
+      const speedCalorie = [speed, calorie].filter(Boolean).join(" ");
+      exercises.push({ mark: "유산소" });
+      if (timeDistance) {
+        exercises.push({ text: timeDistance });
       }
-      if (cardio.speed) bits.push(`${cardio.speed}KM/H`);
-      if (cardio.distance) bits.push(`${cardio.distance}KM`);
-      if (cardio.calorie) bits.push(`${cardio.calorie}KCAL`);
-      exercises.push({ mark: "유산소", text: bits.join(" ") });
+      if (speedCalorie) {
+        exercises.push({ text: speedCalorie });
+      }
     }
     appendWorkoutDayCard(list, "헬스장", color, times, exercises);
   }
