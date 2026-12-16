@@ -1335,10 +1335,8 @@ body:has(.shared-page:not([hidden])) {
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: 8px;
-  width: fit-content;
-  max-width: 100%;
+  width: 100%;
 }
 
 .workout-run-chart__tip {
@@ -1381,9 +1379,8 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .workout-run-chart__svg {
-  width: auto;
-  max-width: 100%;
-  height: auto;
+  width: 100%;
+  height: 168px;
   display: block;
 }
 

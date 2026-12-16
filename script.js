@@ -11813,8 +11813,7 @@ function renderWorkoutRunChart() {
   unit.textContent = meta.unit;
   wrap.appendChild(unit);
 
-  const slots = Math.max((axisLabels && axisLabels.length) || 1, 1);
-  const width = Math.min(460, Math.max(240, 150 + (slots - 1) * 34));
+  const width = 320;
   const height = 156;
   const padL = 36;
   const padR = 10;
@@ -11850,8 +11849,6 @@ function renderWorkoutRunChart() {
 
   const svg = workoutRunSvg("svg", {
     class: "workout-run-chart__svg",
-    width,
-    height,
     viewBox: `0 0 ${width} ${height}`,
     role: "img",
     "aria-label": range === "all"
