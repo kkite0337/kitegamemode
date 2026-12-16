@@ -4399,7 +4399,27 @@ body:has(.shared-page:not([hidden])) {
 
 @media (max-width: 760px) {
   .workout-side-top {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  #workoutPlanBox,
+  #workoutAchieveBox {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .workout-plan-row {
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 8px;
+  }
+
+  .workout-plan-day {
+    width: auto;
+  }
+
+  .workout-plan-options {
+    column-gap: 8px;
   }
 
   #workoutAchieveRow {
