@@ -4304,9 +4304,20 @@ body:has(.shared-page:not([hidden])) {
   min-width: 0;
 }
 
+#workoutPlanBox,
+#workoutAchieveBox {
+  justify-content: flex-start;
+}
+
+.workout-plan-title__short {
+  display: none;
+}
+
 .workout-plan-list {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  justify-content: center;
   gap: 4px;
 }
 
@@ -4324,6 +4335,7 @@ body:has(.shared-page:not([hidden])) {
 
 .workout-plan-day {
   width: 4.5em;
+  text-align: left;
 }
 
 .workout-plan-day.is-sat {
@@ -4363,6 +4375,8 @@ body:has(.shared-page:not([hidden])) {
 
 .workout-achieve-row {
   display: grid;
+  flex: 1;
+  align-content: center;
   grid-template-columns: 1fr 1fr;
 }
 
@@ -4406,12 +4420,25 @@ body:has(.shared-page:not([hidden])) {
     padding-right: 0;
     padding-bottom: 0;
   }
+
+  .workout-plan-title__full {
+    display: none;
+  }
+
+  .workout-plan-title__short {
+    display: inline;
+  }
+
+  #workoutPlanTitle {
+    white-space: nowrap;
+  }
 }
 
 .workout-achieve-label {
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 800;
+  line-height: 1.2;
   color: #222;
 }
 

@@ -10522,7 +10522,14 @@ function renderWorkoutWeekPlan() {
   }
   const monday = startOfWeekMonday(parseDateKey(ensureWorkoutSelectedDateKey()));
   const { monthIndex, week } = weekNumberInMajorityMonth(monday);
-  title.textContent = `${monthIndex + 1}월 ${week}주차 계획`;
+  title.replaceChildren();
+  const fullTitle = document.createElement("span");
+  fullTitle.className = "workout-plan-title__full";
+  fullTitle.textContent = `${monthIndex + 1}월 ${week}주차 계획`;
+  const shortTitle = document.createElement("span");
+  shortTitle.className = "workout-plan-title__short";
+  shortTitle.textContent = `${week}주차 계획`;
+  title.append(fullTitle, shortTitle);
   const plans = loadWorkoutPlans();
   list.replaceChildren();
   ROUTINE_DAY_LABELS.forEach((label, index) => {
