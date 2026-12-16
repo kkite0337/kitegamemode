@@ -10467,7 +10467,6 @@ function renderWorkoutWeekAchieve() {
 
 const WORKOUT_PLAN_OPTIONS = [
   { id: "gym", label: "헬스장", color: "#d97706" },
-  { id: "home", label: "집", color: "#43a047" },
 ];
 
 function loadWorkoutPlans() {
