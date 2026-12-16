@@ -2383,28 +2383,14 @@ body:has(.shared-page:not([hidden])) {
   padding-left: 8px;
 }
 
-.pdf-workout-week__label,
-.pdf-workout-week__days,
-.pdf-workout-week__goal {
+.pdf-workout-week__line {
   margin: 0;
-}
-
-.pdf-workout-week__label {
   font-size: 12px;
   font-weight: 800;
-}
-
-.pdf-workout-week__days {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 1;
+  line-height: 1.2;
 }
 
 .pdf-workout-week__goal {
-  font-size: 11px;
   font-weight: 700;
   color: #5c574e;
 }
