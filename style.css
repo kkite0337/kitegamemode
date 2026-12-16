@@ -2312,6 +2312,11 @@ body:has(.shared-page:not([hidden])) {
 .pdf-root--workout {
   display: flex;
   flex-direction: column;
+}
+
+.pdf-workout-charts {
+  display: flex;
+  flex-direction: column;
   height: 1064px;
 }
 
@@ -3170,6 +3175,19 @@ body:has(.shared-page:not([hidden])) {
 .pdf-page-break {
   break-before: page;
   page-break-before: always;
+}
+
+.pdf-table.pdf-table--workout-log th:nth-child(n),
+.pdf-table.pdf-table--workout-log td:nth-child(n) {
+  width: 10%;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.pdf-table.pdf-table--workout-log th:nth-child(5),
+.pdf-table.pdf-table--workout-log td:nth-child(5) {
+  border-right: 1px solid #e7dfd0;
 }
 
 .pdf-workout-day,

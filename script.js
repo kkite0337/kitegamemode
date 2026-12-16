@@ -14031,6 +14031,72 @@ async function rasterizeWorkoutPdfCharts(root) {
   }));
 }
 
+function workoutYearCardioRows(year) {
+  const rows = [];
+  loadWorkoutEntries().forEach((entry) => {
+    if (typeof entry.date !== "string") {
+      return;
+    }
+    const date = parseDateKey(entry.date);
+    if (date.getFullYear() !== year) {
+      return;
+    }
+    const cardio = entry.log?.gym?.cardio;
+    if (!cardio?.enabled) {
+      return;
+    }
+    const time = workoutCardioMetricValue(cardio, "time");
+    const speed = workoutCardioMetricValue(cardio, "pace");
+    const distance = workoutCardioMetricValue(cardio, "km");
+    const calorie = workoutCardioMetricValue(cardio, "cal");
+    if (time == null && speed == null && distance == null && calorie == null) {
+      return;
+    }
+    rows.push({
+      date,
+      label: `${date.getMonth() + 1}/${date.getDate()}`,
+      time: time == null ? "" : workoutPdfPointLabel(time, "time"),
+      speed: speed == null ? "" : workoutRunTick(speed),
+      distance: distance == null ? "" : workoutRunTick(distance),
+      calorie: calorie == null ? "" : workoutRunTick(calorie),
+    });
+  });
+  rows.sort((left, right) => left.date - right.date);
+  return rows;
+}
+
+function buildWorkoutPdfLogTable(year) {
+  const rows = workoutYearCardioRows(year);
+  const wrap = document.createElement("div");
+  wrap.className = "pdf-table-wrap";
+  const table = document.createElement("table");
+  table.className = "pdf-table pdf-table--workout-log";
+  const head = document.createElement("tr");
+  ["월/일", "시간", "속도", "거리", "칼로리", "월/일", "시간", "속도", "거리", "칼로리"].forEach((label) => {
+    const cell = document.createElement("th");
+    cell.textContent = label;
+    head.appendChild(cell);
+  });
+  const thead = document.createElement("thead");
+  thead.appendChild(head);
+  const tbody = document.createElement("tbody");
+  for (let index = 0; index < rows.length; index += 2) {
+    const tr = document.createElement("tr");
+    tr.className = "pdf-record";
+    [rows[index], rows[index + 1] || null].forEach((row) => {
+      ["label", "time", "speed", "distance", "calorie"].forEach((key) => {
+        const cell = document.createElement("td");
+        cell.textContent = row ? row[key] : "";
+        tr.appendChild(cell);
+      });
+    });
+    tbody.appendChild(tr);
+  }
+  table.append(thead, tbody);
+  wrap.appendChild(table);
+  return wrap;
+}
+
 function buildWorkoutPdfSheet(year) {
   const host = document.createElement("div");
   host.className = "pdf-host";
@@ -14039,10 +14105,13 @@ function buildWorkoutPdfSheet(year) {
   const root = document.createElement("div");
   root.className = "pdf-root pdf-root--workout";
 
+  const charts = document.createElement("div");
+  charts.className = "pdf-workout-charts";
+
   const title = document.createElement("h1");
   title.className = "pdf-title";
   title.textContent = `${year}년`;
-  root.appendChild(title);
+  charts.appendChild(title);
 
   const metrics = document.createElement("div");
   metrics.className = "pdf-workout-metrics";
@@ -14056,7 +14125,13 @@ function buildWorkoutPdfSheet(year) {
     appendWorkoutYearChart(card, metric, year);
     metrics.appendChild(card);
   });
-  root.appendChild(metrics);
+  charts.appendChild(metrics);
+  root.appendChild(charts);
+
+  const log = document.createElement("section");
+  log.className = "pdf-workout-log pdf-page-break";
+  log.appendChild(buildWorkoutPdfLogTable(year));
+  root.appendChild(log);
 
   host.appendChild(root);
   return { host, root };
