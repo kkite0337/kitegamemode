@@ -10423,9 +10423,9 @@ function renderWorkoutWeekAchieve() {
     done.className = "workout-achieve-days__done";
     done.style.color = place.color;
     done.textContent = `${achieved}일`;
-    countEl.append(done);
+    const goalLine = document.createElement("span");
+    goalLine.className = "workout-achieve-days__goal";
     if (workoutGoalEdit) {
-      countEl.append(" / ");
       const input = document.createElement("input");
       input.type = "number";
       input.className = "workout-goal-input";
@@ -10444,10 +10444,11 @@ function renderWorkoutWeekAchieve() {
           renderWorkoutWeekAchieve();
         }
       });
-      countEl.append(input, "일");
+      goalLine.append("/", input, "일");
     } else {
-      countEl.append(` / ${goal}일`);
+      goalLine.textContent = `/${goal}일`;
     }
+    countEl.append(done, goalLine);
     const bar = document.createElement("div");
     bar.className = "achieve-bar";
     bar.setAttribute("aria-hidden", "true");

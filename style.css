@@ -3085,6 +3085,18 @@ body:has(.shared-page:not([hidden])) {
   min-width: 0;
 }
 
+#workoutView.home-main--calendar-left .home-right {
+  flex: 1 1 420px;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+}
+
+#workoutView.home-main--calendar-left .side-panel {
+  flex: 1 1 480px;
+  min-width: 0;
+}
+
 .home-main--calendar-left .calendar,
 .home-main--calendar-left .schedule-month-list {
   width: 100%;
@@ -3991,8 +4003,19 @@ body:has(.shared-page:not([hidden])) {
     order: 1;
   }
 
+  #workoutView.home-main--calendar-left .home-right {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: none;
+  }
+
   #workoutView .side-panel {
     order: 2;
+  }
+
+  #workoutView.home-main--calendar-left .side-panel {
+    flex: 0 0 auto;
+    width: 100%;
   }
 
   /* 경제/언어: 달성률 → 통계/공부시간 → 캘린더 → 메모 */
@@ -4293,7 +4316,7 @@ body:has(.shared-page:not([hidden])) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(188px, 210px);
   gap: 12px;
-  align-items: stretch;
+  align-items: start;
   flex: 0 0 auto;
   min-width: 0;
 }
@@ -4309,7 +4332,15 @@ body:has(.shared-page:not([hidden])) {
   justify-content: flex-start;
 }
 
+#workoutPlanBox {
+  gap: 4px;
+}
+
 .workout-achieve-days {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   margin: 0;
   font-size: 28px;
   font-weight: 800;
@@ -4318,20 +4349,19 @@ body:has(.shared-page:not([hidden])) {
   color: #222;
 }
 
-.workout-achieve-days .workout-goal-input {
-  width: 42px;
-  margin: 0 2px;
-  padding: 0 4px;
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1;
+.workout-achieve-days__goal {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.2;
+  color: #5c574e;
 }
 
 .workout-plan-list {
   display: flex;
-  flex: 1;
+  flex: 0 0 auto;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 2px;
 }
 
@@ -4389,8 +4419,8 @@ body:has(.shared-page:not([hidden])) {
 
 .workout-achieve-row {
   display: grid;
-  flex: 1;
-  align-content: center;
+  flex: 0 0 auto;
+  align-content: start;
   grid-template-columns: 1fr 1fr;
 }
 
