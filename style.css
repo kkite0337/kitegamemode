@@ -3331,6 +3331,8 @@ body:has(.shared-page:not([hidden])) {
   align-self: stretch;
   flex: 0 0 auto;
   gap: 10px;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 @media (min-width: 761px) {
