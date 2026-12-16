@@ -4366,6 +4366,15 @@ body:has(.shared-page:not([hidden])) {
   font-weight: 800;
 }
 
+.workout-day-log__mark.is-label {
+  color: #222;
+  font-weight: 800;
+}
+
+.workout-day-log__mark.is-plain {
+  font-weight: 700;
+}
+
 .workout-day-log__line.is-strong {
   font-weight: 800;
   color: #222;

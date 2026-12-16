@@ -11186,16 +11186,20 @@ function readWorkoutLogForm() {
   return { place: "home", home };
 }
 
-function appendWorkoutDayLine(col, text, mark, bold) {
+function appendWorkoutDayLine(col, text, mark) {
   const line = document.createElement("p");
   line.className = "workout-day-log__line";
-  if (bold) {
-    line.classList.add("is-strong");
-  }
   if (mark) {
     const accent = document.createElement("span");
     accent.className = "workout-day-log__mark";
-    accent.style.color = mark.color;
+    if (mark.plain) {
+      accent.classList.add("is-plain");
+    } else if (!mark.color) {
+      accent.classList.add("is-label");
+    }
+    if (mark.color) {
+      accent.style.color = mark.color;
+    }
     accent.textContent = mark.text;
     line.append(accent);
     if (text) {
@@ -11210,6 +11214,7 @@ function appendWorkoutDayLine(col, text, mark, bold) {
 function appendWorkoutDayCard(list, placeLabel, color, times, exercises) {
   const place = document.createElement("p");
   place.className = "workout-day-place";
+  place.style.color = color;
   place.textContent = placeLabel;
   list.appendChild(place);
   const card = document.createElement("article");
@@ -11223,10 +11228,14 @@ function appendWorkoutDayCard(list, placeLabel, color, times, exercises) {
   times.forEach((item) => appendWorkoutDayLine(timeCol, item.label, { color, text: item.time }));
   exercises.forEach((item) => {
     if (item.mark) {
-      appendWorkoutDayLine(exerciseCol, item.text || "", { color, text: item.mark }, item.bold);
+      appendWorkoutDayLine(exerciseCol, item.text || "", {
+        text: item.mark,
+        color: item.markColor || "",
+        plain: Boolean(item.markPlain),
+      });
       return;
     }
-    appendWorkoutDayLine(exerciseCol, item.text, null, item.bold);
+    appendWorkoutDayLine(exerciseCol, item.text);
   });
   cols.append(timeCol, exerciseCol);
   card.appendChild(cols);
@@ -11266,7 +11275,12 @@ function appendWorkoutLogSummary(list, log) {
         if (move.reps) bits.push(`${move.reps}개`);
         if (move.kg) bits.push(`${move.kg}KG`);
         if (bits.length) {
-          exercises.push({ text: `${moveLabel} ${bits.join(" ")}`, bold: true });
+          exercises.push({
+            mark: moveLabel,
+            markColor: color,
+            markPlain: true,
+            text: bits.join(" "),
+          });
         }
       });
     });
