@@ -1673,8 +1673,14 @@ body:has(.shared-page:not([hidden])) {
 }
 
 #routineRight {
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: 100%;
+}
+
+#routineBox {
+  width: max-content;
+  max-width: 100%;
 }
 
 #routineLeft > .side-panel__box {
@@ -2134,7 +2140,8 @@ body:has(.shared-page:not([hidden])) {
 
   .routine-col,
   #routineLeft,
-  #routineRight {
+  #routineRight,
+  #routineBox {
     width: 100%;
     flex: none;
   }
