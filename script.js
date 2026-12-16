@@ -13248,6 +13248,49 @@ function buildPdfCheckMark(done) {
   return mark;
 }
 
+function buildRoutinePdfWorkoutAchieve(monday) {
+  const { week } = weekNumberInMajorityMonth(monday);
+  const card = document.createElement("section");
+  card.className = "pdf-card pdf-card--workout-achieve";
+  const title = document.createElement("h2");
+  title.className = "pdf-card__title";
+  title.textContent = `${week}주차 달성률`;
+  const row = document.createElement("div");
+  row.className = "pdf-workout-week";
+  const counts = workoutPlaceCountsInWeek(monday);
+  WORKOUT_PLACES.forEach((place) => {
+    const goal = workoutWeekGoal(place.id, monday);
+    const achieved = counts[place.id] || 0;
+    const percent = goal ? Math.min(100, Math.round((achieved / goal) * 100)) : 0;
+    const col = document.createElement("div");
+    col.className = "pdf-workout-week__col";
+    const label = document.createElement("p");
+    label.className = "pdf-workout-week__label";
+    label.textContent = place.label;
+    label.style.color = place.labelColor;
+    const days = document.createElement("p");
+    days.className = "pdf-workout-week__days";
+    const done = document.createElement("span");
+    done.textContent = `${achieved}일`;
+    done.style.color = place.color;
+    const goalText = document.createElement("span");
+    goalText.className = "pdf-workout-week__goal";
+    goalText.textContent = `/${goal}일`;
+    days.append(done, goalText);
+    const bar = document.createElement("div");
+    bar.className = "pdf-achieve-bar";
+    const fill = document.createElement("div");
+    fill.className = "pdf-achieve-bar__fill";
+    fill.style.width = `${percent}%`;
+    fill.style.background = place.color;
+    bar.appendChild(fill);
+    col.append(label, days, bar);
+    row.appendChild(col);
+  });
+  card.append(title, row);
+  return card;
+}
+
 function buildRoutinePdfWeek(monday) {
   const weekKey = dateKey(monday);
   const days = weekDateList(monday);
@@ -13366,6 +13409,8 @@ function buildRoutinePdfWeek(monday) {
   });
   routineCard.appendChild(matrix);
 
+  const achieveCard = buildRoutinePdfWorkoutAchieve(monday);
+
   const memoCard = document.createElement("section");
   memoCard.className = "pdf-card pdf-card--memo";
   const memoTitle = document.createElement("h2");
@@ -13416,7 +13461,7 @@ function buildRoutinePdfWeek(monday) {
   });
   memoCard.append(memoTitle, memoList);
 
-  side.append(calendarCard, cleaningCard, routineCard);
+  side.append(calendarCard, cleaningCard, routineCard, achieveCard);
   layout.append(side, memoCard);
   week.appendChild(layout);
   return week;
