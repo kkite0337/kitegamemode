@@ -4490,6 +4490,9 @@ body:has(.shared-page:not([hidden])) {
 .workout-plan-day {
   width: 4.5em;
   text-align: left;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .workout-plan-day.is-sat {
@@ -4573,9 +4576,9 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .workout-plan-pick__label {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.2;
 }
 
 .workout-achieve-row {
@@ -4631,7 +4634,6 @@ body:has(.shared-page:not([hidden])) {
 
   .workout-plan-day {
     width: auto;
-    font-weight: 700;
   }
 
   .workout-achieve-col {
