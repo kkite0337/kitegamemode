@@ -10404,8 +10404,8 @@ function renderWorkoutWeekAchieve() {
     return;
   }
   const monday = startOfWeekMonday(parseDateKey(ensureWorkoutSelectedDateKey()));
-  const { monthIndex, week } = weekNumberInMajorityMonth(monday);
-  title.textContent = `${monthIndex + 1}월 ${week}주차 달성률`;
+  const { week } = weekNumberInMajorityMonth(monday);
+  title.textContent = `${week}주차 달성률`;
   const counts = workoutPlaceCountsInWeek(monday);
   row.replaceChildren();
   WORKOUT_PLACES.forEach((place) => {
@@ -10416,7 +10416,7 @@ function renderWorkoutWeekAchieve() {
     col.className = "workout-achieve-col";
     const label = document.createElement("p");
     label.className = "workout-achieve-label";
-    label.textContent = `${place.label} 달성률`;
+    label.textContent = place.label;
     const countEl = document.createElement("p");
     countEl.className = "workout-achieve-days";
     const done = document.createElement("span");
