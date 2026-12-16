@@ -11657,15 +11657,42 @@ function workoutRunTick(value) {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 }
 
-function workoutRunNiceMax(value) {
-  if (value <= 0) {
-    return 1;
+function workoutRunYAxis(minValue, maxValue) {
+  let low = minValue;
+  let high = maxValue;
+  if (!(high > low)) {
+    const pad = Math.max(Math.abs(low) * 0.2, 1);
+    low -= pad;
+    high += pad;
+  } else {
+    const pad = (high - low) * 0.18;
+    low -= pad;
+    high += pad;
   }
-  const padded = value * 1.15;
-  const power = 10 ** Math.floor(Math.log10(padded));
-  const step = padded / power;
-  const nice = step <= 1 ? 1 : step <= 2 ? 2 : step <= 5 ? 5 : 10;
-  return nice * power;
+  if (low < 0 && minValue >= 0) {
+    low = 0;
+  }
+  const span = Math.max(high - low, 1);
+  const power = 10 ** Math.floor(Math.log10(span / 3));
+  const error = span / 3 / power;
+  let step = (error <= 1 ? 1 : error <= 2 ? 2 : error <= 5 ? 5 : 10) * power;
+  let min = Math.floor(low / step) * step;
+  const max = Math.ceil((high - min) / step) * step + min;
+  if (min < 0 && minValue >= 0) {
+    min = 0;
+  }
+  const ticks = [];
+  for (let value = min; value <= max + step * 0.001; value += step) {
+    ticks.push(Math.round(value * 1000) / 1000);
+  }
+  if (ticks.length > 5) {
+    step *= 2;
+    ticks.length = 0;
+    for (let value = min; value <= max + step * 0.001; value += step) {
+      ticks.push(Math.round(value * 1000) / 1000);
+    }
+  }
+  return { min: ticks[0], max: ticks[ticks.length - 1], ticks };
 }
 
 function workoutRunSvg(name, attrs) {
@@ -11780,21 +11807,23 @@ function renderWorkoutRunChart() {
   const pointX = (point) => (Number.isFinite(point.x) ? point.x : point.day);
   let minX = Infinity;
   let maxX = -Infinity;
-  let maxValue = 0;
+  let minValue = Infinity;
+  let maxValue = -Infinity;
   seriesList.forEach((series) => {
     series.points.forEach((point) => {
       const x = pointX(point);
       minX = Math.min(minX, x);
       maxX = Math.max(maxX, x);
+      minValue = Math.min(minValue, point.value);
       maxValue = Math.max(maxValue, point.value);
     });
   });
   const xPad = minX === maxX ? 1 : (maxX - minX) * 0.08;
   minX -= xPad;
   maxX += xPad;
-  const yMax = workoutRunNiceMax(maxValue);
+  const yAxis = workoutRunYAxis(minValue, maxValue);
   const xAt = (x) => padL + ((x - minX) / (maxX - minX)) * plotW;
-  const yAt = (value) => padT + plotH - (value / yMax) * plotH;
+  const yAt = (value) => padT + plotH - ((value - yAxis.min) / (yAxis.max - yAxis.min)) * plotH;
 
   const svg = workoutRunSvg("svg", {
     class: "workout-run-chart__svg",
@@ -11804,8 +11833,7 @@ function renderWorkoutRunChart() {
       ? `유산소 ${meta.label} 비교`
       : `${workoutViewMonth + 1}월 유산소 ${meta.label}`,
   });
-  for (let step = 0; step <= 2; step += 1) {
-    const value = (yMax / 2) * step;
+  yAxis.ticks.forEach((value) => {
     const y = yAt(value);
     svg.appendChild(workoutRunSvg("line", {
       x1: padL,
@@ -11826,7 +11854,7 @@ function renderWorkoutRunChart() {
     });
     label.textContent = workoutRunTick(value);
     svg.appendChild(label);
-  }
+  });
 
   const labels = axisLabels || (() => {
     const span = (maxX - xPad) - (minX + xPad);
