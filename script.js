@@ -13825,6 +13825,13 @@ if (workoutCalendarPrev) {
 if (workoutCalendarNext) {
   workoutCalendarNext.addEventListener("click", () => shiftWorkoutMonth(1));
 }
+document.querySelectorAll(".workout-run-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".workout-run-tab").forEach((item) => {
+      item.classList.toggle("is-active", item === tab);
+    });
+  });
+});
 document.getElementById("addWorkoutBtn")?.addEventListener("click", () => openWorkoutLogForm());
 document.getElementById("workoutForm")?.addEventListener("click", (event) => {
   const panel = document.querySelector("#workoutLogMount .category-panel");

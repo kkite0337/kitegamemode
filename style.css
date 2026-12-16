@@ -1316,14 +1316,16 @@ body:has(.shared-page:not([hidden])) {
   justify-self: start;
 }
 
-.page-tabs {
+.page-tabs,
+.workout-run-tabs {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
 }
 
-.page-tab {
+.page-tab,
+.workout-run-tab {
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -1361,20 +1363,29 @@ body:has(.shared-page:not([hidden])) {
     overflow-x: auto;
   }
 
-  .page-tab {
+  .workout-run-tabs {
+    justify-content: space-between;
+    gap: 2px;
+  }
+
+  .page-tab,
+  .workout-run-tab {
     font-size: 13px;
     padding: 7px 8px;
   }
 }
 
 .page-tab:hover,
-.page-tab:focus-visible {
+.page-tab:focus-visible,
+.workout-run-tab:hover,
+.workout-run-tab:focus-visible {
   color: #222;
   background: #efe8da;
   outline: none;
 }
 
-.page-tab.is-active {
+.page-tab.is-active,
+.workout-run-tab.is-active {
   background: #d97706;
   color: #fff;
 }
@@ -3105,10 +3116,6 @@ body:has(.shared-page:not([hidden])) {
   gap: 10px;
 }
 
-#workoutView .workout-run #workoutRunBody {
-  min-height: 96px;
-}
-
 @media (min-width: 761px) {
   #workoutView .workout-run {
     display: flex;
@@ -4036,8 +4043,34 @@ body:has(.shared-page:not([hidden])) {
     width: 100%;
   }
 
+  /* 운동: 달력 → 달성률·계획 → 하루 운동 → 러닝 변화 */
+  #workoutView .home-right,
+  #workoutView .side-panel {
+    display: contents;
+  }
+
+  #workoutView #workoutCalendar,
+  #workoutView .workout-side-top,
+  #workoutView #workoutSelectedDayBox,
   #workoutView .workout-run {
-    display: none;
+    width: 100%;
+  }
+
+  #workoutView #workoutCalendar {
+    order: 1;
+  }
+
+  #workoutView .workout-side-top {
+    order: 2;
+  }
+
+  #workoutView #workoutSelectedDayBox {
+    order: 3;
+  }
+
+  #workoutView .workout-run {
+    display: flex;
+    order: 4;
   }
 
   /* 경제/언어: 달성률 → 통계/공부시간 → 캘린더 → 메모 */
