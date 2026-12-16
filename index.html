@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-540";
+      const BUILD = "20260301-542";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-540">
+  <link rel="stylesheet" href="style.css?v=20260301-542">
 </head>
 <body>
   <main class="app">
@@ -449,6 +449,7 @@
         <div class="page-top-right" id="headerActions">
           <div class="header-actions" id="scheduleActions">
             <button class="btn-plus" type="button" id="addScheduleBtn" aria-label="일정 추가">+</button>
+            <button class="btn-pdf" type="button" id="schedulePdfBtn">PDF</button>
           </div>
           <div class="header-actions is-hidden" id="organizeActions">
             <button class="btn-plus" type="button" id="addOrganizePageBtn" aria-label="정리 페이지 추가">+</button>
@@ -1322,6 +1323,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-451"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-540"></script>
+  <script src="script.js?v=20260301-542"></script>
 </body>
 </html>

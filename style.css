@@ -2368,6 +2368,59 @@ body:has(.shared-page:not([hidden])) {
   grid-template-columns: 0.28fr 0.28fr 0.44fr;
 }
 
+.pdf-row--schedule {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.pdf-schedule-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pdf-schedule-entry {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.pdf-cal--schedule .pdf-cal-weekdays,
+.pdf-cal--schedule .pdf-cal-grid {
+  gap: 4px;
+}
+
+.pdf-cal--schedule .pdf-cal-weekdays span {
+  font-size: 12px;
+}
+
+.pdf-cal--schedule .pdf-cal-weekdays span:first-child {
+  color: #c2410c;
+}
+
+.pdf-cal--schedule .pdf-cal-weekdays span:last-child {
+  color: #2563eb;
+}
+
+.pdf-cal--schedule .pdf-cal-cell {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pdf-cal--schedule .pdf-cal-grid .pdf-cal-cell:nth-child(7n + 1):not(.has-memo):not(.is-today) {
+  color: #c2410c;
+}
+
+.pdf-cal--schedule .pdf-cal-grid .pdf-cal-cell:nth-child(7n):not(.has-memo):not(.is-today) {
+  color: #2563eb;
+}
+
+.pdf-cal--schedule .pdf-cal-cell.is-today:not(.has-memo) {
+  color: #d97706;
+  font-weight: 800;
+}
+
 .pdf-routine-layout {
   flex: 1 1 auto;
   min-height: 0;

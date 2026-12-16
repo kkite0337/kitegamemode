@@ -162,6 +162,7 @@ const pdfBtn = document.getElementById("pdfBtn");
 const langPdfBtn = document.getElementById("langPdfBtn");
 const routinePdfBtn = document.getElementById("routinePdfBtn");
 const workoutPdfBtn = document.getElementById("workoutPdfBtn");
+const schedulePdfBtn = document.getElementById("schedulePdfBtn");
 const homeHeader = document.getElementById("homeHeader");
 const calendarView = document.getElementById("calendarView");
 const memoView = document.getElementById("memoView");
@@ -12939,7 +12940,9 @@ function buildPdfCalendar(year, monthIndex, kind = "economy") {
       ? "pdf-cal pdf-cal--language"
       : kind === "dev"
         ? "pdf-cal pdf-cal--dev"
-        : "pdf-cal pdf-cal--economy";
+        : kind === "schedule"
+          ? "pdf-cal pdf-cal--schedule"
+          : "pdf-cal pdf-cal--economy";
   const weekdays = document.createElement("div");
   weekdays.className = "pdf-cal-weekdays";
   ["일", "월", "화", "수", "목", "금", "토"].forEach((label) => {
@@ -12968,6 +12971,20 @@ function buildPdfCalendar(year, monthIndex, kind = "economy") {
       if (dayEntries.length) {
         cell.classList.add("has-memo");
         cell.style.background = LANG_CALENDAR_COLOR;
+      }
+    } else if (kind === "schedule") {
+      const dayEntries = scheduleEntriesForDay(year, monthIndex, day);
+      if (dayEntries.length >= 2) {
+        cell.classList.add("has-memo");
+        cell.style.background = "#c4ae5a";
+      } else if (dayEntries.length === 1) {
+        const category = primaryScheduleCategory(dayEntries);
+        if (category) {
+          cell.classList.add("has-memo");
+          cell.style.background = category.soft;
+        }
+      } else if (sameDay(new Date(year, monthIndex, day), new Date())) {
+        cell.classList.add("is-today");
       }
     } else if (kind === "dev") {
       const key = `${year}-${pad2(monthIndex + 1)}-${pad2(day)}`;
@@ -14180,6 +14197,137 @@ async function downloadWorkoutMonthPdf() {
   }
 }
 
+function buildSchedulePdfList(entries) {
+  const list = document.createElement("div");
+  list.className = "pdf-schedule-list";
+  if (!entries.length) {
+    const empty = document.createElement("p");
+    empty.className = "pdf-empty";
+    empty.textContent = "이번 달 일정이 없습니다.";
+    list.appendChild(empty);
+    return list;
+  }
+  entries.forEach((entry) => {
+    const entryDate = parseDateKey(entry.date);
+    const category =
+      scheduleCategoryById(entry.category) || SCHEDULE_CATEGORIES[0];
+    const item = document.createElement("article");
+    item.className = "schedule-entry pdf-schedule-entry";
+    const day = document.createElement("p");
+    day.className = "schedule-entry__day";
+    day.textContent = `${entryDate.getDate()}일`;
+    day.style.color = category.ink || category.soft;
+    const body = document.createElement("div");
+    body.className = "schedule-entry__body";
+    const title = document.createElement("p");
+    title.className = "schedule-entry__title";
+    title.textContent = entry.title || "제목 없음";
+    body.appendChild(title);
+    if (entry.detail) {
+      const detail = document.createElement("p");
+      detail.className = "schedule-entry__detail";
+      detail.textContent = entry.detail;
+      body.appendChild(detail);
+    }
+    item.append(day, body);
+    list.appendChild(item);
+  });
+  return list;
+}
+
+function buildSchedulePdfCalendarCard(year, monthIndex) {
+  const card = document.createElement("section");
+  card.className = "pdf-card pdf-card--calendar";
+  const heading = document.createElement("h2");
+  heading.className = "pdf-card__title";
+  heading.textContent = "캘린더";
+  card.append(heading, buildPdfCalendar(year, monthIndex, "schedule"));
+  return card;
+}
+
+function buildSchedulePdfListCard(entries) {
+  const card = document.createElement("section");
+  card.className = "pdf-card pdf-card--schedule-list";
+  const heading = document.createElement("h2");
+  heading.className = "pdf-card__title";
+  heading.textContent = "월별 일정";
+  card.append(heading, buildSchedulePdfList(entries));
+  return card;
+}
+
+function buildSchedulePdfSheet(year, monthIndex) {
+  const host = document.createElement("div");
+  host.className = "pdf-host";
+  host.setAttribute("aria-hidden", "true");
+  const root = document.createElement("div");
+  root.className = "pdf-root pdf-root--schedule";
+  const title = document.createElement("h1");
+  title.className = "pdf-title";
+  title.textContent = `${year}년 ${monthIndex + 1}월`;
+  const row = document.createElement("div");
+  row.className = "pdf-row pdf-row--schedule";
+  row.append(
+    buildSchedulePdfCalendarCard(year, monthIndex),
+    buildSchedulePdfListCard(scheduleEntriesInMonth(year, monthIndex)),
+  );
+  root.append(title, row);
+  host.appendChild(root);
+  return { host, root };
+}
+
+function layoutSchedulePdf(root) {
+  const row = root.querySelector(".pdf-row--schedule");
+  const list = row?.querySelector(".pdf-schedule-list");
+  if (!row || !list) {
+    return;
+  }
+  const entries = [...list.querySelectorAll(".pdf-schedule-entry")];
+  if (entries.length <= 1) {
+    return;
+  }
+  const rootTop = root.getBoundingClientRect().top;
+  const rowTop = row.getBoundingClientRect().top;
+  const listTop = list.getBoundingClientRect().top;
+  const firstRowAvail = PDF_PAGE_PX - (rowTop - rootTop) - PDF_PAGE_SLACK;
+  const listOffset = listTop - rowTop;
+  const firstAvail = firstRowAvail - listOffset - 16;
+  const nextAvail = PDF_PAGE_PX - PDF_PAGE_SLACK - listOffset - 16;
+  const groups = groupPdfBlocks(entries, firstAvail, nextAvail);
+  if (groups.length <= 1) {
+    return;
+  }
+  let after = row;
+  groups.forEach((group, index) => {
+    if (index === 0) {
+      group.forEach((entry) => list.appendChild(entry));
+      return;
+    }
+    const next = document.createElement("div");
+    next.className = "pdf-row pdf-row--schedule pdf-page-break";
+    const calendar = row.querySelector(".pdf-card--calendar").cloneNode(true);
+    const card = buildSchedulePdfListCard([]);
+    const nextList = card.querySelector(".pdf-schedule-list");
+    nextList.replaceChildren();
+    group.forEach((entry) => nextList.appendChild(entry));
+    next.append(calendar, card);
+    after.after(next);
+    after = next;
+  });
+}
+
+async function downloadScheduleMonthPdf() {
+  const { host, root } = buildSchedulePdfSheet(scheduleViewYear, scheduleViewMonth);
+  document.body.appendChild(host);
+  const filename = `일정 _ ${scheduleViewYear}년 ${pad2(scheduleViewMonth + 1)}월.pdf`;
+  try {
+    await waitForPaint();
+    layoutSchedulePdf(root);
+    await savePdfFromRoot(root, filename, schedulePdfBtn);
+  } finally {
+    host.remove();
+  }
+}
+
 async function downloadMonthPdf() {
   const { host, root } = buildPdfSheet(viewYear, viewMonth);
   document.body.appendChild(host);
@@ -14638,6 +14786,9 @@ routinePdfBtn.addEventListener("click", () => {
 });
 workoutPdfBtn?.addEventListener("click", () => {
   downloadWorkoutMonthPdf();
+});
+schedulePdfBtn?.addEventListener("click", () => {
+  downloadScheduleMonthPdf();
 });
 memoBackBtn.addEventListener("click", closeMemoForm);
 langFormBackBtn.addEventListener("click", closeLangForm);
