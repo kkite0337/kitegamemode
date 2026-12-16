@@ -1327,8 +1327,15 @@ body:has(.shared-page:not([hidden])) {
 .workout-run-ranges {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  align-items: center;
+  gap: 8px;
+}
+
+.workout-run-ranges .workout-run-tab {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  padding: 8px 7px;
+  line-height: 1.15;
 }
 
 .workout-run-chart {
@@ -3198,8 +3205,7 @@ body:has(.shared-page:not([hidden])) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas:
-      "title title"
-      "tabs tabs"
+      "head head"
       "ranges chart";
     align-items: start;
     column-gap: 16px;
@@ -3208,11 +3214,13 @@ body:has(.shared-page:not([hidden])) {
 }
 
 #workoutView .workout-run > .side-box-head {
-  grid-area: title;
+  grid-area: head;
+  justify-content: flex-start;
+  align-items: center;
 }
 
-#workoutView .workout-run > .workout-run-tabs {
-  grid-area: tabs;
+#workoutView .workout-run > .side-box-head .workout-run-tabs {
+  justify-content: flex-start;
 }
 
 #workoutView .workout-run > .workout-run-ranges {
@@ -4175,8 +4183,7 @@ body:has(.shared-page:not([hidden])) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas:
-      "title title"
-      "tabs tabs"
+      "head head"
       "ranges chart";
     align-items: start;
     column-gap: 12px;
