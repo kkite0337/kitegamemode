@@ -10498,10 +10498,11 @@ function saveWorkoutWeekPlan() {
     const date = new Date(monday);
     date.setDate(date.getDate() + index);
     const key = dateKey(date);
-    const checked = document.querySelector(`#workoutPlanList input[data-date="${key}"]:checked`);
-    const value = checked?.dataset.plan;
-    if (value === "gym" || value === "home") {
-      plans[key] = value;
+    const checked = document.querySelector(
+      `#workoutPlanList .workout-plan-pick[data-date="${key}"].is-checked`,
+    );
+    if (checked) {
+      plans[key] = "gym";
     } else {
       delete plans[key];
     }
@@ -10530,56 +10531,52 @@ function renderWorkoutWeekPlan() {
     const date = new Date(monday);
     date.setDate(date.getDate() + index);
     const key = dateKey(date);
-    const row = document.createElement("div");
-    row.className = "workout-plan-row";
-    const day = document.createElement("span");
+    const isGym = plans[key] === "gym";
+    const dayText = `${label} (${date.getDate()})`;
+    if (workoutPlanEdit) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "workout-plan-pick";
+      button.dataset.date = key;
+      if (isGym) {
+        button.classList.add("is-checked");
+      }
+      button.setAttribute("aria-pressed", isGym ? "true" : "false");
+      button.setAttribute("aria-label", `${dayText} 헬스장`);
+      const box = document.createElement("span");
+      box.className = "workout-plan-pick__box";
+      box.setAttribute("aria-hidden", "true");
+      box.textContent = isGym ? "✓" : "";
+      const name = document.createElement("span");
+      name.className = "workout-plan-pick__label workout-plan-day";
+      if (index === 5) {
+        name.classList.add("is-sat");
+      } else if (index === 6) {
+        name.classList.add("is-sun");
+      }
+      name.textContent = dayText;
+      button.append(box, name);
+      button.addEventListener("click", () => {
+        const on = !button.classList.contains("is-checked");
+        button.classList.toggle("is-checked", on);
+        button.setAttribute("aria-pressed", on ? "true" : "false");
+        box.textContent = on ? "✓" : "";
+      });
+      list.appendChild(button);
+      return;
+    }
+    if (!isGym) {
+      return;
+    }
+    const day = document.createElement("p");
     day.className = "workout-plan-day";
     if (index === 5) {
       day.classList.add("is-sat");
     } else if (index === 6) {
       day.classList.add("is-sun");
     }
-    day.textContent = `${label} (${date.getDate()})`;
-    row.appendChild(day);
-    const chosen = workoutPlanOption(plans[key]);
-    if (workoutPlanEdit) {
-      const options = document.createElement("div");
-      options.className = "workout-plan-options";
-      WORKOUT_PLAN_OPTIONS.forEach((option) => {
-        const choice = document.createElement("label");
-        choice.className = "workout-plan-option";
-        choice.style.color = option.color;
-        choice.style.accentColor = option.color;
-        const box = document.createElement("input");
-        box.type = "checkbox";
-        box.dataset.date = key;
-        box.dataset.plan = option.id;
-        box.checked = plans[key] === option.id;
-        box.setAttribute("aria-label", `${label} ${option.label}`);
-        box.addEventListener("change", () => {
-          if (!box.checked) {
-            return;
-          }
-          options.querySelectorAll("input").forEach((other) => {
-            if (other !== box) {
-              other.checked = false;
-            }
-          });
-        });
-        const name = document.createElement("span");
-        name.textContent = option.label;
-        choice.append(box, name);
-        options.appendChild(choice);
-      });
-      row.appendChild(options);
-    } else if (chosen) {
-      const mark = document.createElement("span");
-      mark.className = "workout-plan-choice";
-      mark.style.color = chosen.color;
-      mark.textContent = chosen.label;
-      row.appendChild(mark);
-    }
-    list.appendChild(row);
+    day.textContent = dayText;
+    list.appendChild(day);
   });
   if (editBtn) {
     editBtn.textContent = workoutPlanEdit ? "저장" : "수정";
