@@ -1331,6 +1331,50 @@ body:has(.shared-page:not([hidden])) {
   gap: 2px;
 }
 
+.workout-run-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.workout-run-chart__unit,
+.workout-run-chart__empty {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #8a8174;
+}
+
+.workout-run-chart__svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.workout-run-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.workout-run-chart__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #5c574e;
+}
+
+.workout-run-chart__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
 .page-tab,
 .workout-run-tab {
   border: 0;

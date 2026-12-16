@@ -11547,6 +11547,319 @@ function saveWorkoutEntry() {
   closeWorkoutForm();
 }
 
+const WORKOUT_RUN_METRICS = {
+  time: { label: "시간", unit: "분" },
+  km: { label: "키로수", unit: "km" },
+  pace: { label: "페이스", unit: "km/h" },
+  cal: { label: "칼로리", unit: "kcal" },
+};
+
+function workoutCardioNumber(raw) {
+  if (raw == null || raw === "") {
+    return null;
+  }
+  const value = Number(String(raw).replace(/,/g, ""));
+  return Number.isFinite(value) ? value : null;
+}
+
+function workoutCardioMetricValue(cardio, metric) {
+  if (!cardio || !cardio.enabled) {
+    return null;
+  }
+  if (metric === "time") {
+    const minute = workoutCardioNumber(cardio.minute);
+    const second = workoutCardioNumber(cardio.second);
+    if (minute == null && second == null) {
+      return null;
+    }
+    return (minute || 0) + (second || 0) / 60;
+  }
+  if (metric === "km") {
+    return workoutCardioNumber(cardio.distance);
+  }
+  if (metric === "pace") {
+    return workoutCardioNumber(cardio.speed);
+  }
+  return workoutCardioNumber(cardio.calorie);
+}
+
+function workoutCardioSeriesForMonth(year, monthIndex, metric) {
+  const prefix = monthPrefix(year, monthIndex);
+  const byDay = new Map();
+  loadWorkoutEntries().forEach((entry) => {
+    if (typeof entry.date !== "string" || !entry.date.startsWith(prefix)) {
+      return;
+    }
+    const cardio = entry.log && entry.log.gym ? entry.log.gym.cardio : null;
+    const value = workoutCardioMetricValue(cardio, metric);
+    if (value == null) {
+      return;
+    }
+    const day = Number(entry.date.slice(-2));
+    if (!Number.isInteger(day)) {
+      return;
+    }
+    const bucket = byDay.get(day) || [];
+    bucket.push(value);
+    byDay.set(day, bucket);
+  });
+  const points = [...byDay.entries()]
+    .sort((left, right) => left[0] - right[0])
+    .map(([day, values]) => {
+      const total = values.reduce((sum, item) => sum + item, 0);
+      return {
+        day,
+        value: metric === "pace" ? total / values.length : total,
+      };
+    });
+  const total = points.reduce((sum, point) => sum + point.value, 0);
+  return {
+    year,
+    month: monthIndex,
+    points,
+    score: metric === "pace" && points.length ? total / points.length : total,
+  };
+}
+
+function workoutCardioMonthSeries(metric) {
+  const months = new Set();
+  loadWorkoutEntries().forEach((entry) => {
+    if (typeof entry.date !== "string" || entry.date.length < 7) {
+      return;
+    }
+    const cardio = entry.log && entry.log.gym ? entry.log.gym.cardio : null;
+    if (workoutCardioMetricValue(cardio, metric) == null) {
+      return;
+    }
+    months.add(entry.date.slice(0, 7));
+  });
+  return [...months]
+    .map((key) => {
+      const [year, month] = key.split("-").map(Number);
+      return workoutCardioSeriesForMonth(year, month - 1, metric);
+    })
+    .filter((series) => series.points.length);
+}
+
+function workoutRunExtremes(seriesList) {
+  let max = seriesList[0];
+  let min = seriesList[0];
+  seriesList.forEach((series) => {
+    const later = series.year > max.year || (series.year === max.year && series.month > max.month);
+    const earlier = series.year < min.year || (series.year === min.year && series.month < min.month);
+    if (series.score > max.score || (series.score === max.score && later)) {
+      max = series;
+    }
+    if (series.score < min.score || (series.score === min.score && earlier)) {
+      min = series;
+    }
+  });
+  return { max, min };
+}
+
+function workoutRunMonthName(year, monthIndex, seriesList) {
+  const years = new Set(seriesList.map((series) => series.year));
+  if (years.size > 1) {
+    return `${year}년 ${monthIndex + 1}월`;
+  }
+  return `${monthIndex + 1}월`;
+}
+
+function workoutRunTick(value) {
+  const rounded = Math.round(value * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
+function workoutRunNiceMax(value) {
+  if (value <= 0) {
+    return 1;
+  }
+  const padded = value * 1.15;
+  const power = 10 ** Math.floor(Math.log10(padded));
+  const step = padded / power;
+  const nice = step <= 1 ? 1 : step <= 2 ? 2 : step <= 5 ? 5 : 10;
+  return nice * power;
+}
+
+function workoutRunSvg(name, attrs) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", name);
+  Object.entries(attrs).forEach(([key, value]) => {
+    el.setAttribute(key, String(value));
+  });
+  return el;
+}
+
+function renderWorkoutRunChart() {
+  const body = document.getElementById("workoutRunBody");
+  if (!body) {
+    return;
+  }
+  const metric = document.querySelector(".workout-run-tabs .workout-run-tab.is-active")?.dataset.run || "time";
+  const range = document.querySelector(".workout-run-ranges .workout-run-tab.is-active")?.dataset.runRange || "month";
+  const meta = WORKOUT_RUN_METRICS[metric] || WORKOUT_RUN_METRICS.time;
+  body.replaceChildren();
+
+  let seriesList = [];
+  if (range === "all") {
+    const months = workoutCardioMonthSeries(metric);
+    if (months.length === 1) {
+      seriesList = [{ ...months[0], color: "#d97706", tag: "" }];
+    } else if (months.length > 1) {
+      const { max, min } = workoutRunExtremes(months);
+      seriesList = [
+        { ...max, color: "#d97706", tag: "많음" },
+        { ...min, color: "#2563eb", tag: "적음" },
+      ];
+    }
+  } else {
+    const current = workoutCardioSeriesForMonth(workoutViewYear, workoutViewMonth, metric);
+    if (current.points.length) {
+      seriesList = [{ ...current, color: "#d97706", tag: "" }];
+    }
+  }
+
+  if (!seriesList.length) {
+    const empty = document.createElement("p");
+    empty.className = "workout-run-chart__empty";
+    empty.textContent = range === "all"
+      ? `${meta.label} 기록이 없습니다.`
+      : `이 달의 ${meta.label} 기록이 없습니다.`;
+    body.appendChild(empty);
+    return;
+  }
+
+  const wrap = document.createElement("div");
+  wrap.className = "workout-run-chart";
+  const unit = document.createElement("p");
+  unit.className = "workout-run-chart__unit";
+  unit.textContent = meta.unit;
+  wrap.appendChild(unit);
+
+  const width = 320;
+  const height = 176;
+  const padL = 36;
+  const padR = 10;
+  const padT = 12;
+  const padB = 24;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+  let minDay = Infinity;
+  let maxDay = -Infinity;
+  let maxValue = 0;
+  seriesList.forEach((series) => {
+    series.points.forEach((point) => {
+      minDay = Math.min(minDay, point.day);
+      maxDay = Math.max(maxDay, point.day);
+      maxValue = Math.max(maxValue, point.value);
+    });
+  });
+  if (minDay === maxDay) {
+    minDay = Math.max(1, minDay - 1);
+    maxDay = Math.min(31, maxDay + 1);
+  }
+  if (minDay === maxDay) {
+    maxDay = minDay + 1;
+  }
+  const yMax = workoutRunNiceMax(maxValue);
+  const xAt = (day) => padL + ((day - minDay) / (maxDay - minDay)) * plotW;
+  const yAt = (value) => padT + plotH - (value / yMax) * plotH;
+
+  const svg = workoutRunSvg("svg", {
+    class: "workout-run-chart__svg",
+    viewBox: `0 0 ${width} ${height}`,
+    role: "img",
+    "aria-label": range === "all"
+      ? `유산소 ${meta.label} 비교`
+      : `${workoutViewMonth + 1}월 유산소 ${meta.label}`,
+  });
+  for (let step = 0; step <= 2; step += 1) {
+    const value = (yMax / 2) * step;
+    const y = yAt(value);
+    svg.appendChild(workoutRunSvg("line", {
+      x1: padL,
+      y1: y,
+      x2: width - padR,
+      y2: y,
+      stroke: "#efe8da",
+      "stroke-width": 1,
+    }));
+    const label = workoutRunSvg("text", {
+      x: padL - 6,
+      y,
+      "text-anchor": "end",
+      "dominant-baseline": "middle",
+      fill: "#8a8174",
+      "font-size": 10,
+      "font-weight": 700,
+    });
+    label.textContent = workoutRunTick(value);
+    svg.appendChild(label);
+  }
+
+  const span = maxDay - minDay;
+  const stride = span <= 6 ? 1 : Math.ceil(span / 5);
+  const dayLabels = [];
+  for (let day = minDay; day <= maxDay; day += stride) {
+    dayLabels.push(day);
+  }
+  if (dayLabels[dayLabels.length - 1] !== maxDay) {
+    dayLabels.push(maxDay);
+  }
+  dayLabels.forEach((day) => {
+    const label = workoutRunSvg("text", {
+      x: xAt(day),
+      y: height - 6,
+      "text-anchor": "middle",
+      fill: "#8a8174",
+      "font-size": 10,
+      "font-weight": 700,
+    });
+    label.textContent = String(day);
+    svg.appendChild(label);
+  });
+
+  seriesList.forEach((series) => {
+    if (series.points.length > 1) {
+      svg.appendChild(workoutRunSvg("polyline", {
+        points: series.points.map((point) => `${xAt(point.day)},${yAt(point.value)}`).join(" "),
+        fill: "none",
+        stroke: series.color,
+        "stroke-width": 2.5,
+        "stroke-linejoin": "round",
+        "stroke-linecap": "round",
+      }));
+    }
+    series.points.forEach((point) => {
+      svg.appendChild(workoutRunSvg("circle", {
+        cx: xAt(point.day),
+        cy: yAt(point.value),
+        r: 3.5,
+        fill: series.color,
+        stroke: "#fff",
+        "stroke-width": 1.5,
+      }));
+    });
+  });
+  wrap.appendChild(svg);
+
+  const legend = document.createElement("div");
+  legend.className = "workout-run-chart__legend";
+  seriesList.forEach((series) => {
+    const key = document.createElement("p");
+    key.className = "workout-run-chart__key";
+    const swatch = document.createElement("span");
+    swatch.className = "workout-run-chart__swatch";
+    swatch.style.background = series.color;
+    const name = document.createElement("span");
+    const monthName = workoutRunMonthName(series.year, series.month, seriesList);
+    name.textContent = series.tag ? `${monthName} · ${series.tag}` : monthName;
+    key.append(swatch, name);
+    legend.appendChild(key);
+  });
+  wrap.appendChild(legend);
+  body.appendChild(wrap);
+}
+
 function renderWorkoutCalendar() {
   if (!workoutCalendarGrid || !workoutCalendarTitle) {
     return;
@@ -11628,6 +11941,7 @@ function renderWorkoutCalendar() {
   renderWorkoutWeekAchieve();
   renderWorkoutWeekPlan();
   renderWorkoutSelectedDayPanels();
+  renderWorkoutRunChart();
 }
 
 function ensureWorkoutSelectedDateKey() {
@@ -13827,6 +14141,7 @@ document.querySelectorAll(".workout-run-tabs, .workout-run-ranges").forEach((nav
       nav.querySelectorAll(".workout-run-tab").forEach((item) => {
         item.classList.toggle("is-active", item === tab);
       });
+      renderWorkoutRunChart();
     });
   });
 });
