@@ -2309,6 +2309,21 @@ body:has(.shared-page:not([hidden])) {
   letter-spacing: -0.02em;
 }
 
+.pdf-root--workout {
+  display: flex;
+  flex-direction: column;
+  height: 1064px;
+}
+
+.pdf-workout-metrics {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
 .pdf-row {
   display: grid;
   grid-template-columns: 0.24fr 0.44fr 0.32fr;

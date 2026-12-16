@@ -13876,12 +13876,25 @@ function buildWorkoutPdfSheet(year) {
   host.setAttribute("aria-hidden", "true");
 
   const root = document.createElement("div");
-  root.className = "pdf-root";
+  root.className = "pdf-root pdf-root--workout";
 
   const title = document.createElement("h1");
   title.className = "pdf-title";
   title.textContent = `${year}년`;
   root.appendChild(title);
+
+  const metrics = document.createElement("div");
+  metrics.className = "pdf-workout-metrics";
+  ["시간", "키로수", "페이스", "칼로리"].forEach((label) => {
+    const card = document.createElement("section");
+    card.className = "pdf-card pdf-workout-metric";
+    const heading = document.createElement("h2");
+    heading.className = "pdf-card__title";
+    heading.textContent = label;
+    card.appendChild(heading);
+    metrics.appendChild(card);
+  });
+  root.appendChild(metrics);
 
   host.appendChild(root);
   return { host, root };
