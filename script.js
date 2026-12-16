@@ -13621,61 +13621,11 @@ function buildRoutinePdfWeek(monday) {
   const achieveCard = buildRoutinePdfWorkoutAchieve(monday);
   const gymLogCard = buildRoutinePdfGymLog(monday);
 
-  const memoCard = document.createElement("section");
-  memoCard.className = "pdf-card pdf-card--memo";
-  const memoTitle = document.createElement("h2");
-  memoTitle.className = "pdf-card__title";
-  memoTitle.textContent = "기록";
-  const memoList = document.createElement("div");
-  memoList.className = "pdf-day-memos";
-  getRoutineDayMemos(weekKey).forEach((text, index) => {
-    const line = document.createElement("div");
-    line.className = "pdf-day-memo";
-    const label = document.createElement("span");
-    label.className = "pdf-day-memo__label";
-    if (index === 5) {
-      label.classList.add("is-sat");
-      label.style.color = "#2563eb";
-    } else if (index === 6) {
-      label.classList.add("is-sun");
-      label.style.color = "#c2410c";
-    } else {
-      label.style.color = "#8a8174";
-    }
-    const dateNum = document.createElement("span");
-    dateNum.className = "pdf-day-memo__date";
-    dateNum.textContent = String(days[index].getDate());
-    const weekday = document.createElement("span");
-    weekday.className = "pdf-day-memo__weekday";
-    weekday.textContent = ROUTINE_DAY_LABELS[index];
-    label.append(dateNum, weekday);
-    const body = document.createElement("div");
-    body.className = "pdf-day-memo__body";
-    body.style.display = "block";
-    body.style.boxSizing = "border-box";
-    body.style.margin = "0";
-    body.style.minHeight = "0";
-    body.style.padding = "3px 8px";
-    body.style.border = "1px solid #e7dfd0";
-    body.style.borderRadius = "8px";
-    body.style.background = "#ffffff";
-    body.style.whiteSpace = "pre-wrap";
-    body.style.overflowWrap = "anywhere";
-    body.style.fontSize = "12px";
-    body.style.lineHeight = "1.35";
-    body.style.fontWeight = "600";
-    body.style.color = "#222222";
-    body.textContent = text || "\u00a0";
-    line.append(label, body);
-    memoList.appendChild(line);
-  });
-  memoCard.append(memoTitle, memoList);
-
   side.append(calendarCard, cleaningCard, routineCard, achieveCard);
   if (gymLogCard) {
     side.appendChild(gymLogCard);
   }
-  layout.append(side, memoCard);
+  layout.appendChild(side);
   week.appendChild(layout);
   return week;
 }
@@ -13687,13 +13637,26 @@ function buildRoutinePdfSheet(monday) {
 
   const root = document.createElement("div");
   root.className = "pdf-root pdf-root--routine";
-  mondaysInMajorityMonth(monday).forEach((weekMonday, index) => {
-    const week = buildRoutinePdfWeek(weekMonday);
+  const mondays = mondaysInMajorityMonth(monday);
+  for (let index = 0; index < mondays.length; index += 2) {
+    const page = document.createElement("section");
+    page.className = "pdf-week pdf-routine-pair";
     if (index > 0) {
-      week.classList.add("pdf-page-break");
+      page.classList.add("pdf-page-break");
     }
-    root.appendChild(week);
-  });
+    const grid = document.createElement("div");
+    grid.className = "pdf-routine-pair__grid";
+    grid.appendChild(buildRoutinePdfWeek(mondays[index]));
+    if (mondays[index + 1]) {
+      grid.appendChild(buildRoutinePdfWeek(mondays[index + 1]));
+    } else {
+      const blank = document.createElement("div");
+      blank.className = "pdf-week pdf-routine-pair__blank";
+      grid.appendChild(blank);
+    }
+    page.appendChild(grid);
+    root.appendChild(page);
+  }
   host.appendChild(root);
   return { host, root };
 }
