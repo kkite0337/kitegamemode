@@ -29,6 +29,7 @@ const DEV_DAY_TODOS_KEY = "kitegamemode-dev-day-todos";
 const DEV_GOALS_KEY = "kitegamemode-dev-goals";
 const WORKOUT_ENTRIES_KEY = "kitegamemode-workout-entries";
 const WORKOUT_GOALS_KEY = "kitegamemode-workout-goals";
+const WORKOUT_PLANS_KEY = "kitegamemode-workout-plans";
 const ROUTINE_DAY_LABELS = ["월", "화", "수", "목", "금", "토", "일"];
 const ROUTINE_MATRIX_GROUPS = [
   [
@@ -472,6 +473,7 @@ let selectedScheduleDateKey = null;
 let selectedWorkoutDateKey = null;
 let workoutChartIndex = 0;
 let workoutGoalEdit = false;
+let workoutPlanEdit = false;
 let workoutDayEditing = false;
 let workoutFormDate = todayDate();
 let editingWorkoutId = null;
@@ -764,6 +766,7 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   DEV_GOALS_KEY,
   WORKOUT_ENTRIES_KEY,
   WORKOUT_GOALS_KEY,
+  WORKOUT_PLANS_KEY,
 ]);
 
 function writeJson(key, value) {
@@ -3608,6 +3611,7 @@ function collectPersonalHomeState() {
     languageDayTodos,
     workoutEntries: loadWorkoutEntries(),
     workoutGoals: loadWorkoutGoals(),
+    workoutPlans: loadWorkoutPlans(),
     economyAchieveGoals: loadEconomyAchieveGoals(),
     devEntries: loadDevEntries(),
     devDayTodos,
@@ -3655,11 +3659,13 @@ function applyPersonalHomeState(payload) {
     writePersonalStorageKey(LANGUAGE_DAY_TODOS_KEY, next.languageDayTodos);
     writePersonalStorageKey(WORKOUT_ENTRIES_KEY, next.workoutEntries);
     writePersonalStorageKey(WORKOUT_GOALS_KEY, next.workoutGoals);
+    writePersonalStorageKey(WORKOUT_PLANS_KEY, next.workoutPlans);
     writePersonalStorageKey(ECONOMY_ACHIEVE_GOALS_KEY, next.economyAchieveGoals);
     writePersonalStorageKey(DEV_ENTRIES_KEY, next.devEntries);
     writePersonalStorageKey(DEV_DAY_TODOS_KEY, next.devDayTodos);
     writePersonalStorageKey(DEV_GOALS_KEY, next.devGoals);
     workoutGoalEdit = false;
+    workoutPlanEdit = false;
     economyAchieveEdit = false;
     devDayEditing = false;
     devDayNewDrafts = [];
@@ -3766,6 +3772,10 @@ function normalizePersonalHomePayload(raw) {
       source.workoutGoals == null
         ? loadWorkoutGoals()
         : normalizeWorkoutGoals(source.workoutGoals),
+    workoutPlans:
+      source.workoutPlans == null
+        ? loadWorkoutPlans()
+        : normalizeWorkoutPlans(source.workoutPlans),
     economyAchieveGoals:
       source.economyAchieveGoals == null
         ? loadEconomyAchieveGoals()
@@ -10453,6 +10463,128 @@ function renderWorkoutWeekAchieve() {
   }
 }
 
+const WORKOUT_PLAN_OPTIONS = [
+  { id: "gym", label: "헬스장", color: "#d97706" },
+  { id: "focus", label: "집중", color: "#6d28d9" },
+];
+
+function loadWorkoutPlans() {
+  return normalizeWorkoutPlans(readJson(WORKOUT_PLANS_KEY, {}));
+}
+
+function normalizeWorkoutPlans(raw) {
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const next = {};
+  Object.entries(source).forEach(([key, value]) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) {
+      return;
+    }
+    if (value === "gym" || value === "focus") {
+      next[key] = value;
+    }
+  });
+  return next;
+}
+
+function workoutPlanOption(id) {
+  return WORKOUT_PLAN_OPTIONS.find((item) => item.id === id) || null;
+}
+
+function saveWorkoutWeekPlan() {
+  const monday = startOfWeekMonday(parseDateKey(ensureWorkoutSelectedDateKey()));
+  const plans = loadWorkoutPlans();
+  for (let index = 0; index < 7; index += 1) {
+    const date = new Date(monday);
+    date.setDate(date.getDate() + index);
+    const key = dateKey(date);
+    const checked = document.querySelector(`#workoutPlanList input[data-date="${key}"]:checked`);
+    const value = checked?.dataset.plan;
+    if (value === "gym" || value === "focus") {
+      plans[key] = value;
+    } else {
+      delete plans[key];
+    }
+  }
+  if (!writeJson(WORKOUT_PLANS_KEY, plans)) {
+    return;
+  }
+  workoutPlanEdit = false;
+  renderWorkoutWeekPlan();
+  showToast("계획을 저장했습니다");
+}
+
+function renderWorkoutWeekPlan() {
+  const title = document.getElementById("workoutPlanTitle");
+  const list = document.getElementById("workoutPlanList");
+  const editBtn = document.getElementById("workoutPlanEditBtn");
+  if (!title || !list) {
+    return;
+  }
+  const monday = startOfWeekMonday(parseDateKey(ensureWorkoutSelectedDateKey()));
+  const { monthIndex, week } = weekNumberInMajorityMonth(monday);
+  title.textContent = `${monthIndex + 1}월 ${week}주차 계획`;
+  const plans = loadWorkoutPlans();
+  list.replaceChildren();
+  ROUTINE_DAY_LABELS.forEach((label, index) => {
+    const date = new Date(monday);
+    date.setDate(date.getDate() + index);
+    const key = dateKey(date);
+    const row = document.createElement("div");
+    row.className = "workout-plan-row";
+    const day = document.createElement("span");
+    day.className = "workout-plan-day";
+    if (index === 5) {
+      day.classList.add("is-sat");
+    } else if (index === 6) {
+      day.classList.add("is-sun");
+    }
+    day.textContent = `${label} (${date.getDate()})`;
+    row.appendChild(day);
+    const chosen = workoutPlanOption(plans[key]);
+    if (workoutPlanEdit) {
+      const options = document.createElement("div");
+      options.className = "workout-plan-options";
+      WORKOUT_PLAN_OPTIONS.forEach((option) => {
+        const choice = document.createElement("label");
+        choice.className = "workout-plan-option";
+        choice.style.color = option.color;
+        choice.style.accentColor = option.color;
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.dataset.date = key;
+        box.dataset.plan = option.id;
+        box.checked = plans[key] === option.id;
+        box.setAttribute("aria-label", `${label} ${option.label}`);
+        box.addEventListener("change", () => {
+          if (!box.checked) {
+            return;
+          }
+          options.querySelectorAll("input").forEach((other) => {
+            if (other !== box) {
+              other.checked = false;
+            }
+          });
+        });
+        const name = document.createElement("span");
+        name.textContent = option.label;
+        choice.append(box, name);
+        options.appendChild(choice);
+      });
+      row.appendChild(options);
+    } else if (chosen) {
+      const mark = document.createElement("span");
+      mark.className = "workout-plan-choice";
+      mark.style.color = chosen.color;
+      mark.textContent = chosen.label;
+      row.appendChild(mark);
+    }
+    list.appendChild(row);
+  });
+  if (editBtn) {
+    editBtn.textContent = workoutPlanEdit ? "저장" : "수정";
+  }
+}
+
 function workoutCountsInMonth(year, monthIndex) {
   const prefix = monthPrefix(year, monthIndex);
   const counts = Object.fromEntries(WORKOUT_CATEGORIES.map((item) => [item.id, 0]));
@@ -11488,6 +11620,7 @@ function renderWorkoutCalendar() {
     cell.addEventListener("click", () => {
       workoutDayEditing = false;
       workoutGoalEdit = false;
+      workoutPlanEdit = false;
       selectedWorkoutDateKey = key;
       renderWorkoutCalendar();
     });
@@ -11495,6 +11628,7 @@ function renderWorkoutCalendar() {
   }
 
   renderWorkoutWeekAchieve();
+  renderWorkoutWeekPlan();
   renderWorkoutSelectedDayPanels();
 }
 
@@ -11688,6 +11822,7 @@ function renderWorkoutSelectedDayPanels() {
 
 function shiftWorkoutMonth(delta) {
   workoutGoalEdit = false;
+  workoutPlanEdit = false;
   workoutDayEditing = false;
   const next = new Date(workoutViewYear, workoutViewMonth + delta, 1);
   workoutViewYear = next.getFullYear();
@@ -13712,6 +13847,14 @@ document.getElementById("workoutGoalEditBtn")?.addEventListener("click", () => {
     return;
   }
   saveWorkoutWeekGoals();
+});
+document.getElementById("workoutPlanEditBtn")?.addEventListener("click", () => {
+  if (!workoutPlanEdit) {
+    workoutPlanEdit = true;
+    renderWorkoutWeekPlan();
+    return;
+  }
+  saveWorkoutWeekPlan();
 });
 document.querySelectorAll("#workoutForm input[data-workout]").forEach((box) => {
   box.addEventListener("change", () => syncWorkoutDetailVisibility(box.dataset.workout));

@@ -3995,6 +3995,10 @@ body:has(.shared-page:not([hidden])) {
     order: 2;
   }
 
+  .workout-side-top {
+    grid-template-columns: 1fr;
+  }
+
   /* 경제/언어: 달성률 → 통계/공부시간 → 캘린더 → 메모 */
   #calendarView .side-panel,
   #languageView .side-panel {
@@ -4287,6 +4291,68 @@ body:has(.shared-page:not([hidden])) {
   flex: 0 1 auto;
   max-height: none;
   overflow: auto;
+}
+
+.workout-side-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 12px;
+  align-items: stretch;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.workout-side-top > .side-panel__box {
+  height: 100%;
+  min-width: 0;
+}
+
+.workout-plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.workout-plan-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: #222;
+}
+
+.workout-plan-day.is-sat {
+  color: #2563eb;
+}
+
+.workout-plan-day.is-sun {
+  color: #c2410c;
+}
+
+.workout-plan-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.workout-plan-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 800;
+}
+
+.workout-plan-option input {
+  margin: 0;
+}
+
+.workout-plan-choice {
+  font-weight: 800;
 }
 
 .workout-achieve-row {
