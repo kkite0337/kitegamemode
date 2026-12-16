@@ -3262,7 +3262,9 @@ function routineMemoLineCount(input) {
 
 function fitRoutinePdfSides(root) {
   root.querySelectorAll(".pdf-routine-side").forEach((side) => {
-    const labels = side.querySelectorAll(".pdf-clean-item span, .pdf-routine-matrix__label");
+    const labels = side.querySelectorAll(
+      ".pdf-clean-item span, .pdf-routine-matrix__label, .pdf-gym-log__line",
+    );
     let size = 11;
     const apply = (px) => {
       labels.forEach((label) => {
@@ -13291,6 +13293,111 @@ function buildRoutinePdfWorkoutAchieve(monday) {
   return card;
 }
 
+function gymExerciseGroups(gym) {
+  if (!gym?.enabled) {
+    return [];
+  }
+  const groups = [];
+  if (gym.stretch?.enabled) {
+    const note = String(gym.stretch.note || "").trim();
+    groups.push(note ? [`스트레칭 ${note}`] : ["스트레칭"]);
+  }
+  GYM_STRENGTH_GROUPS.forEach((group) => {
+    const saved = gym.strength?.[group.id];
+    if (!saved?.enabled) {
+      return;
+    }
+    const lines = [group.active];
+    group.moves.forEach(([moveId, moveLabel]) => {
+      const move = saved.moves?.[moveId];
+      if (!move) {
+        return;
+      }
+      const bits = [];
+      if (move.sets) {
+        bits.push(`${move.sets}세트`);
+      }
+      if (move.reps) {
+        bits.push(`${move.reps}개`);
+      }
+      if (move.kg) {
+        bits.push(`${move.kg}KG`);
+      }
+      if (bits.length) {
+        lines.push(`${moveLabel} ${bits.join(" ")}`);
+      }
+    });
+    groups.push(lines);
+  });
+  if (gym.cardio?.enabled) {
+    const cardio = gym.cardio;
+    const lines = ["유산소"];
+    const duration = cardio.minute || cardio.second
+      ? `${cardio.minute || "0"}:${cardio.second || "0"}`
+      : "";
+    const distance = cardio.distance ? `${cardio.distance}KM` : "";
+    const speed = cardio.speed ? `${cardio.speed}KM/H` : "";
+    const calorie = cardio.calorie ? `${cardio.calorie}KCAL` : "";
+    const timeDistance = [duration, distance].filter(Boolean).join(" ");
+    const speedCalorie = [speed, calorie].filter(Boolean).join(" ");
+    if (timeDistance) {
+      lines.push(timeDistance);
+    }
+    if (speedCalorie) {
+      lines.push(speedCalorie);
+    }
+    groups.push(lines);
+  }
+  return groups;
+}
+
+function buildRoutinePdfGymLog(monday) {
+  const days = weekDateList(monday);
+  const recorded = [];
+  days.forEach((day, index) => {
+    const entry = workoutEntryForDate(dateKey(day));
+    const groups = gymExerciseGroups(entry?.log?.gym);
+    if (!groups.length) {
+      return;
+    }
+    recorded.push({ day, index, groups });
+  });
+  if (!recorded.length) {
+    return null;
+  }
+  const card = document.createElement("section");
+  card.className = "pdf-card pdf-card--gym-log";
+  const title = document.createElement("h2");
+  title.className = "pdf-card__title";
+  title.textContent = "헬스장";
+  const list = document.createElement("div");
+  list.className = "pdf-gym-log";
+  recorded.forEach(({ day, index, groups }) => {
+    const block = document.createElement("div");
+    block.className = "pdf-gym-log__day";
+    const head = document.createElement("p");
+    head.className = "pdf-gym-log__head";
+    if (index === 5) {
+      head.style.color = "#2563eb";
+    } else if (index === 6) {
+      head.style.color = "#c2410c";
+    }
+    head.textContent = `${day.getDate()}일 (${ROUTINE_DAY_LABELS[index]})`;
+    block.appendChild(head);
+    groups.forEach((lines) => {
+      lines.forEach((text, lineIndex) => {
+        const line = document.createElement("p");
+        line.className = lineIndex === 0 ? "pdf-gym-log__line is-label" : "pdf-gym-log__line";
+        line.textContent = text;
+        block.appendChild(line);
+      });
+    });
+    list.appendChild(block);
+  });
+  card.append(title, list);
+  return card;
+}
+
 function buildRoutinePdfWeek(monday) {
   const weekKey = dateKey(monday);
   const days = weekDateList(monday);
@@ -13410,6 +13517,7 @@ function buildRoutinePdfWeek(monday) {
   routineCard.appendChild(matrix);
 
   const achieveCard = buildRoutinePdfWorkoutAchieve(monday);
+  const gymLogCard = buildRoutinePdfGymLog(monday);
 
   const memoCard = document.createElement("section");
   memoCard.className = "pdf-card pdf-card--memo";
@@ -13462,6 +13570,9 @@ function buildRoutinePdfWeek(monday) {
   memoCard.append(memoTitle, memoList);
 
   side.append(calendarCard, cleaningCard, routineCard, achieveCard);
+  if (gymLogCard) {
+    side.appendChild(gymLogCard);
+  }
   layout.append(side, memoCard);
   week.appendChild(layout);
   return week;

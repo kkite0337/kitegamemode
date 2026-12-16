@@ -2394,6 +2394,46 @@ body:has(.shared-page:not([hidden])) {
   color: #5c574e;
 }
 
+.pdf-card--gym-log {
+  flex: 0 0 auto;
+  gap: 6px;
+  padding: 10px;
+}
+
+.pdf-gym-log {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pdf-gym-log__day + .pdf-gym-log__day {
+  border-top: 1px solid #e7dfd0;
+  padding-top: 6px;
+}
+
+.pdf-gym-log__head,
+.pdf-gym-log__line {
+  margin: 0;
+}
+
+.pdf-gym-log__head {
+  font-size: 12px;
+  font-weight: 800;
+  color: #222;
+}
+
+.pdf-gym-log__line {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #222;
+}
+
+.pdf-gym-log__line.is-label {
+  font-weight: 800;
+  margin-top: 2px;
+}
+
 .pdf-week {
   display: flex;
   flex-direction: column;
