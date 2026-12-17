@@ -3532,7 +3532,13 @@ body:has(.shared-page:not([hidden])) {
     display: grid;
     grid-template-columns: 410px minmax(0, 1fr);
     column-gap: 16px;
-    align-items: start;
+    align-items: stretch;
+  }
+
+  #scheduleView #scheduleDayTop > #scheduleDayTodoBox,
+  #scheduleView #scheduleDayTop > #scheduleMealBox {
+    align-self: stretch;
+    height: 100%;
   }
 }
 
