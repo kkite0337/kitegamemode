@@ -3656,8 +3656,8 @@ body:has(.shared-page:not([hidden])) {
 @media (min-width: 761px) {
   #scheduleWeekRoutineBox .routine-matrix__label {
     box-sizing: border-box;
-    width: 57px;
-    max-width: 57px;
+    width: 68px;
+    max-width: 68px;
     min-width: 0;
     padding-right: 0;
   }
@@ -3680,7 +3680,7 @@ body:has(.shared-page:not([hidden])) {
   #scheduleWeekRoutineBox .schedule-week-routine__matrix .routine-matrix {
     width: 100%;
     max-width: 100%;
-    grid-template-columns: 57px minmax(0, 1fr) repeat(7, 30px) minmax(0, 1fr);
+    grid-template-columns: 68px minmax(0, 1fr) repeat(7, 30px) minmax(0, 1fr);
   }
 
   #scheduleWeekRoutineBox .schedule-week-routine__divider {
