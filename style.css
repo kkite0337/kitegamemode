@@ -3614,6 +3614,25 @@ body:has(.shared-page:not([hidden])) {
   grid-template-columns: max-content repeat(7, 30px);
 }
 
+.schedule-week-routine__divider {
+  align-self: stretch;
+  flex: 0 0 1px;
+  width: 1px;
+  background: #e4dccb;
+}
+
+.schedule-week-routine__clean-col {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.schedule-week-routine__clean-title {
+  margin: 0;
+}
+
 .schedule-week-routine__clean {
   flex: 1 1 auto;
   min-width: 0;
@@ -3624,6 +3643,10 @@ body:has(.shared-page:not([hidden])) {
 
 .schedule-week-routine__clean .clean-item__label {
   white-space: normal;
+}
+
+.schedule-month-toggle {
+  display: none;
 }
 
 .day-todo-divider {
@@ -4458,7 +4481,7 @@ body:has(.shared-page:not([hidden])) {
     min-height: auto;
   }
 
-  /* 일정: 달력 → 개별 일정 → 오늘 투두 → 주간 투두 → 월별 투두 → 월별 일정 */
+  /* 일정: 달력 → 월별 일정 → 오늘 일정 → 오늘 할 일 → 주간 할 일 → 월별 할 일 → 주간 루틴 */
   #scheduleView .home-right,
   #scheduleView .side-panel,
   #scheduleView #scheduleTodoPair {
@@ -4467,10 +4490,57 @@ body:has(.shared-page:not([hidden])) {
 
   #scheduleView #scheduleCalendar {
     order: 1;
+    width: min(320px, 100%);
+    max-width: 320px;
+    align-self: center;
+  }
+
+  #scheduleView #scheduleCalendar .calendar-cell {
+    aspect-ratio: auto;
+    height: 32px;
+  }
+
+  #scheduleView #scheduleDayDetail {
+    order: 2;
+    width: 100%;
+    min-height: 0;
+  }
+
+  #scheduleView #scheduleDayDetail .schedule-month-list__head {
+    display: none;
+  }
+
+  #scheduleView #scheduleDayDetail .schedule-month-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: #222;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  #scheduleView #scheduleDayDetail .schedule-month-toggle__mark {
+    display: inline-block;
+    width: 0.8em;
+  }
+
+  #scheduleView #scheduleDayDetail:not(.is-open) {
+    gap: 0;
+  }
+
+  #scheduleView #scheduleDayDetail:not(.is-open) .schedule-month-list__body {
+    display: none;
   }
 
   #scheduleView #scheduleSelectedDayBox {
-    order: 2;
+    order: 3;
   }
 
   #scheduleView #scheduleDayTodoBox,
@@ -4481,12 +4551,7 @@ body:has(.shared-page:not([hidden])) {
   }
 
   #scheduleView #scheduleDayTodoBox {
-    order: 3;
-  }
-
-  #scheduleView #scheduleWeekRoutineBox {
     order: 4;
-    width: 100%;
   }
 
   #scheduleView #scheduleWeekTodoBox {
@@ -4497,8 +4562,38 @@ body:has(.shared-page:not([hidden])) {
     order: 6;
   }
 
-  #scheduleView #scheduleDayDetail {
+  #scheduleView #scheduleWeekRoutineBox {
     order: 7;
+    width: 100%;
+  }
+
+  #scheduleView #scheduleWeekRoutineBox .schedule-week-routine {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  #scheduleView #scheduleWeekRoutineBox .schedule-week-routine__divider {
+    width: 100%;
+    height: 1px;
+    flex-basis: 1px;
+  }
+
+  #scheduleView #scheduleWeekRoutineBox .schedule-week-routine__matrix {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  #scheduleView #scheduleWeekRoutineBox .schedule-week-routine__clean {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(5, auto);
+    grid-auto-flow: column;
+    gap: 2px 20px;
+  }
+
+  #scheduleView #scheduleWeekRoutineBox .schedule-week-routine__clean .clean-item__label {
+    white-space: nowrap;
   }
 
   #workoutView .home-right {

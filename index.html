@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-551";
+      const BUILD = "20260301-552";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-551">
+  <link rel="stylesheet" href="style.css?v=20260301-552">
 </head>
 <body>
   <main class="app">
@@ -506,12 +506,18 @@
               </div>
             </div>
             <div class="day-detail schedule-month-list" id="scheduleDayDetail">
-              <div class="side-box-head">
+              <button class="schedule-month-toggle" type="button" id="scheduleMonthToggle" aria-expanded="false">
+                <span class="schedule-month-toggle__mark" aria-hidden="true">&gt;</span>
+                <span>월별 일정</span>
+              </button>
+              <div class="side-box-head schedule-month-list__head">
                 <h2 class="side-box-title">월별 일정</h2>
               </div>
-              <p class="day-detail__hint" id="scheduleDayDetailHint">이번 달 일정이 여기에 표시됩니다.</p>
-              <div class="day-detail__content" id="scheduleDayDetailContent" hidden>
-                <div class="day-detail__list" id="scheduleDayDetailList"></div>
+              <div class="schedule-month-list__body" id="scheduleMonthBody">
+                <p class="day-detail__hint" id="scheduleDayDetailHint">이번 달 일정이 여기에 표시됩니다.</p>
+                <div class="day-detail__content" id="scheduleDayDetailContent" hidden>
+                  <div class="day-detail__list" id="scheduleDayDetailList"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -598,7 +604,11 @@
               </div>
               <div class="schedule-week-routine">
                 <div class="schedule-week-routine__matrix" id="scheduleWeekRoutineMatrix"></div>
-                <div class="clean-list schedule-week-routine__clean" id="scheduleWeekRoutineCleaning"></div>
+                <div class="schedule-week-routine__divider" aria-hidden="true"></div>
+                <div class="schedule-week-routine__clean-col">
+                  <h3 class="side-box-title schedule-week-routine__clean-title">청소 <span class="side-box-count" id="scheduleWeekRoutineCleaningCount">0/10</span></h3>
+                  <div class="clean-list schedule-week-routine__clean" id="scheduleWeekRoutineCleaning"></div>
+                </div>
               </div>
             </div>
           </aside>
@@ -1326,6 +1336,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-451"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-551"></script>
+  <script src="script.js?v=20260301-552"></script>
 </body>
 </html>

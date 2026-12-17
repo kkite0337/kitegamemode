@@ -5776,6 +5776,7 @@ function renderScheduleWeekRoutine() {
   const titleEl = document.getElementById("scheduleWeekRoutineTitle");
   const matrixEl = document.getElementById("scheduleWeekRoutineMatrix");
   const cleaningEl = document.getElementById("scheduleWeekRoutineCleaning");
+  const cleaningCountEl = document.getElementById("scheduleWeekRoutineCleaningCount");
   if (!titleEl || !matrixEl || !cleaningEl) {
     return;
   }
@@ -5785,7 +5786,7 @@ function renderScheduleWeekRoutine() {
   const { week } = weekNumberInMajorityMonth(monday);
   titleEl.textContent = `${week}주차 루틴`;
   fillRoutineMatrix(matrixEl, monday);
-  fillCleaningList(cleaningEl, null, weekKey);
+  fillCleaningList(cleaningEl, cleaningCountEl, weekKey);
 }
 
 function startRoutineWeekWatcher() {
@@ -15224,6 +15225,15 @@ document.addEventListener("click", (event) => {
     return;
   }
   closeDevDayTodoMove();
+});
+const scheduleMonthToggle = document.getElementById("scheduleMonthToggle");
+scheduleMonthToggle?.addEventListener("click", () => {
+  const box = document.getElementById("scheduleDayDetail");
+  if (!box) {
+    return;
+  }
+  const open = box.classList.toggle("is-open");
+  scheduleMonthToggle.setAttribute("aria-expanded", open ? "true" : "false");
 });
 if (scheduleCalendarPrev) {
   scheduleCalendarPrev.addEventListener("click", () => shiftScheduleMonth(-1));
