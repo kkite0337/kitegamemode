@@ -19,9 +19,9 @@ const SCHEDULE_DAY_TODOS_KEY = "kitegamemode-schedule-day-todos";
 const SCHEDULE_WEEK_TODOS_KEY = "kitegamemode-schedule-week-todos";
 const SCHEDULE_MEALS_KEY = "kitegamemode-schedule-meals";
 const SCHEDULE_MEAL_SLOTS = [
-  { id: "breakfast", emoji: "🍳", label: "아침" },
-  { id: "lunch", emoji: "🍱", label: "점심" },
-  { id: "dinner", emoji: "🍽️", label: "저녁" },
+  { id: "breakfast", emoji: "⛅", label: "아침" },
+  { id: "lunch", emoji: "☀️", label: "점심" },
+  { id: "dinner", emoji: "🌙", label: "저녁" },
   { id: "cookie", emoji: "🍪", label: "쿠키" },
 ];
 const ROUTINE_WEEK_KEY = "kitegamemode-routine-week";
@@ -14131,8 +14131,10 @@ function buildScheduleMealPdfSheet(year, monthIndex) {
   const title = document.createElement("h1");
   title.className = "pdf-title";
   title.textContent = `${monthIndex + 1}월 식사`;
+  const wrap = document.createElement("div");
+  wrap.className = "pdf-table-wrap";
   const table = document.createElement("table");
-  table.className = "pdf-meal-table";
+  table.className = "pdf-table pdf-table--meal";
   const head = document.createElement("thead");
   const headRow = document.createElement("tr");
   ["날짜", ...SCHEDULE_MEAL_SLOTS.map((slot) => slot.emoji)].forEach((label) => {
@@ -14148,6 +14150,7 @@ function buildScheduleMealPdfSheet(year, monthIndex) {
     const items = mealsForDate(key);
     const row = document.createElement("tr");
     const dateCell = document.createElement("td");
+    dateCell.className = "pdf-date-span";
     dateCell.textContent = String(day);
     row.appendChild(dateCell);
     SCHEDULE_MEAL_SLOTS.forEach((slot) => {
@@ -14164,13 +14167,14 @@ function buildScheduleMealPdfSheet(year, monthIndex) {
     body.appendChild(row);
   }
   table.append(head, body);
-  root.append(title, table);
+  wrap.appendChild(table);
+  root.append(title, wrap);
   host.appendChild(root);
   return { host, root };
 }
 
 function fitScheduleMealPdf(root) {
-  const table = root.querySelector(".pdf-meal-table");
+  const table = root.querySelector(".pdf-table--meal");
   if (!table) {
     return;
   }
