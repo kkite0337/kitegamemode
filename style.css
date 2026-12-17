@@ -3644,7 +3644,8 @@ body:has(.shared-page:not([hidden])) {
 
 .pdf-table.pdf-table--meal {
   --meal-pad: 4px 6px;
-  line-height: 1.3;
+  font-size: 11px;
+  line-height: 1.15;
 }
 
 .pdf-table.pdf-table--meal th,

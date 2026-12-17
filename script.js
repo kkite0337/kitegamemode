@@ -14179,23 +14179,20 @@ function fitScheduleMealPdf(root) {
     return;
   }
   const limit = PDF_PAGE_PX - PDF_PAGE_SLACK;
-  let size = 6.5;
+  let size = 11;
   const apply = (px) => {
     const padY = Math.max(1, px * 0.22);
     const padX = Math.max(2, px * 0.35);
     table.style.fontSize = `${px}px`;
-    table.style.lineHeight = px < 9 ? "1.15" : "1.3";
+    table.style.lineHeight = "1.15";
     table.style.setProperty("--meal-pad", `${padY}px ${padX}px`);
   };
   apply(size);
-  while (size < 15) {
-    size += 0.25;
+  let guard = 0;
+  while (root.scrollHeight > limit && size > 6.5 && guard < 20) {
+    size -= 0.5;
     apply(size);
-    if (root.scrollHeight > limit) {
-      size -= 0.25;
-      apply(size);
-      break;
-    }
+    guard += 1;
   }
 }
 
