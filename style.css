@@ -4579,7 +4579,7 @@ body:has(.shared-page:not([hidden])) {
     min-height: auto;
   }
 
-  /* 일정: 달력 → 오늘 일정 → 월별 일정 → 월별 할 일 → 주간 루틴 → 주간 할 일 → 오늘 할 일 */
+  /* 일정: 달력 → 월별 일정 → 오늘 일정 → 월별 할 일 → 주간 루틴 → 주간 할 일 → 오늘 할 일 */
   #scheduleView .home-right,
   #scheduleView .side-panel,
   #scheduleView #scheduleTodoPair {
@@ -4599,11 +4599,11 @@ body:has(.shared-page:not([hidden])) {
   }
 
   #scheduleView #scheduleSelectedDayBox {
-    order: 2;
+    order: 3;
   }
 
   #scheduleView #scheduleDayDetail {
-    order: 3;
+    order: 2;
     width: 100%;
     min-height: 0;
   }
