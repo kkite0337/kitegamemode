@@ -1327,8 +1327,26 @@ body:has(.shared-page:not([hidden])) {
 }
 
 #routineDefaultsBtn {
-  font-size: 16px;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border-radius: 12px;
+  padding: 0;
+  font-size: 24px;
   line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#scheduleActions > .header-actions {
+  align-items: center;
+}
+
+#routinePdfBtn,
+#schedulePdfBtn {
+  height: 28px;
+  box-sizing: border-box;
 }
 
 .page-tabs,
@@ -3684,7 +3702,8 @@ body:has(.shared-page:not([hidden])) {
   min-width: 0;
 }
 
-.schedule-month-toggle {
+.schedule-month-toggle,
+.schedule-fold-toggle {
   display: none;
 }
 
@@ -4520,7 +4539,7 @@ body:has(.shared-page:not([hidden])) {
     min-height: auto;
   }
 
-  /* 일정: 달력 → 월별 일정 → 오늘 일정 → 오늘 할 일 → 주간 할 일 → 월별 할 일 → 주간 루틴 */
+  /* 일정: 달력 → 오늘 일정 → 월별 일정 → 월별 할 일 → 주간 루틴 → 주간 할 일 → 오늘 할 일 */
   #scheduleView .home-right,
   #scheduleView .side-panel,
   #scheduleView #scheduleTodoPair {
@@ -4539,8 +4558,12 @@ body:has(.shared-page:not([hidden])) {
     height: 32px;
   }
 
-  #scheduleView #scheduleDayDetail {
+  #scheduleView #scheduleSelectedDayBox {
     order: 2;
+  }
+
+  #scheduleView #scheduleDayDetail {
+    order: 3;
     width: 100%;
     min-height: 0;
   }
@@ -4578,8 +4601,19 @@ body:has(.shared-page:not([hidden])) {
     display: none;
   }
 
-  #scheduleView #scheduleSelectedDayBox {
-    order: 3;
+  #scheduleView #scheduleTodoBox {
+    order: 4;
+    min-height: 0;
+  }
+
+  #scheduleView #scheduleWeekRoutineBox {
+    order: 5;
+    width: 100%;
+    min-height: 0;
+  }
+
+  #scheduleView #scheduleWeekTodoBox {
+    order: 6;
   }
 
   #scheduleView #scheduleDayTodoBox,
@@ -4590,20 +4624,47 @@ body:has(.shared-page:not([hidden])) {
   }
 
   #scheduleView #scheduleDayTodoBox {
-    order: 4;
-  }
-
-  #scheduleView #scheduleWeekTodoBox {
-    order: 5;
-  }
-
-  #scheduleView #scheduleTodoBox {
-    order: 6;
-  }
-
-  #scheduleView #scheduleWeekRoutineBox {
     order: 7;
+  }
+
+  #scheduleView .schedule-fold-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     width: 100%;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: #222;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  #scheduleView .schedule-fold-toggle__mark {
+    display: inline-block;
+    width: 0.8em;
+  }
+
+  #scheduleView #scheduleTodoBox:not(.is-open),
+  #scheduleView #scheduleWeekRoutineBox:not(.is-open) {
+    gap: 0;
+  }
+
+  #scheduleView #scheduleTodoBox:not(.is-open) .schedule-fold-body,
+  #scheduleView #scheduleWeekRoutineBox:not(.is-open) .schedule-fold-body {
+    display: none;
+  }
+
+  #scheduleView #scheduleTodoBox .side-box-title,
+  #scheduleView #scheduleWeekRoutineBox .schedule-fold-body > .side-box-head {
+    display: none;
+  }
+
+  #scheduleView #scheduleTodoBox .side-box-head {
+    justify-content: flex-end;
   }
 
   #scheduleView #scheduleWeekRoutineBox .schedule-week-routine {

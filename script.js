@@ -5785,6 +5785,10 @@ function renderScheduleWeekRoutine() {
   const weekKey = dateKey(monday);
   const { week } = weekNumberInMajorityMonth(monday);
   titleEl.textContent = `${week}주차 루틴`;
+  const toggleLabel = document.getElementById("scheduleWeekRoutineToggleLabel");
+  if (toggleLabel) {
+    toggleLabel.textContent = `${week}주차 루틴`;
+  }
   fillRoutineMatrix(matrixEl, monday);
   fillCleaningList(cleaningEl, cleaningCountEl, weekKey);
 }
@@ -8408,6 +8412,10 @@ function renderScheduleTodoList() {
   const items = bucket.items;
   const doneCount = items.filter((item) => Boolean(bucket.checked[item.id])).length;
   scheduleTodoCount.textContent = `${doneCount}/${items.length}`;
+  const scheduleTodoToggleCount = document.getElementById("scheduleTodoToggleCount");
+  if (scheduleTodoToggleCount) {
+    scheduleTodoToggleCount.textContent = scheduleTodoCount.textContent;
+  }
   scheduleTodoList.replaceChildren();
   if (scheduleTodoEmpty) {
     scheduleTodoEmpty.hidden = true;
@@ -15228,15 +15236,20 @@ document.addEventListener("click", (event) => {
   }
   closeDevDayTodoMove();
 });
-const scheduleMonthToggle = document.getElementById("scheduleMonthToggle");
-scheduleMonthToggle?.addEventListener("click", () => {
-  const box = document.getElementById("scheduleDayDetail");
-  if (!box) {
-    return;
-  }
-  const open = box.classList.toggle("is-open");
-  scheduleMonthToggle.setAttribute("aria-expanded", open ? "true" : "false");
-});
+function bindScheduleFold(buttonId, boxId) {
+  const button = document.getElementById(buttonId);
+  const box = document.getElementById(boxId);
+  button?.addEventListener("click", () => {
+    if (!box) {
+      return;
+    }
+    const open = box.classList.toggle("is-open");
+    button.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+}
+bindScheduleFold("scheduleMonthToggle", "scheduleDayDetail");
+bindScheduleFold("scheduleTodoToggle", "scheduleTodoBox");
+bindScheduleFold("scheduleWeekRoutineToggle", "scheduleWeekRoutineBox");
 if (scheduleCalendarPrev) {
   scheduleCalendarPrev.addEventListener("click", () => shiftScheduleMonth(-1));
 }

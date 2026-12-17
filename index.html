@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-554";
+      const BUILD = "20260301-555";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-554">
+  <link rel="stylesheet" href="style.css?v=20260301-555">
 </head>
 <body>
   <main class="app">
@@ -556,6 +556,11 @@
             </div>
             <div class="schedule-todo-pair" id="scheduleTodoPair">
             <div class="side-panel__box side-panel__box--solo" id="scheduleTodoBox">
+              <button class="schedule-fold-toggle" type="button" id="scheduleTodoToggle" aria-expanded="false">
+                <span class="schedule-fold-toggle__mark" aria-hidden="true">&gt;</span>
+                <span>월별 할 일 <span class="side-box-count" id="scheduleTodoToggleCount">0/0</span></span>
+              </button>
+              <div class="schedule-fold-body">
               <div class="side-box-head">
                 <h2 class="side-box-title">
                   월별 할 일 <span class="side-box-count" id="scheduleTodoCount">0/0</span>
@@ -568,6 +573,7 @@
               </div>
               <div class="clean-list" id="scheduleTodoList"></div>
               <p class="schedule-todo-empty" id="scheduleTodoEmpty">할 일을 추가해 보세요</p>
+              </div>
             </div>
             <div class="side-panel__box" id="scheduleWeekTodoBox">
               <div class="side-box-head">
@@ -601,6 +607,11 @@
               </div>
             </div>
             <div class="side-panel__box" id="scheduleWeekRoutineBox">
+              <button class="schedule-fold-toggle" type="button" id="scheduleWeekRoutineToggle" aria-expanded="false">
+                <span class="schedule-fold-toggle__mark" aria-hidden="true">&gt;</span>
+                <span id="scheduleWeekRoutineToggleLabel">1주차 루틴</span>
+              </button>
+              <div class="schedule-fold-body">
               <div class="side-box-head">
                 <h2 class="side-box-title" id="scheduleWeekRoutineTitle">1주차 루틴</h2>
               </div>
@@ -611,6 +622,7 @@
                   <h3 class="side-box-title schedule-week-routine__clean-title">청소 <span class="side-box-count" id="scheduleWeekRoutineCleaningCount">0/10</span></h3>
                   <div class="clean-list schedule-week-routine__clean" id="scheduleWeekRoutineCleaning"></div>
                 </div>
+              </div>
               </div>
             </div>
           </aside>
@@ -1338,6 +1350,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-451"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-554"></script>
+  <script src="script.js?v=20260301-555"></script>
 </body>
 </html>
