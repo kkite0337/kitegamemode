@@ -328,7 +328,7 @@ const scheduleCategoryLabel = document.getElementById("scheduleCategoryLabel");
 const scheduleCategoryPanel = document.getElementById("scheduleCategoryPanel");
 const economyActions = document.getElementById("economyActions");
 const languageActions = document.getElementById("languageActions");
-const routineActions = document.getElementById("routineActions");
+const scheduleRoutineActions = document.getElementById("scheduleRoutineActions");
 const organizeActions = document.getElementById("organizeActions");
 const addOrganizePageBtn = document.getElementById("addOrganizePageBtn");
 const deleteOrganizePageBtn = document.getElementById("deleteOrganizePageBtn");
@@ -2344,10 +2344,10 @@ function setActiveSection(section) {
   sectionEconomy.hidden = activeSection !== "economy";
   sectionLanguage.hidden = activeSection !== "language";
   scheduleActions.classList.toggle("is-hidden", activeSection !== "schedule");
+  scheduleRoutineActions?.classList.toggle("is-hidden", activeSection !== "schedule");
   organizeActions?.classList.toggle("is-hidden", activeSection !== "organize");
   economyActions.classList.toggle("is-hidden", activeSection !== "economy");
   languageActions.classList.toggle("is-hidden", activeSection !== "language");
-  routineActions.classList.toggle("is-hidden", activeSection !== "routine");
   workoutActions?.classList.toggle("is-hidden", activeSection !== "workout");
   devActions?.classList.toggle("is-hidden", activeSection !== "dev");
   headerActions.classList.toggle(
@@ -2356,7 +2356,6 @@ function setActiveSection(section) {
       activeSection !== "organize" &&
       activeSection !== "economy" &&
       activeSection !== "language" &&
-      activeSection !== "routine" &&
       activeSection !== "workout" &&
       activeSection !== "dev",
   );

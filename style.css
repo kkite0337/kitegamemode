@@ -1310,10 +1310,19 @@ body:has(.shared-page:not([hidden])) {
 
 .page-top-left {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   min-width: 0;
   justify-self: start;
+}
+
+#scheduleRoutineActions {
+  flex-direction: column;
+}
+
+#routineDefaultsBtn {
+  font-size: 16px;
+  line-height: 1;
 }
 
 .page-tabs,
