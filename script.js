@@ -14042,6 +14042,8 @@ async function savePdfFromRoot(root, filename, button) {
     const result = originalAppend(node);
     if (node.classList && node.classList.contains("html2pdf__overlay")) {
       node.style.overflow = "visible";
+      node.style.opacity = "0";
+      node.style.pointerEvents = "none";
       const container = node.querySelector(".html2pdf__container");
       if (container) {
         container.style.left = "0";

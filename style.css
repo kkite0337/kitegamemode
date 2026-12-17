@@ -1310,13 +1310,19 @@ body:has(.shared-page:not([hidden])) {
 
 .page-top-left {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
   min-width: 0;
   justify-self: start;
 }
 
-#scheduleRoutineActions {
+#scheduleActions {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+#scheduleActions > .header-actions {
   flex-direction: column;
 }
 
@@ -1867,8 +1873,12 @@ body:has(.shared-page:not([hidden])) {
   min-width: 0;
 }
 
-#cleaningList .clean-item__label {
-  white-space: nowrap;
+#cleaningList .clean-item__label,
+.schedule-week-routine__clean .clean-item__label,
+.routine-matrix__label {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 .clean-item {
@@ -2053,7 +2063,9 @@ body:has(.shared-page:not([hidden])) {
 
 .routine-matrix {
   display: grid;
-  grid-template-columns: max-content repeat(7, 30px);
+  width: max-content;
+  max-width: 100%;
+  grid-template-columns: minmax(0, max-content) repeat(7, 30px);
   column-gap: 8px;
   row-gap: 6px;
   align-items: center;
@@ -2107,7 +2119,10 @@ body:has(.shared-page:not([hidden])) {
   color: #222;
   line-height: 1.25;
   min-width: 0;
-  white-space: nowrap;
+  max-width: 100%;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 .routine-matrix__divider {
@@ -2327,14 +2342,13 @@ body:has(.shared-page:not([hidden])) {
 
 .pdf-host {
   position: fixed;
-  left: 0;
+  left: -10000px;
   top: 0;
   width: 794px;
   max-height: none;
   overflow: visible;
-  opacity: 0.02;
+  opacity: 1;
   pointer-events: none;
-  z-index: 2147483000;
 }
 
 .pdf-root {
@@ -3606,12 +3620,15 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .schedule-week-routine__matrix {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .schedule-week-routine__matrix .routine-matrix {
   width: max-content;
-  grid-template-columns: max-content repeat(7, 30px);
+  max-width: 100%;
+  grid-template-columns: minmax(0, max-content) repeat(7, 30px);
 }
 
 .schedule-week-routine__divider {
@@ -3641,8 +3658,14 @@ body:has(.shared-page:not([hidden])) {
   gap: 4px;
 }
 
+.schedule-week-routine__clean .clean-item,
+#cleaningList .clean-item {
+  min-width: 0;
+  align-items: flex-start;
+}
+
 .schedule-week-routine__clean .clean-item__label {
-  white-space: normal;
+  min-width: 0;
 }
 
 .schedule-month-toggle {
@@ -4593,7 +4616,9 @@ body:has(.shared-page:not([hidden])) {
   }
 
   #scheduleView #scheduleWeekRoutineBox .schedule-week-routine__clean .clean-item__label {
-    white-space: nowrap;
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: break-word;
   }
 
   #workoutView .home-right {
