@@ -13120,15 +13120,19 @@ async function downloadRoutineWeekPdf() {
   }
 }
 
-async function savePdfFromRoot(root, filename, button) {
-  if (typeof html2pdf === "undefined") {
-    showToast("PDF 기능을 불러오지 못했습니다");
-    return;
-  }
+function downloadPdfBytes(bytes, filename) {
+  const blob = new Blob([bytes], { type: "application/pdf" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
-  if (button) {
-    button.disabled = true;
-  }
+async function renderPdfArrayBuffer(root) {
   const originalAppend = document.body.appendChild.bind(document.body);
   document.body.appendChild = function (node) {
     const result = originalAppend(node);
@@ -13148,10 +13152,9 @@ async function savePdfFromRoot(root, filename, button) {
   };
   try {
     await waitForPaint();
-    await html2pdf()
+    return await html2pdf()
       .set({
         margin: [7.4, 0, 7.4, 0],
-        filename,
         image: { type: "jpeg", quality: 0.98 },
         html2canvas: {
           scale: 2,
@@ -13167,14 +13170,117 @@ async function savePdfFromRoot(root, filename, button) {
         pagebreak: { mode: ["css", "legacy"], avoid: [".pdf-week", ".pdf-workout-day", ".pdf-record"] },
       })
       .from(root)
-      .save();
+      .outputPdf("arraybuffer");
+  } finally {
+    document.body.appendChild = originalAppend;
+    document.querySelectorAll(".html2pdf__overlay").forEach((node) => node.remove());
+  }
+}
+
+async function renderSectionPdf(create, layout) {
+  const { host, root } = create();
+  document.body.appendChild(host);
+  try {
+    await waitForPaint();
+    if (layout) {
+      layout(root);
+    }
+    return await renderPdfArrayBuffer(root);
+  } finally {
+    host.remove();
+  }
+}
+
+async function mergePdfBuffersOddStarts(buffers) {
+  const { PDFDocument, PageSizes } = PDFLib;
+  const merged = await PDFDocument.create();
+  for (const buffer of buffers) {
+    if (merged.getPageCount() % 2 === 1) {
+      merged.addPage(PageSizes.A4);
+    }
+    const doc = await PDFDocument.load(buffer);
+    const pages = await merged.copyPages(doc, doc.getPageIndices());
+    pages.forEach((page) => merged.addPage(page));
+  }
+  return merged.save();
+}
+
+async function savePdfFromRoot(root, filename, button) {
+  if (typeof html2pdf === "undefined") {
+    showToast("PDF 기능을 불러오지 못했습니다");
+    return;
+  }
+
+  if (button) {
+    button.disabled = true;
+  }
+  try {
+    const bytes = await renderPdfArrayBuffer(root);
+    downloadPdfBytes(bytes, filename);
     showToast("PDF를 저장했습니다");
   } catch (error) {
     showToast("PDF 저장에 실패했습니다");
   } finally {
-    document.body.appendChild = originalAppend;
     if (button) {
       button.disabled = false;
+    }
+  }
+}
+
+async function downloadCombinedPlanPdf() {
+  if (typeof html2pdf === "undefined" || typeof PDFLib === "undefined") {
+    showToast("PDF 기능을 불러오지 못했습니다");
+    return;
+  }
+  if (schedulePdfBtn) {
+    schedulePdfBtn.disabled = true;
+  }
+  try {
+    const selected = parseDateKey(ensureScheduleSelectedDateKey());
+    const monday = startOfWeekMonday(selected);
+    const buffers = [];
+    buffers.push(
+      await renderSectionPdf(
+        () => buildSchedulePdfSheet(scheduleViewYear, scheduleViewMonth),
+        layoutSchedulePdf,
+      ),
+    );
+    buffers.push(
+      await renderSectionPdf(
+        () => buildRoutinePdfSheet(monday),
+        fitRoutinePdfSides,
+      ),
+    );
+    buffers.push(
+      await renderSectionPdf(
+        () => buildLanguagePdfSheet(langViewYear, langViewMonth),
+        (root) => {
+          splitWrappedTable(root, ".pdf-table-wrap", "tr.pdf-record");
+          mergeLanguagePdfDates(root);
+        },
+      ),
+    );
+    buffers.push(
+      await renderSectionPdf(
+        () => buildPdfSheet(viewYear, viewMonth),
+        (root) => splitWrappedTable(root, ".pdf-table-wrap", ".pdf-record"),
+      ),
+    );
+    buffers.push(
+      await renderSectionPdf(
+        () => buildDevPdfSheet(devViewYear, devViewMonth),
+        (root) => splitWrappedTable(root, ".pdf-table-wrap", "tbody.pdf-record"),
+      ),
+    );
+    const merged = await mergePdfBuffersOddStarts(buffers);
+    const filename = `일정 _ ${scheduleViewYear}년 ${pad2(scheduleViewMonth + 1)}월.pdf`;
+    downloadPdfBytes(merged, filename);
+    showToast("PDF를 저장했습니다");
+  } catch (error) {
+    showToast("PDF 저장에 실패했습니다");
+  } finally {
+    if (schedulePdfBtn) {
+      schedulePdfBtn.disabled = false;
     }
   }
 }
@@ -14188,7 +14294,7 @@ workoutPdfBtn?.addEventListener("click", () => {
   downloadWorkoutMonthPdf();
 });
 schedulePdfBtn?.addEventListener("click", () => {
-  downloadScheduleMonthPdf();
+  downloadCombinedPlanPdf();
 });
 memoBackBtn.addEventListener("click", closeMemoForm);
 langFormBackBtn.addEventListener("click", closeLangForm);
