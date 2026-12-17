@@ -5956,7 +5956,21 @@ function renderDevSummary() {
     devAchieveBarFill.style.width = `${Math.min(percent, 100)}%`;
   }
   if (devMonthStudyTotal) {
-    devMonthStudyTotal.textContent = formatMinutesLabel(monthMinutes);
+    const total = Math.max(0, Math.floor(monthMinutes));
+    const hours = Math.floor(total / 60);
+    const minutes = total % 60;
+    devMonthStudyTotal.replaceChildren();
+    if (hours && minutes) {
+      const hour = document.createElement("span");
+      hour.className = "study-time-hours";
+      hour.textContent = `${hours}시간`;
+      const minute = document.createElement("span");
+      minute.className = "study-time-mins";
+      minute.textContent = `${minutes}분`;
+      devMonthStudyTotal.append(hour, minute);
+    } else {
+      devMonthStudyTotal.textContent = formatMinutesLabel(monthMinutes);
+    }
   }
   if (devDayStudyTitle) {
     devDayStudyTitle.textContent = sameDay(viewed, todayDate())
