@@ -2665,28 +2665,28 @@ body:has(.shared-page:not([hidden])) {
 .pdf-week-cal {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  gap: 2px;
 }
 
 .pdf-week-cal__day {
-  height: 40px;
+  height: 26px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
-  border-radius: 8px;
-  line-height: 1.1;
+  gap: 0;
+  border-radius: 6px;
+  line-height: 1;
   color: #222;
 }
 
 .pdf-week-cal__weekday {
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 800;
 }
 
 .pdf-week-cal__date {
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -3654,10 +3654,42 @@ body:has(.shared-page:not([hidden])) {
 }
 
 @media (min-width: 761px) {
+  #scheduleView.home-main {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    grid-template-areas:
+      "calendar panel"
+      "routine routine";
+    column-gap: 16px;
+    row-gap: 20px;
+    align-items: start;
+  }
+
+  #scheduleView .home-right {
+    grid-area: calendar;
+    flex: none;
+    width: 100%;
+    max-width: none;
+  }
+
+  #scheduleView .side-panel {
+    grid-area: panel;
+    flex: none;
+    width: auto;
+    min-width: 0;
+  }
+
+  #scheduleView #scheduleWeekRoutineBox {
+    grid-area: routine;
+    width: 100%;
+    min-width: 0;
+    overflow: visible;
+  }
+
   #scheduleWeekRoutineBox .routine-matrix__label {
     box-sizing: border-box;
-    width: 68px;
-    max-width: 68px;
+    width: 100%;
+    max-width: 100%;
     min-width: 0;
     padding-right: 0;
   }
@@ -3668,6 +3700,7 @@ body:has(.shared-page:not([hidden])) {
     column-gap: 0;
     align-items: stretch;
     width: 100%;
+    min-width: 0;
   }
 
   #scheduleWeekRoutineBox .schedule-week-routine__matrix {
@@ -3680,7 +3713,7 @@ body:has(.shared-page:not([hidden])) {
   #scheduleWeekRoutineBox .schedule-week-routine__matrix .routine-matrix {
     width: 100%;
     max-width: 100%;
-    grid-template-columns: 68px minmax(0, 1fr) repeat(7, 30px) minmax(0, 1fr);
+    grid-template-columns: 101px repeat(7, 30px) minmax(0, 1fr);
   }
 
   #scheduleWeekRoutineBox .schedule-week-routine__divider {

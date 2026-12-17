@@ -5721,9 +5721,6 @@ function fillRoutineMatrix(matrixEl, monday) {
   const headSpacer = document.createElement("span");
   headSpacer.className = "routine-matrix__spacer";
   head.appendChild(headSpacer);
-  if (centered) {
-    head.appendChild(gapCell());
-  }
   days.forEach((day, index) => {
     const label = document.createElement("span");
     label.className = "routine-matrix__day";
@@ -5759,9 +5756,6 @@ function fillRoutineMatrix(matrixEl, monday) {
       name.className = "routine-matrix__label";
       name.textContent = item.label;
       row.appendChild(name);
-      if (centered) {
-        row.appendChild(gapCell());
-      }
 
       days.forEach((day) => {
         const dayKey = dateKey(day);

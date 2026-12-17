@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-567";
+      const BUILD = "20260301-569";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-567">
+  <link rel="stylesheet" href="style.css?v=20260301-569">
 </head>
 <body>
   <main class="app">
@@ -605,12 +605,13 @@
                 <button class="btn-text is-strong" type="button" id="scheduleWeekTodoMoveConfirm">확인</button>
               </div>
             </div>
-            <div class="side-panel__box" id="scheduleWeekRoutineBox">
-              <button class="schedule-fold-toggle" type="button" id="scheduleWeekRoutineToggle" aria-expanded="false">
-                <span class="schedule-fold-toggle__mark" aria-hidden="true"></span>
-                <span id="scheduleWeekRoutineToggleLabel">1주차 루틴</span>
-              </button>
-              <div class="schedule-fold-body">
+          </aside>
+          <div class="side-panel__box" id="scheduleWeekRoutineBox">
+            <button class="schedule-fold-toggle" type="button" id="scheduleWeekRoutineToggle" aria-expanded="false">
+              <span class="schedule-fold-toggle__mark" aria-hidden="true"></span>
+              <span id="scheduleWeekRoutineToggleLabel">1주차 루틴</span>
+            </button>
+            <div class="schedule-fold-body">
               <div class="side-box-head">
                 <h2 class="side-box-title" id="scheduleWeekRoutineTitle">1주차 루틴</h2>
               </div>
@@ -622,9 +623,8 @@
                   <div class="clean-list schedule-week-routine__clean" id="scheduleWeekRoutineCleaning"></div>
                 </div>
               </div>
-              </div>
             </div>
-          </aside>
+          </div>
         </div>
 
         <div class="memo-view" id="scheduleFormView" hidden>
@@ -1321,6 +1321,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-451"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-567"></script>
+  <script src="script.js?v=20260301-569"></script>
 </body>
 </html>
