@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-558";
+      const BUILD = "20260301-559";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-558">
+  <link rel="stylesheet" href="style.css?v=20260301-559">
 </head>
 <body>
   <main class="app">
@@ -509,7 +509,7 @@
             </div>
             <div class="day-detail schedule-month-list" id="scheduleDayDetail">
               <button class="schedule-month-toggle" type="button" id="scheduleMonthToggle" aria-expanded="false">
-                <span class="schedule-month-toggle__mark" aria-hidden="true">&gt;</span>
+                <span class="schedule-month-toggle__mark" aria-hidden="true"></span>
                 <span>월별 일정</span>
               </button>
               <div class="side-box-head schedule-month-list__head">
@@ -557,7 +557,7 @@
             <div class="schedule-todo-pair" id="scheduleTodoPair">
             <div class="side-panel__box side-panel__box--solo" id="scheduleTodoBox">
               <button class="schedule-fold-toggle" type="button" id="scheduleTodoToggle" aria-expanded="false">
-                <span class="schedule-fold-toggle__mark" aria-hidden="true">&gt;</span>
+                <span class="schedule-fold-toggle__mark" aria-hidden="true"></span>
                 <span>월별 할 일 <span class="side-box-count" id="scheduleTodoToggleCount">0/0</span></span>
               </button>
               <div class="schedule-fold-body">
@@ -608,7 +608,7 @@
             </div>
             <div class="side-panel__box" id="scheduleWeekRoutineBox">
               <button class="schedule-fold-toggle" type="button" id="scheduleWeekRoutineToggle" aria-expanded="false">
-                <span class="schedule-fold-toggle__mark" aria-hidden="true">&gt;</span>
+                <span class="schedule-fold-toggle__mark" aria-hidden="true"></span>
                 <span id="scheduleWeekRoutineToggleLabel">1주차 루틴</span>
               </button>
               <div class="schedule-fold-body">
@@ -1350,6 +1350,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-451"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-558"></script>
+  <script src="script.js?v=20260301-559"></script>
 </body>
 </html>

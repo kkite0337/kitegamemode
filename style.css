@@ -4617,9 +4617,35 @@ body:has(.shared-page:not([hidden])) {
     cursor: pointer;
   }
 
-  #scheduleView #scheduleDayDetail .schedule-month-toggle__mark {
-    display: inline-block;
-    width: 0.8em;
+  #scheduleView #scheduleDayDetail .schedule-month-toggle__mark,
+  #scheduleView .schedule-fold-toggle__mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    border-radius: 8px;
+    background: #efe8da;
+    transition: transform 0.15s ease;
+  }
+
+  #scheduleView #scheduleDayDetail .schedule-month-toggle__mark::before,
+  #scheduleView .schedule-fold-toggle__mark::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-top: -3px;
+    border-right: 1.5px solid #8a8174;
+    border-bottom: 1.5px solid #8a8174;
+    border-radius: 1px;
+    transform: rotate(45deg);
+  }
+
+  #scheduleView #scheduleDayDetail.is-open .schedule-month-toggle__mark,
+  #scheduleView #scheduleTodoBox.is-open .schedule-fold-toggle__mark,
+  #scheduleView #scheduleWeekRoutineBox.is-open .schedule-fold-toggle__mark {
+    transform: rotate(180deg);
   }
 
   #scheduleView #scheduleDayDetail:not(.is-open) {
@@ -4670,11 +4696,6 @@ body:has(.shared-page:not([hidden])) {
     font-weight: 800;
     text-align: left;
     cursor: pointer;
-  }
-
-  #scheduleView .schedule-fold-toggle__mark {
-    display: inline-block;
-    width: 0.8em;
   }
 
   #scheduleView #scheduleTodoBox:not(.is-open),
