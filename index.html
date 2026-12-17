@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-575";
+      const BUILD = "20260301-576";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-575">
+  <link rel="stylesheet" href="style.css?v=20260301-576">
 </head>
 <body>
   <main class="app">
@@ -518,6 +518,7 @@
             </div>
           </div>
           <aside class="side-panel" aria-label="일정 패널">
+            <div class="schedule-day-top" id="scheduleDayTop">
             <div class="side-panel__box" id="scheduleDayTodoBox">
               <div class="side-box-head">
                 <h2 class="side-box-title">
@@ -531,6 +532,18 @@
                 </div>
               </div>
               <div class="clean-list" id="scheduleDayTodoList"></div>
+            </div>
+            <div class="side-panel__box" id="scheduleMealBox">
+              <div class="side-box-head">
+                <h2 class="side-box-title" id="scheduleMealTitle">오늘 식사</h2>
+                <div class="side-box-actions">
+                  <button class="btn-text" type="button" id="scheduleMealAddBtn">추가</button>
+                  <button class="btn-text" type="button" id="scheduleMealEditBtn">수정</button>
+                  <button class="btn-text is-strong" type="button" id="scheduleMealSaveBtn">저장</button>
+                </div>
+              </div>
+              <div class="meal-list" id="scheduleMealList"></div>
+            </div>
             </div>
             <div class="day-todo-move" id="scheduleDayTodoMove" hidden>
               <p class="day-todo-move__prompt">언제로 이동할까요?</p>
@@ -1251,6 +1264,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-451"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-575"></script>
+  <script src="script.js?v=20260301-576"></script>
 </body>
 </html>
