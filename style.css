@@ -3655,13 +3655,16 @@ body:has(.shared-page:not([hidden])) {
 
 @media (min-width: 761px) {
   #scheduleWeekRoutineBox .routine-matrix__label {
-    padding-right: 14px;
+    box-sizing: border-box;
+    width: 57px;
+    max-width: 57px;
+    min-width: 0;
+    padding-right: 0;
   }
 
   #scheduleWeekRoutineBox .schedule-week-routine {
     display: grid;
-    /* 8px track keeps the divider on the midpoint of the previous gap beside the checks */
-    grid-template-columns: max-content 16px 8px minmax(0, 1fr) 1px 16px max-content minmax(0, 1fr);
+    grid-template-columns: 401px 8px 1px 16px 87px minmax(0, 1fr);
     column-gap: 0;
     align-items: stretch;
     width: 100%;
@@ -3670,27 +3673,35 @@ body:has(.shared-page:not([hidden])) {
   #scheduleWeekRoutineBox .schedule-week-routine__matrix {
     grid-column: 1;
     align-self: start;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  #scheduleWeekRoutineBox .schedule-week-routine__matrix .routine-matrix {
+    width: 100%;
+    max-width: 100%;
+    grid-template-columns: 57px minmax(0, 1fr) repeat(7, 30px) minmax(0, 1fr);
   }
 
   #scheduleWeekRoutineBox .schedule-week-routine__divider {
-    grid-column: 5;
+    grid-column: 3;
     width: 1px;
     height: auto;
   }
 
   #scheduleWeekRoutineBox .schedule-week-routine__clean-col {
-    grid-column: 7;
+    grid-column: 5;
     align-items: flex-start;
     align-self: start;
     justify-self: start;
-    width: max-content;
-    max-width: 100%;
+    width: 87px;
+    max-width: 87px;
     padding-right: 0;
   }
 
   #scheduleWeekRoutineBox .schedule-week-routine__clean {
-    width: max-content;
-    max-width: 100%;
+    width: 87px;
+    max-width: 87px;
   }
 }
 
@@ -4768,6 +4779,10 @@ body:has(.shared-page:not([hidden])) {
     width: 100%;
     max-width: 100%;
     grid-template-columns: max-content repeat(7, minmax(26px, 1fr));
+  }
+
+  #scheduleView #scheduleWeekRoutineBox .routine-matrix__gap {
+    display: none;
   }
 
   #scheduleView #scheduleWeekRoutineBox .schedule-week-routine__clean {

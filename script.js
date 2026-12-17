@@ -5698,11 +5698,22 @@ function fillRoutineMatrix(matrixEl, monday) {
   const matrix = document.createElement("div");
   matrix.className = "routine-matrix";
 
+  const centered = matrixEl.id === "scheduleWeekRoutineMatrix";
+  const gapCell = () => {
+    const gap = document.createElement("span");
+    gap.className = "routine-matrix__gap";
+    gap.setAttribute("aria-hidden", "true");
+    return gap;
+  };
+
   const head = document.createElement("div");
   head.className = "routine-matrix__head";
   const headSpacer = document.createElement("span");
   headSpacer.className = "routine-matrix__spacer";
   head.appendChild(headSpacer);
+  if (centered) {
+    head.appendChild(gapCell());
+  }
   days.forEach((day, index) => {
     const label = document.createElement("span");
     label.className = "routine-matrix__day";
@@ -5718,6 +5729,9 @@ function fillRoutineMatrix(matrixEl, monday) {
     label.append(dateNum, weekday);
     head.appendChild(label);
   });
+  if (centered) {
+    head.appendChild(gapCell());
+  }
   matrix.appendChild(head);
 
   getRoutineGroups(weekKey).forEach((group, groupIndex) => {
@@ -5735,6 +5749,9 @@ function fillRoutineMatrix(matrixEl, monday) {
       name.className = "routine-matrix__label";
       name.textContent = item.label;
       row.appendChild(name);
+      if (centered) {
+        row.appendChild(gapCell());
+      }
 
       days.forEach((day) => {
         const dayKey = dateKey(day);
@@ -5764,6 +5781,9 @@ function fillRoutineMatrix(matrixEl, monday) {
         });
         row.appendChild(button);
       });
+      if (centered) {
+        row.appendChild(gapCell());
+      }
 
       matrix.appendChild(row);
     });
