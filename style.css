@@ -1650,7 +1650,7 @@ body:has(.shared-page:not([hidden])) {
   width: 100%;
   display: flex;
   flex-direction: row;
-  align-items: stretch;
+  align-items: flex-start;
   justify-content: flex-start;
   gap: 16px;
   min-height: 0;
@@ -1673,12 +1673,12 @@ body:has(.shared-page:not([hidden])) {
 }
 
 #routineRight {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   width: auto;
   min-width: 0;
   max-width: 100%;
   flex-direction: row;
-  align-items: stretch;
+  align-items: flex-start;
   gap: 16px;
 }
 
@@ -1686,17 +1686,19 @@ body:has(.shared-page:not([hidden])) {
   width: max-content;
   max-width: 100%;
   flex: 0 0 auto;
+  align-self: flex-start;
 }
 
 #routineWeekTodoBox {
-  flex: 1 1 240px;
-  width: auto;
+  flex: 0 0 auto;
+  width: min(320px, 100%);
   min-width: 220px;
+  align-self: flex-start;
 }
 
 #routineWeekTodoList {
-  flex: 1 1 auto;
-  min-height: 176px;
+  flex: 0 0 auto;
+  min-height: 0;
 }
 
 #routineLeft > .side-panel__box {
@@ -3436,9 +3438,9 @@ body:has(.shared-page:not([hidden])) {
 
 /* 일정: 왼쪽은 캘린더 폭만큼만, 투두는 바로 옆에 붙도록 */
 .home-main--calendar-left .home-right {
-  flex: 0 1 360px;
-  width: min(360px, 100%);
-  max-width: 360px;
+  flex: 0 1 320px;
+  width: min(320px, 100%);
+  max-width: 320px;
   align-items: stretch;
 }
 
@@ -3553,6 +3555,26 @@ body:has(.shared-page:not([hidden])) {
 #scheduleWeekTodoBox {
   flex: 0 0 auto;
   min-height: 0;
+}
+
+@media (min-width: 761px) {
+  #scheduleView #scheduleTodoPair {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 16px;
+    width: 100%;
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+
+  #scheduleView #scheduleTodoPair > #scheduleTodoBox,
+  #scheduleView #scheduleTodoPair > #scheduleWeekTodoBox {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    align-self: stretch;
+  }
 }
 
 #scheduleDayTodoList {
@@ -3869,6 +3891,16 @@ body:has(.shared-page:not([hidden])) {
   flex: 0 1 auto;
   max-height: 42%;
   overflow: auto;
+}
+
+@media (min-width: 761px) {
+  #scheduleView .home-right #scheduleSelectedDayBox {
+    flex: 0 0 auto;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    align-self: stretch;
+  }
 }
 
 .side-panel__box--solo {
@@ -4245,26 +4277,30 @@ body:has(.shared-page:not([hidden])) {
 
 #calendar .calendar-header,
 #langCalendar .calendar-header,
-#devCalendar .calendar-header {
+#devCalendar .calendar-header,
+#scheduleCalendar .calendar-header {
   margin-bottom: 6px;
 }
 
 #calendar .calendar-weekdays,
 #langCalendar .calendar-weekdays,
-#devCalendar .calendar-weekdays {
+#devCalendar .calendar-weekdays,
+#scheduleCalendar .calendar-weekdays {
   margin-bottom: 2px;
 }
 
 #calendar .calendar-weekdays span,
 #langCalendar .calendar-weekdays span,
-#devCalendar .calendar-weekdays span {
+#devCalendar .calendar-weekdays span,
+#scheduleCalendar .calendar-weekdays span {
   padding: 0;
 }
 
 #calendar .calendar-cell,
 #langCalendar .calendar-cell,
 #devCalendar .calendar-cell,
-#workoutCalendarGrid .calendar-cell {
+#workoutCalendarGrid .calendar-cell,
+#scheduleCalendar .calendar-cell {
   aspect-ratio: auto;
   height: 32px;
   border-radius: 8px;
@@ -4381,7 +4417,8 @@ body:has(.shared-page:not([hidden])) {
 
   /* 일정: 달력 → 개별 일정 → 오늘 투두 → 주간 투두 → 월별 투두 → 월별 일정 */
   #scheduleView .home-right,
-  #scheduleView .side-panel {
+  #scheduleView .side-panel,
+  #scheduleView #scheduleTodoPair {
     display: contents;
   }
 
