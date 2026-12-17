@@ -1539,8 +1539,7 @@ body:has(.shared-page:not([hidden])) {
   font-weight: 600;
 }
 
-.routine-view,
-.organize-view {
+.routine-view {
   flex: 1;
   width: 100%;
   display: flex;
@@ -1556,105 +1555,6 @@ body:has(.shared-page:not([hidden])) {
   flex: 1 0 auto;
   overflow: visible;
   min-height: auto;
-}
-
-.organize-main {
-  flex: 1;
-  width: 100%;
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 16px;
-  min-height: 0;
-}
-
-.organize-col {
-  flex: 1 1 0;
-  width: 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 0;
-}
-
-.organize-memo-box {
-  flex: 1;
-  min-height: 180px;
-}
-
-.organize-memo-box .clean-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.organize-improve-heading {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  padding: 0 2px;
-  background: transparent;
-  box-sizing: border-box;
-  cursor: default;
-}
-
-.organize-improve-heading:focus {
-  outline: none;
-}
-
-.organize-improve-heading.is-editing {
-  border-color: #e7dfd0;
-  background: #fff;
-  cursor: text;
-  outline: 2px solid #d97706;
-  outline-offset: 1px;
-}
-
-.organize-memo-input {
-  flex: 1;
-  min-height: 140px;
-  resize: vertical;
-}
-
-.organize-main.is-empty {
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-.organize-title-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 4px 0 8px;
-}
-
-.organize-title-submit {
-  width: 100%;
-}
-
-@media (max-width: 760px) {
-  .organize-main {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .organize-col {
-    width: 100%;
-    flex: none;
-  }
-
-  .organize-memo-box {
-    flex: none;
-    min-height: 200px;
-  }
-
-  .organize-memo-input {
-    min-height: 160px;
-  }
 }
 
 .routine-week-nav {
@@ -2346,16 +2246,6 @@ body:has(.shared-page:not([hidden])) {
 .btn-pdf:disabled {
   opacity: 0.55;
   cursor: default;
-}
-
-.btn-organize-delete {
-  color: #b42318;
-}
-
-.btn-organize-delete:hover,
-.btn-organize-delete:focus-visible {
-  background: #f8e8e6;
-  color: #912018;
 }
 
 .pdf-host {

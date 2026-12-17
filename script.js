@@ -8,7 +8,7 @@ const SHARED_DEFAULT_TITLE = "제목을 입력하세요";
 const SHARED_CALENDAR_ITEMS = [{ id: "cal1", label: "" }];
 const SHARED_CALENDAR_DONE_MIN = 3;
 const SHARED_PERIOD_MAX_DAYS = 62;
-const SECTIONS = ["schedule", "organize", "workout", "dev", "economy", "language"];
+const SECTIONS = ["schedule", "workout", "dev", "economy", "language"];
 const DRAFTS_KEY = "kitegamemode-drafts";
 const MEMOS_KEY = "kitegamemode-memos";
 const LANGUAGE_ENTRIES_KEY = "kitegamemode-language-entries";
@@ -17,7 +17,6 @@ const SCHEDULE_ENTRIES_KEY = "kitegamemode-schedule-entries";
 const SCHEDULE_TODOS_KEY = "kitegamemode-schedule-todos";
 const SCHEDULE_DAY_TODOS_KEY = "kitegamemode-schedule-day-todos";
 const SCHEDULE_WEEK_TODOS_KEY = "kitegamemode-schedule-week-todos";
-const ORGANIZE_PAGES_KEY = "kitegamemode-organize-pages";
 const ROUTINE_WEEK_KEY = "kitegamemode-routine-week";
 const ROUTINE_ITEMS_KEY = "kitegamemode-routine-items";
 const ECONOMY_MONTH_MEMO_KEY = "kitegamemode-economy-month-memos";
@@ -167,7 +166,6 @@ const homeHeader = document.getElementById("homeHeader");
 const calendarView = document.getElementById("calendarView");
 const memoView = document.getElementById("memoView");
 const sectionSchedule = document.getElementById("sectionSchedule");
-const sectionOrganize = document.getElementById("sectionOrganize");
 const sectionRoutine = document.getElementById("sectionRoutine");
 const sectionWorkout = document.getElementById("sectionWorkout");
 const sectionEconomy = document.getElementById("sectionEconomy");
@@ -329,31 +327,6 @@ const scheduleCategoryPanel = document.getElementById("scheduleCategoryPanel");
 const economyActions = document.getElementById("economyActions");
 const languageActions = document.getElementById("languageActions");
 const scheduleRoutineActions = document.getElementById("scheduleRoutineActions");
-const organizeActions = document.getElementById("organizeActions");
-const addOrganizePageBtn = document.getElementById("addOrganizePageBtn");
-const deleteOrganizePageBtn = document.getElementById("deleteOrganizePageBtn");
-const organizePageTitle = document.getElementById("organizePageTitle");
-const organizePagePrev = document.getElementById("organizePagePrev");
-const organizePageNext = document.getElementById("organizePageNext");
-const organizeMain = document.getElementById("organizeMain");
-const organizePlanInput = document.getElementById("organizePlanInput");
-const organizeImproveTitleInput = document.getElementById("organizeImproveTitleInput");
-const organizeImproveInput = document.getElementById("organizeImproveInput");
-const organizeImproveEditBtn = document.getElementById("organizeImproveEditBtn");
-const organizeImproveSaveBtn = document.getElementById("organizeImproveSaveBtn");
-const organizeMemoCount = document.getElementById("organizeMemoCount");
-const organizeMemoList = document.getElementById("organizeMemoList");
-const organizeMemoEmpty = document.getElementById("organizeMemoEmpty");
-const organizeMemoAddBtn = document.getElementById("organizeMemoAddBtn");
-const organizeMemoEditBtn = document.getElementById("organizeMemoEditBtn");
-const organizeMemoSaveBtn = document.getElementById("organizeMemoSaveBtn");
-const organizeTitleSheet = document.getElementById("organizeTitleSheet");
-const organizeTitleSheetBackdrop = document.getElementById(
-  "organizeTitleSheetBackdrop",
-);
-const organizeTitleSheetClose = document.getElementById("organizeTitleSheetClose");
-const organizeTitleForm = document.getElementById("organizeTitleForm");
-const organizeTitleInput = document.getElementById("organizeTitleInput");
 const routineWeekTitle = document.getElementById("routineWeekTitle");
 const routineWeekPrev = document.getElementById("routineWeekPrev");
 const routineWeekNext = document.getElementById("routineWeekNext");
@@ -539,11 +512,6 @@ let editingLangEntryId = null;
 let toastTimer = 0;
 let routineWeekTimer = 0;
 let routineViewMonday = null;
-let organizeActivePageId = "";
-let organizeLoadedPageId = "";
-let organizeImproveTitleEditMode = false;
-let organizeMemoEditMode = false;
-let organizeMemoDraft = null;
 let routineMemoLoadedWeek = "";
 let economyMemoLoadedMonth = "";
 let langMemoLoadedMonth = "";
@@ -573,9 +541,6 @@ let personalSyncReady = false;
 let personalApplyingRemote = false;
 let personalPushTimer = 0;
 let personalLastPushedAt = 0;
-let personalLastRemoteOrganize = null;
-let organizeApplyAllowsLoss = false;
-const organizeRemovedIds = new Set();
 let personalLastPushedBy = "";
 let memoAutosaveTimer = 0;
 let sharedTitleEditing = false;
@@ -770,7 +735,6 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   SCHEDULE_TODOS_KEY,
   SCHEDULE_DAY_TODOS_KEY,
   SCHEDULE_WEEK_TODOS_KEY,
-  ORGANIZE_PAGES_KEY,
   ROUTINE_WEEK_KEY,
   ROUTINE_ITEMS_KEY,
   ECONOMY_MONTH_MEMO_KEY,
@@ -2337,7 +2301,6 @@ function setActiveSection(section) {
   sessionStorage.setItem(SECTION_KEY, activeSection);
 
   sectionSchedule.hidden = activeSection !== "schedule";
-  sectionOrganize.hidden = activeSection !== "organize";
   if (sectionRoutine) {
     sectionRoutine.hidden = activeSection !== "routine";
   }
@@ -2347,7 +2310,6 @@ function setActiveSection(section) {
   sectionLanguage.hidden = activeSection !== "language";
   scheduleActions.classList.toggle("is-hidden", activeSection !== "schedule");
   scheduleRoutineActions?.classList.toggle("is-hidden", activeSection !== "schedule");
-  organizeActions?.classList.toggle("is-hidden", activeSection !== "organize");
   economyActions.classList.toggle("is-hidden", activeSection !== "economy");
   languageActions.classList.toggle("is-hidden", activeSection !== "language");
   workoutActions?.classList.toggle("is-hidden", activeSection !== "workout");
@@ -2355,7 +2317,6 @@ function setActiveSection(section) {
   headerActions.classList.toggle(
     "is-empty",
     activeSection !== "schedule" &&
-      activeSection !== "organize" &&
       activeSection !== "economy" &&
       activeSection !== "language" &&
       activeSection !== "workout" &&
@@ -2393,11 +2354,6 @@ function setActiveSection(section) {
     closeRoutineWeekTodoMove();
   }
 
-  if (activeSection !== "organize") {
-    flushOrganizeMemos();
-    closeOrganizeTitleSheet();
-  }
-
   if (activeSection !== "schedule") {
     flushScheduleTodos();
     flushScheduleDayTodos();
@@ -2431,10 +2387,6 @@ function setActiveSection(section) {
     renderScheduleTodoList();
     renderScheduleWeekTodoList();
     renderScheduleDayTodoList();
-  }
-
-  if (activeSection === "organize") {
-    renderOrganizeBoard();
   }
 
   if (activeSection === "economy") {
@@ -3414,115 +3366,6 @@ function renderRoutineMemo() {
   routineMemoLoadedWeek = weekKey;
 }
 
-function createOrganizePageId() {
-  return `organize-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function createOrganizeMemoId() {
-  return `organize-memo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function normalizeOrganizeMemo(raw) {
-  if (typeof raw === "string") {
-    const text = memoPlainText(raw).trim();
-    if (!text) {
-      return emptyScheduleTodoBucket();
-    }
-    const id = createOrganizeMemoId();
-    return {
-      items: [{ id, label: text }],
-      checked: {},
-    };
-  }
-  return normalizeScheduleTodoBucket(raw);
-}
-
-const ORGANIZE_IMPROVE_DEFAULT_TITLE = "개선점";
-
-function emptyOrganizeImprove() {
-  return { title: ORGANIZE_IMPROVE_DEFAULT_TITLE, body: "" };
-}
-
-function normalizeOrganizeImprove(raw) {
-  if (typeof raw === "string") {
-    return { title: ORGANIZE_IMPROVE_DEFAULT_TITLE, body: memoPlainText(raw) };
-  }
-  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-    // Mistaken checklist shape from the brief TODO conversion.
-    if (Array.isArray(raw.items)) {
-      const body = raw.items
-        .map((item) => (item && typeof item.label === "string" ? item.label.trim() : ""))
-        .filter(Boolean)
-        .join("\n");
-      return { title: ORGANIZE_IMPROVE_DEFAULT_TITLE, body };
-    }
-    const title =
-      typeof raw.title === "string" && raw.title.trim()
-        ? raw.title.trim()
-        : ORGANIZE_IMPROVE_DEFAULT_TITLE;
-    return {
-      title,
-      body: typeof raw.body === "string" ? memoPlainText(raw.body) : "",
-    };
-  }
-  return emptyOrganizeImprove();
-}
-
-function emptyOrganizePage(overrides = {}) {
-  const now = Date.now();
-  return {
-    id: typeof overrides.id === "string" && overrides.id ? overrides.id : createOrganizePageId(),
-    title:
-      typeof overrides.title === "string" && overrides.title.trim()
-        ? overrides.title.trim()
-        : "제목 없음",
-    plan: typeof overrides.plan === "string" ? overrides.plan : "",
-    improve: normalizeOrganizeImprove(overrides.improve),
-    memo: normalizeOrganizeMemo(overrides.memo),
-    createdAt: Number(overrides.createdAt) || now,
-    updatedAt: Number(overrides.updatedAt) || now,
-  };
-}
-
-function normalizeOrganizePage(raw) {
-  if (!raw || typeof raw !== "object" || typeof raw.id !== "string" || !raw.id) {
-    return null;
-  }
-  return emptyOrganizePage(raw);
-}
-
-function normalizeOrganizeState(raw) {
-  const pages = Array.isArray(raw?.pages)
-    ? raw.pages.map((page) => normalizeOrganizePage(page)).filter(Boolean)
-    : [];
-  let activePageId =
-    typeof raw?.activePageId === "string" ? raw.activePageId : "";
-  if (activePageId && !pages.some((page) => page.id === activePageId)) {
-    activePageId = "";
-  }
-  if (!activePageId && pages.length) {
-    activePageId = pages[pages.length - 1].id;
-  }
-  return { pages, activePageId };
-}
-
-function loadOrganizeState() {
-  return normalizeOrganizeState(readStoredObject(ORGANIZE_PAGES_KEY));
-}
-
-function saveOrganizeStateLocal(state) {
-  const normalized = normalizeOrganizeState(state);
-  try {
-    localStorage.setItem(ORGANIZE_PAGES_KEY, JSON.stringify(normalized));
-    if (!personalApplyingRemote) {
-      queuePersonalHomePush();
-    }
-    return true;
-  } catch {
-    showToast("저장 공간이 부족하거나 저장에 실패했습니다");
-    return false;
-  }
-}
 
 function personalAccountSlug(accountId = currentAccount?.id) {
   const id = String(accountId || "kite")
@@ -3537,23 +3380,7 @@ function personalHomeRemotePath(accountId = currentAccount?.id) {
   return `kitegamemode/shared/personal/${personalAccountSlug(accountId)}/home`;
 }
 
-function personalOrganizeLegacyPath(accountId = currentAccount?.id) {
-  return `kitegamemode/shared/personal/${personalAccountSlug(accountId)}/organize`;
-}
-
 function collectPersonalHomeState() {
-  const organize = loadOrganizeState();
-  if (organizeLoadedPageId) {
-    const index = organize.pages.findIndex((page) => page.id === organizeLoadedPageId);
-    if (index >= 0) {
-      organize.pages[index] = emptyOrganizePage({
-        ...organize.pages[index],
-        ...collectOrganizeFieldsFromDom(),
-        updatedAt: Date.now(),
-      });
-    }
-  }
-
   const routineWeek = loadRoutineWeekState();
   if (routineDayMemoInputs.length && routineMemoLoadedWeek) {
     const weeks = { ...routineWeek.weeks };
@@ -3618,7 +3445,6 @@ function collectPersonalHomeState() {
     scheduleTodos,
     scheduleDayTodos,
     scheduleWeekTodos,
-    organize,
     routineWeek,
     routineItems: readStoredObject(ROUTINE_ITEMS_KEY),
     economyMemos: loadMemos(),
@@ -3658,16 +3484,12 @@ function writePersonalStorageKey(key, value) {
 
 function applyPersonalHomeState(payload) {
   const next = normalizePersonalHomePayload(payload);
-  if (!organizeApplyAllowsLoss && organizeWouldLose(loadOrganizeState(), next.organize)) {
-    next.organize = mergeOrganizeStates(loadOrganizeState(), next.organize);
-  }
   personalApplyingRemote = true;
   try {
     writePersonalStorageKey(SCHEDULE_ENTRIES_KEY, next.scheduleEntries);
     writePersonalStorageKey(SCHEDULE_TODOS_KEY, next.scheduleTodos);
     writePersonalStorageKey(SCHEDULE_DAY_TODOS_KEY, next.scheduleDayTodos);
     writePersonalStorageKey(SCHEDULE_WEEK_TODOS_KEY, next.scheduleWeekTodos);
-    writePersonalStorageKey(ORGANIZE_PAGES_KEY, next.organize);
     writePersonalStorageKey(ROUTINE_WEEK_KEY, next.routineWeek);
     writePersonalStorageKey(ROUTINE_ITEMS_KEY, next.routineItems);
     writePersonalStorageKey(MEMOS_KEY, next.economyMemos);
@@ -3696,11 +3518,6 @@ function applyPersonalHomeState(payload) {
     closeDevDayTodoMove();
     closeDevGoalPopup();
 
-    organizeActivePageId = next.organize.activePageId || "";
-    organizeLoadedPageId = "";
-    organizeImproveTitleEditMode = false;
-    organizeMemoEditMode = false;
-    organizeMemoDraft = null;
     routineMemoLoadedWeek = "";
     economyMemoLoadedMonth = "";
     langMemoLoadedMonth = "";
@@ -3744,12 +3561,6 @@ function personalHomeObject(value) {
 
 function normalizePersonalHomePayload(raw) {
   const source = raw && typeof raw === "object" ? raw : {};
-  // Older organize-only payloads accidentally written to /home.
-  const organizeSource =
-    source.organize ||
-    (Array.isArray(source.pages) || personalHomeArray(source.pages).length
-      ? source
-      : null);
 
   return {
     scheduleEntries: personalHomeArray(source.scheduleEntries).filter(
@@ -3764,7 +3575,6 @@ function normalizePersonalHomePayload(raw) {
       source.scheduleWeekTodos == null
         ? normalizeScheduleDayTodoMap(readStoredObject(SCHEDULE_WEEK_TODOS_KEY))
         : normalizeScheduleDayTodoMap(source.scheduleWeekTodos),
-    organize: normalizeOrganizeState(organizeSource),
     routineWeek: {
       activeWeekKey:
         typeof source.routineWeek?.activeWeekKey === "string"
@@ -3830,10 +3640,6 @@ function refreshPersonalUiFromStorage() {
     renderScheduleDayTodoList();
     return;
   }
-  if (activeSection === "organize") {
-    renderOrganizeBoard();
-    return;
-  }
   if (activeSection === "routine") {
     renderRoutineBoard();
     return;
@@ -3881,73 +3687,6 @@ function initPersonalHomeDatabase() {
   }
 }
 
-function organizePageBody(page) {
-  const items = Array.isArray(page?.memo?.items) ? page.memo.items : [];
-  return [page?.plan || "", page?.improve?.body || "", items.map((item) => item?.label || "").join("\n")]
-    .join("\n")
-    .trim();
-}
-
-function organizeWouldLose(currentState, incomingState) {
-  const current = normalizeOrganizeState(currentState);
-  const incoming = normalizeOrganizeState(incomingState);
-  if (!current.pages.length) {
-    return false;
-  }
-  const incomingIds = new Set(incoming.pages.map((page) => page.id));
-  if (
-    current.pages.some((page) => !incomingIds.has(page.id) && !organizeRemovedIds.has(page.id))
-  ) {
-    return true;
-  }
-  return current.pages.some((page) => {
-    const next = incoming.pages.find((item) => item.id === page.id);
-    if (!next) {
-      return false;
-    }
-    const currentBody = organizePageBody(page);
-    const nextBody = organizePageBody(next);
-    return currentBody.length >= 8 && nextBody.length * 2 < currentBody.length;
-  });
-}
-
-function mergeOrganizeStates(primaryState, secondaryState) {
-  const primary = normalizeOrganizeState(primaryState);
-  const secondary = normalizeOrganizeState(secondaryState);
-  const byId = new Map();
-  secondary.pages.forEach((page) => {
-    if (!organizeRemovedIds.has(page.id)) {
-      byId.set(page.id, page);
-    }
-  });
-  primary.pages.forEach((page) => {
-    const other = byId.get(page.id);
-    if (!other) {
-      byId.set(page.id, page);
-      return;
-    }
-    const primaryBody = organizePageBody(page);
-    const otherBody = organizePageBody(other);
-    if (primaryBody.length !== otherBody.length) {
-      byId.set(page.id, primaryBody.length > otherBody.length ? page : other);
-      return;
-    }
-    byId.set(
-      page.id,
-      (Number(page.updatedAt) || 0) >= (Number(other.updatedAt) || 0) ? page : other,
-    );
-  });
-  return normalizeOrganizeState({
-    pages: [...byId.values()],
-    activePageId: primary.activePageId || secondary.activePageId,
-  });
-}
-
-function confirmKeepOrganizeRecords() {
-  return window.confirm(
-    "정리 페이지의 기록이 지워지거나 크게 줄어든 상태로 반영되려고 합니다. 현재 기록을 유지할까요?",
-  );
-}
 
 function queuePersonalHomePush() {
   if (!personalSyncReady || personalApplyingRemote || !personalDbRef) {
@@ -3967,18 +3706,7 @@ function flushPersonalHomePushNow() {
 }
 
 function pushPersonalHomeState({ silent = true } = {}) {
-  let data = collectPersonalHomeState();
-  if (
-    personalLastRemoteOrganize &&
-    organizeWouldLose(personalLastRemoteOrganize, data.organize)
-  ) {
-    if (confirmKeepOrganizeRecords()) {
-      data = {
-        ...data,
-        organize: mergeOrganizeStates(personalLastRemoteOrganize, data.organize),
-      };
-    }
-  }
+  const data = collectPersonalHomeState();
   if (!personalDbRef || !personalSyncReady || personalApplyingRemote) {
     return Promise.resolve(data);
   }
@@ -3995,8 +3723,6 @@ function pushPersonalHomeState({ silent = true } = {}) {
       updatedBy,
     })
     .then(() => {
-      personalLastRemoteOrganize = normalizeOrganizeState(data.organize);
-      organizeRemovedIds.clear();
       if (!silent) {
         showToast("동기화했습니다");
       }
@@ -4011,49 +3737,6 @@ function pushPersonalHomeState({ silent = true } = {}) {
     });
 }
 
-function migrateLegacyOrganizeIntoLocal() {
-  if (!isFirebaseConfigured() || !currentAccount?.id) {
-    return Promise.resolve(false);
-  }
-  try {
-    if (!firebase.apps.length) {
-      firebase.initializeApp(FIREBASE_CONFIG);
-    }
-    const legacyRef = firebase.database().ref(personalOrganizeLegacyPath());
-    return legacyRef
-      .once("value")
-      .then((snapshot) => {
-        const value = snapshot.val();
-        if (!value) {
-          return false;
-        }
-        const local = loadOrganizeState();
-        if (local.pages.length) {
-          return false;
-        }
-        const migrated = normalizeOrganizeState(value);
-        if (!migrated.pages.length) {
-          return false;
-        }
-        personalApplyingRemote = true;
-        try {
-          writePersonalStorageKey(ORGANIZE_PAGES_KEY, migrated);
-          organizeActivePageId = migrated.activePageId || "";
-          organizeLoadedPageId = "";
-        } finally {
-          personalApplyingRemote = false;
-        }
-        return true;
-      })
-      .catch((error) => {
-        console.error(error);
-        return false;
-      });
-  } catch (error) {
-    console.error(error);
-    return Promise.resolve(false);
-  }
-}
 
 function startPersonalHomeSync() {
   stopPersonalHomeSync();
@@ -4068,10 +3751,8 @@ function startPersonalHomeSync() {
     (snapshot) => {
       const value = snapshot.val();
       if (value == null) {
-        migrateLegacyOrganizeIntoLocal().finally(() => {
-          personalSyncReady = true;
-          pushPersonalHomeState({ silent: true });
-        });
+        personalSyncReady = true;
+        pushPersonalHomeState({ silent: true });
         return;
       }
 
@@ -4085,31 +3766,22 @@ function startPersonalHomeSync() {
         return;
       }
 
+      const looksLikeHome =
+        Object.prototype.hasOwnProperty.call(value, "scheduleEntries") ||
+        Object.prototype.hasOwnProperty.call(value, "routineWeek") ||
+        Object.prototype.hasOwnProperty.call(value, "updatedAt");
+      if (!looksLikeHome) {
+        personalSyncReady = true;
+        pushPersonalHomeState({ silent: true });
+        return;
+      }
+
       const remoteData = normalizePersonalHomePayload(value);
       const localData = collectPersonalHomeState();
-      let keepLocalOrganize = false;
-      if (organizeWouldLose(localData.organize, remoteData.organize)) {
-        keepLocalOrganize = confirmKeepOrganizeRecords();
-        if (keepLocalOrganize) {
-          remoteData.organize = mergeOrganizeStates(localData.organize, remoteData.organize);
-        } else {
-          organizeApplyAllowsLoss = true;
-          localData.organize.pages.forEach((page) => {
-            if (!remoteData.organize.pages.some((item) => item.id === page.id)) {
-              organizeRemovedIds.add(page.id);
-            }
-          });
-        }
-      }
       if (personalHomeDataFingerprint(remoteData) !== personalHomeDataFingerprint(localData)) {
         applyPersonalHomeState(remoteData);
       }
-      organizeApplyAllowsLoss = false;
-      personalLastRemoteOrganize = normalizeOrganizeState(loadOrganizeState());
       personalSyncReady = true;
-      if (keepLocalOrganize) {
-        pushPersonalHomeState({ silent: true });
-      }
     },
     (error) => {
       console.error(error);
@@ -4118,124 +3790,10 @@ function startPersonalHomeSync() {
   );
 }
 
-function saveOrganizeState(state) {
-  const normalized = normalizeOrganizeState(state);
-  saveOrganizeStateLocal(normalized);
-  return true;
-}
-
-function getOrganizeActivePage() {
-  const state = loadOrganizeState();
-  if (organizeActivePageId) {
-    const selected = state.pages.find((page) => page.id === organizeActivePageId);
-    if (selected) {
-      return selected;
-    }
-  }
-  if (state.activePageId) {
-    organizeActivePageId = state.activePageId;
-    return state.pages.find((page) => page.id === state.activePageId) || null;
-  }
-  return state.pages[state.pages.length - 1] || null;
-}
-
-function getOrganizePageMemoBucket(pageId = organizeLoadedPageId) {
-  if (!pageId) {
-    return emptyScheduleTodoBucket();
-  }
-  const state = loadOrganizeState();
-  const page = state.pages.find((item) => item.id === pageId);
-  return normalizeOrganizeMemo(page?.memo);
-}
-
-function currentOrganizeMemoBucket() {
-  if (organizeMemoEditMode && organizeMemoDraft) {
-    return organizeMemoDraft;
-  }
-  return getOrganizePageMemoBucket();
-}
-
-function collectOrganizeImproveFromDom() {
-  const title = organizeImproveTitleInput
-    ? String(organizeImproveTitleInput.value || "").trim()
-    : "";
-  return {
-    title: title || ORGANIZE_IMPROVE_DEFAULT_TITLE,
-    body: organizeImproveInput ? memoPlainText(organizeImproveInput.value) : "",
-  };
-}
-
-function collectOrganizeFieldsFromDom() {
-  if (organizeMemoEditMode && organizeMemoDraft) {
-    syncOrganizeMemoDraftFromDom();
-  }
-  return {
-    plan: organizePlanInput ? memoPlainText(organizePlanInput.value) : "",
-    improve: collectOrganizeImproveFromDom(),
-    memo: cloneScheduleTodoBucket(currentOrganizeMemoBucket()),
-  };
-}
-
-function setOrganizeImproveTitleEditable(enabled) {
-  organizeImproveTitleEditMode = Boolean(enabled);
-  if (!organizeImproveTitleInput) {
-    return;
-  }
-  organizeImproveTitleInput.readOnly = !organizeImproveTitleEditMode;
-  organizeImproveTitleInput.classList.toggle("is-editing", organizeImproveTitleEditMode);
-  organizeImproveEditBtn?.classList.toggle("is-active", organizeImproveTitleEditMode);
-}
-
-function enterOrganizeImproveTitleEditMode() {
-  if (!organizeLoadedPageId) {
-    showToast("먼저 + 버튼으로 페이지를 만들어 주세요");
-    return;
-  }
-  setOrganizeImproveTitleEditable(true);
-  organizeImproveTitleInput?.focus();
-  organizeImproveTitleInput?.select();
-}
-
-function saveOrganizeImproveTitle() {
-  if (!organizeLoadedPageId) {
-    showToast("먼저 + 버튼으로 페이지를 만들어 주세요");
-    return;
-  }
-  flushOrganizeMemos();
-  setOrganizeImproveTitleEditable(false);
-  showToast("제목을 저장했습니다");
-}
-
-function flushOrganizeMemos() {
-  if (!organizeLoadedPageId) {
-    return;
-  }
-  const state = loadOrganizeState();
-  const index = state.pages.findIndex((page) => page.id === organizeLoadedPageId);
-  if (index < 0) {
-    return;
-  }
-  const fields = collectOrganizeFieldsFromDom();
-  state.pages[index] = emptyOrganizePage({
-    ...state.pages[index],
-    ...fields,
-    updatedAt: Date.now(),
-  });
-  state.activePageId = organizeLoadedPageId;
-  saveOrganizeState(state);
-  if (organizeMemoEditMode) {
-    organizeMemoEditMode = false;
-    organizeMemoDraft = null;
-    updateOrganizeMemoEditButtons();
-  }
-}
 
 function autosavePersonalMemos() {
   if (personalApplyingRemote) {
     return;
-  }
-  if (organizeLoadedPageId) {
-    flushOrganizeMemos();
   }
   if (routineDayMemoInputs.length && routineMemoLoadedWeek) {
     saveRoutineDayMemosForWeek(routineMemoLoadedWeek, readRoutineDayMemosFromDom());
@@ -4286,499 +3844,6 @@ function flushMemoAutosaveNow() {
   autosavePersonalMemos();
 }
 
-function setOrganizeFieldsEnabled(enabled) {
-  [organizePlanInput, organizeImproveInput].forEach((input) => {
-    if (!input) {
-      return;
-    }
-    input.disabled = !enabled;
-    input.readOnly = !enabled;
-    if (!enabled) {
-      input.value = "";
-    }
-  });
-  if (organizeImproveTitleInput) {
-    organizeImproveTitleInput.disabled = !enabled;
-    if (!enabled) {
-      organizeImproveTitleInput.value = ORGANIZE_IMPROVE_DEFAULT_TITLE;
-    }
-  }
-  setOrganizeImproveTitleEditable(false);
-  [
-    organizeImproveEditBtn,
-    organizeImproveSaveBtn,
-    organizeMemoAddBtn,
-    organizeMemoEditBtn,
-    organizeMemoSaveBtn,
-  ].forEach((button) => {
-    if (button) {
-      button.disabled = !enabled;
-    }
-  });
-  if (!enabled) {
-    organizeMemoEditMode = false;
-    organizeMemoDraft = null;
-    updateOrganizeMemoEditButtons();
-    if (organizeMemoCount) {
-      organizeMemoCount.textContent = "0/0";
-    }
-    organizeMemoList?.replaceChildren();
-    if (organizeMemoEmpty) {
-      organizeMemoEmpty.hidden = false;
-    }
-  }
-  if (organizeMain) {
-    organizeMain.classList.toggle("is-empty", !enabled);
-  }
-}
-
-function openOrganizeTitleSheet() {
-  if (!organizeTitleSheet || !organizeTitleInput) {
-    return;
-  }
-  organizeTitleForm?.reset();
-  organizeTitleInput.value = "";
-  organizeTitleSheet.hidden = false;
-  organizeTitleInput.focus();
-}
-
-function closeOrganizeTitleSheet() {
-  if (!organizeTitleSheet) {
-    return;
-  }
-  organizeTitleSheet.hidden = true;
-  organizeTitleForm?.reset();
-}
-
-function createOrganizePageFromTitle(title) {
-  const trimmed = String(title || "").trim();
-  if (!trimmed) {
-    showToast("제목을 입력해 주세요");
-    organizeTitleInput?.focus();
-    return false;
-  }
-  flushOrganizeMemos();
-  const state = loadOrganizeState();
-  const page = emptyOrganizePage({ title: trimmed });
-  state.pages.push(page);
-  state.activePageId = page.id;
-  saveOrganizeState(state);
-  organizeActivePageId = page.id;
-  organizeLoadedPageId = "";
-  closeOrganizeTitleSheet();
-  renderOrganizeBoard();
-  showToast("새 페이지를 만들었습니다");
-  return true;
-}
-
-function shiftOrganizePage(delta) {
-  const state = loadOrganizeState();
-  if (state.pages.length < 2) {
-    return;
-  }
-  flushOrganizeMemos();
-  const currentId = organizeActivePageId || state.activePageId;
-  let index = state.pages.findIndex((page) => page.id === currentId);
-  if (index < 0) {
-    index = state.pages.length - 1;
-  }
-  const nextIndex = (index + delta + state.pages.length) % state.pages.length;
-  const nextPage = state.pages[nextIndex];
-  organizeActivePageId = nextPage.id;
-  state.activePageId = nextPage.id;
-  saveOrganizeState(state);
-  organizeLoadedPageId = "";
-  renderOrganizeBoard();
-}
-
-function deleteOrganizeActivePage() {
-  const page = getOrganizeActivePage();
-  if (!page) {
-    showToast("삭제할 페이지가 없습니다");
-    return;
-  }
-  if (!window.confirm(`"${page.title}" 페이지를 삭제할까요?`)) {
-    return;
-  }
-  organizeRemovedIds.add(page.id);
-  const state = loadOrganizeState();
-  const index = state.pages.findIndex((item) => item.id === page.id);
-  if (index < 0) {
-    return;
-  }
-  state.pages.splice(index, 1);
-  const nextPage = state.pages[index] || state.pages[index - 1] || null;
-  state.activePageId = nextPage ? nextPage.id : "";
-  saveOrganizeState(state);
-  organizeActivePageId = state.activePageId;
-  organizeLoadedPageId = "";
-  renderOrganizeBoard();
-  showToast("페이지를 삭제했습니다");
-}
-
-function renderOrganizeBoard() {
-  if (!organizePageTitle) {
-    return;
-  }
-  const state = loadOrganizeState();
-  const page =
-    state.pages.find((item) => item.id === (organizeActivePageId || state.activePageId)) ||
-    state.pages[state.pages.length - 1] ||
-    null;
-
-  if (deleteOrganizePageBtn) {
-    deleteOrganizePageBtn.disabled = !page;
-  }
-
-  if (!page) {
-    organizeActivePageId = "";
-    organizeLoadedPageId = "";
-    organizePageTitle.textContent = "페이지를 추가하세요";
-    setOrganizeFieldsEnabled(false);
-    return;
-  }
-
-  organizeActivePageId = page.id;
-  if (state.activePageId !== page.id) {
-    saveOrganizeState({ ...state, activePageId: page.id });
-  }
-
-  organizePageTitle.textContent = page.title;
-  setOrganizeFieldsEnabled(true);
-
-  if (organizeLoadedPageId && organizeLoadedPageId !== page.id) {
-    flushOrganizeMemos();
-  }
-
-  if (organizeLoadedPageId !== page.id) {
-    organizeMemoEditMode = false;
-    organizeMemoDraft = null;
-    updateOrganizeMemoEditButtons();
-    setOrganizeImproveTitleEditable(false);
-    if (organizePlanInput) {
-      organizePlanInput.value = memoPlainText(page.plan);
-      organizePlanInput.readOnly = false;
-    }
-    const improve = normalizeOrganizeImprove(page.improve);
-    if (organizeImproveTitleInput) {
-      organizeImproveTitleInput.value = improve.title;
-    }
-    if (organizeImproveInput) {
-      organizeImproveInput.value = memoPlainText(improve.body);
-      organizeImproveInput.readOnly = false;
-    }
-    organizeLoadedPageId = page.id;
-    renderOrganizeMemoList();
-  } else if (activeSection === "organize") {
-    renderOrganizeMemoList();
-  }
-}
-
-function updateOrganizeMemoEditButtons() {
-  organizeMemoEditBtn?.classList.toggle("is-active", organizeMemoEditMode);
-}
-
-function syncOrganizeMemoDraftFromDom() {
-  if (!organizeMemoEditMode || !organizeMemoDraft || !organizeMemoList) {
-    return;
-  }
-  const labels = new Map();
-  organizeMemoList.querySelectorAll(".clean-item__input").forEach((input) => {
-    const id = input.dataset.itemId;
-    if (!id) {
-      return;
-    }
-    labels.set(id, String(input.value || ""));
-  });
-  organizeMemoDraft.items = organizeMemoDraft.items.map((item) => ({
-    ...item,
-    label: labels.has(item.id) ? labels.get(item.id) : item.label,
-  }));
-}
-
-function enterOrganizeMemoEditMode({ focusLast = false } = {}) {
-  if (!organizeLoadedPageId) {
-    showToast("먼저 + 버튼으로 페이지를 만들어 주세요");
-    return;
-  }
-  if (!organizeMemoEditMode || !organizeMemoDraft) {
-    organizeMemoDraft = cloneScheduleTodoBucket(getOrganizePageMemoBucket());
-  }
-  organizeMemoEditMode = true;
-  updateOrganizeMemoEditButtons();
-  renderOrganizeMemoList();
-  const inputs = organizeMemoList?.querySelectorAll(".clean-item__input");
-  const target = focusLast ? inputs?.[inputs.length - 1] : inputs?.[0];
-  target?.focus();
-  target?.select();
-}
-
-function addOrganizeMemoItem() {
-  if (!organizeLoadedPageId) {
-    showToast("먼저 + 버튼으로 페이지를 만들어 주세요");
-    return;
-  }
-  if (!organizeMemoEditMode || !organizeMemoDraft) {
-    organizeMemoDraft = cloneScheduleTodoBucket(getOrganizePageMemoBucket());
-    organizeMemoEditMode = true;
-  } else {
-    syncOrganizeMemoDraftFromDom();
-  }
-  organizeMemoDraft.items.push({
-    id: createOrganizeMemoId(),
-    label: "새 할 일",
-  });
-  updateOrganizeMemoEditButtons();
-  renderOrganizeMemoList();
-  const inputs = organizeMemoList?.querySelectorAll(".clean-item__input");
-  const last = inputs?.[inputs.length - 1];
-  last?.focus();
-  last?.select();
-}
-
-function saveOrganizeMemoFromEditor() {
-  if (!organizeMemoEditMode || !organizeMemoDraft) {
-    showToast("수정을 누른 뒤 저장해 주세요");
-    return;
-  }
-  if (!organizeLoadedPageId) {
-    showToast("먼저 + 버튼으로 페이지를 만들어 주세요");
-    return;
-  }
-  syncOrganizeMemoDraftFromDom();
-  const nextItems = organizeMemoDraft.items
-    .map((item) => ({
-      id: item.id,
-      label: String(item.label || "").trim(),
-    }))
-    .filter((item) => item.label);
-  const nextChecked = {};
-  nextItems.forEach((item) => {
-    if (organizeMemoDraft.checked?.[item.id]) {
-      nextChecked[item.id] = true;
-    }
-  });
-  organizeMemoDraft = null;
-  organizeMemoEditMode = false;
-  updateOrganizeMemoEditButtons();
-
-  const state = loadOrganizeState();
-  const index = state.pages.findIndex((page) => page.id === organizeLoadedPageId);
-  if (index < 0) {
-    return;
-  }
-  state.pages[index] = emptyOrganizePage({
-    ...state.pages[index],
-    plan: organizePlanInput ? memoPlainText(organizePlanInput.value) : state.pages[index].plan,
-    improve: collectOrganizeImproveFromDom(),
-    memo: { items: nextItems, checked: nextChecked },
-    updatedAt: Date.now(),
-  });
-  state.activePageId = organizeLoadedPageId;
-  saveOrganizeState(state);
-  renderOrganizeMemoList();
-  showToast("TODO를 저장했습니다");
-}
-
-function setOrganizeMemoChecked(itemId, done) {
-  if (!organizeLoadedPageId || organizeMemoEditMode) {
-    return;
-  }
-  const bucket = cloneScheduleTodoBucket(getOrganizePageMemoBucket());
-  if (done) {
-    bucket.checked[itemId] = true;
-  } else {
-    delete bucket.checked[itemId];
-  }
-  const state = loadOrganizeState();
-  const index = state.pages.findIndex((page) => page.id === organizeLoadedPageId);
-  if (index < 0) {
-    return;
-  }
-  state.pages[index] = emptyOrganizePage({
-    ...state.pages[index],
-    memo: bucket,
-    updatedAt: Date.now(),
-  });
-  state.activePageId = organizeLoadedPageId;
-  saveOrganizeState(state);
-}
-
-function removeOrganizeMemoDraftItem(itemId) {
-  if (!organizeMemoDraft) {
-    return;
-  }
-  syncOrganizeMemoDraftFromDom();
-  organizeMemoDraft.items = organizeMemoDraft.items.filter(
-    (item) => item.id !== itemId,
-  );
-  delete organizeMemoDraft.checked[itemId];
-  renderOrganizeMemoList();
-}
-
-function reorderOrganizeMemoDraft(fromId, toId) {
-  if (!organizeMemoEditMode || !organizeMemoDraft) {
-    return;
-  }
-  if (!fromId || !toId || fromId === toId) {
-    return;
-  }
-  syncOrganizeMemoDraftFromDom();
-  const items = organizeMemoDraft.items.slice();
-  const fromIndex = items.findIndex((item) => item.id === fromId);
-  const toIndex = items.findIndex((item) => item.id === toId);
-  if (fromIndex < 0 || toIndex < 0) {
-    return;
-  }
-  const [moved] = items.splice(fromIndex, 1);
-  items.splice(toIndex, 0, moved);
-  organizeMemoDraft.items = items;
-  renderOrganizeMemoList();
-}
-
-function bindOrganizeMemoDragRow(row, itemId) {
-  const handle = row.querySelector(".clean-item__drag");
-  if (!handle) {
-    return;
-  }
-
-  const clearDragState = () => {
-    row.draggable = false;
-    row.classList.remove("is-dragging");
-    organizeMemoList
-      ?.querySelectorAll(".clean-item.is-drag-over")
-      .forEach((item) => item.classList.remove("is-drag-over"));
-  };
-
-  handle.addEventListener("pointerdown", () => {
-    row.draggable = true;
-  });
-  handle.addEventListener("pointerup", clearDragState);
-  handle.addEventListener("pointercancel", clearDragState);
-
-  row.addEventListener("dragstart", (event) => {
-    if (!row.draggable) {
-      event.preventDefault();
-      return;
-    }
-    row.classList.add("is-dragging");
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", itemId);
-    try {
-      event.dataTransfer.setDragImage(row, 12, 12);
-    } catch {
-      // Ignore browsers that reject custom drag images.
-    }
-  });
-
-  row.addEventListener("dragend", clearDragState);
-
-  row.addEventListener("dragover", (event) => {
-    if (!organizeMemoEditMode) {
-      return;
-    }
-    event.preventDefault();
-    event.dataTransfer.dropEffect = "move";
-    row.classList.add("is-drag-over");
-  });
-
-  row.addEventListener("dragleave", () => {
-    row.classList.remove("is-drag-over");
-  });
-
-  row.addEventListener("drop", (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    row.classList.remove("is-drag-over");
-    const fromId = event.dataTransfer.getData("text/plain");
-    reorderOrganizeMemoDraft(fromId, itemId);
-  });
-}
-
-function renderOrganizeMemoList() {
-  if (!organizeMemoList || !organizeMemoCount) {
-    return;
-  }
-  const bucket = currentOrganizeMemoBucket();
-  const items = bucket.items;
-  const doneCount = items.filter((item) => Boolean(bucket.checked[item.id])).length;
-  organizeMemoCount.textContent = `${doneCount}/${items.length}`;
-  organizeMemoList.replaceChildren();
-  if (organizeMemoEmpty) {
-    organizeMemoEmpty.hidden = items.length > 0;
-  }
-
-  items.forEach((item) => {
-    const done = Boolean(bucket.checked[item.id]);
-
-    if (organizeMemoEditMode) {
-      const row = document.createElement("div");
-      row.className = "clean-item is-editing has-remove is-sortable";
-      row.dataset.itemId = item.id;
-      if (done) {
-        row.classList.add("is-done");
-      }
-
-      const handle = document.createElement("button");
-      handle.type = "button";
-      handle.className = "clean-item__drag";
-      handle.setAttribute("aria-label", "드래그해서 순서 변경");
-      handle.title = "드래그해서 순서 변경";
-      handle.innerHTML =
-        '<span class="clean-item__drag-dots" aria-hidden="true"></span>';
-
-      const input = document.createElement("input");
-      input.type = "text";
-      input.className = "clean-item__input";
-      input.dataset.itemId = item.id;
-      input.value = item.label;
-      input.maxLength = 40;
-      input.setAttribute("aria-label", "할 일 이름");
-      input.addEventListener("mousedown", (event) => {
-        event.stopPropagation();
-      });
-
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "clean-item__remove";
-      remove.setAttribute("aria-label", "할 일 삭제");
-      remove.textContent = "×";
-      remove.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        removeOrganizeMemoDraftItem(item.id);
-      });
-
-      row.append(handle, input, remove);
-      bindOrganizeMemoDragRow(row, item.id);
-      organizeMemoList.appendChild(row);
-      return;
-    }
-
-    const box = document.createElement("span");
-    box.className = "clean-item__box";
-    box.setAttribute("aria-hidden", "true");
-    box.textContent = done ? "✓" : "";
-
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "clean-item";
-    if (done) {
-      button.classList.add("is-done");
-    }
-    button.setAttribute("aria-pressed", done ? "true" : "false");
-
-    const label = document.createElement("span");
-    label.className = "clean-item__label";
-    label.textContent = item.label;
-    button.append(box, label);
-    button.addEventListener("click", () => {
-      setOrganizeMemoChecked(item.id, !done);
-      renderOrganizeMemoList();
-    });
-    organizeMemoList.appendChild(button);
-  });
-}
 
 function monthMemoKey(year, monthIndex) {
   return `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
@@ -13137,11 +12202,6 @@ function enterHome(account, { section } = {}) {
   closeDraftSheet();
   // Login opens the current week/month; older records stay stored and browsable.
   routineViewMonday = null;
-  organizeActivePageId = "";
-  organizeLoadedPageId = "";
-  organizeImproveTitleEditMode = false;
-  organizeMemoEditMode = false;
-  organizeMemoDraft = null;
   ensureRoutineWeek({ followCurrentWeek: true, notify: false });
   snapHomeCalendarsToCurrentMonth();
   startPersonalHomeSync();
@@ -13153,7 +12213,6 @@ function enterHome(account, { section } = {}) {
 
 function logout() {
   flushMemoAutosaveNow();
-  flushOrganizeMemos();
   flushRoutineMemo();
   flushScheduleTodos();
   flushEconomyMonthMemo();
@@ -15019,24 +14078,6 @@ if (scheduleFormView) {
     }
   });
 }
-addOrganizePageBtn?.addEventListener("click", () => {
-  openOrganizeTitleSheet();
-});
-deleteOrganizePageBtn?.addEventListener("click", () => {
-  deleteOrganizeActivePage();
-});
-organizePagePrev?.addEventListener("click", () => shiftOrganizePage(-1));
-organizePageNext?.addEventListener("click", () => shiftOrganizePage(1));
-organizeTitleSheetBackdrop?.addEventListener("click", () => {
-  closeOrganizeTitleSheet();
-});
-organizeTitleSheetClose?.addEventListener("click", () => {
-  closeOrganizeTitleSheet();
-});
-organizeTitleForm?.addEventListener("submit", (event) => {
-  event.preventDefault();
-  createOrganizePageFromTitle(organizeTitleInput?.value);
-});
 routineWeekPrev?.addEventListener("click", () => shiftRoutineWeek(-1));
 routineWeekNext?.addEventListener("click", () => shiftRoutineWeek(1));
 exerciseEditBtn?.addEventListener("click", () => {
@@ -15084,8 +14125,6 @@ langMonthMemoInput?.addEventListener("input", () => {
   fitRoutineDayMemoInput(langMonthMemoInput);
 });
 [
-  organizePlanInput,
-  organizeImproveInput,
   economyMonthMemoInput,
   langMonthMemoInput,
   document.getElementById("workoutFightingInput"),
@@ -15132,22 +14171,6 @@ routineDayMemoInputs.forEach((input) => {
     flushMemoAutosaveNow();
   });
 });
-organizeImproveEditBtn?.addEventListener("click", () => {
-  enterOrganizeImproveTitleEditMode();
-});
-organizeImproveSaveBtn?.addEventListener("click", () => {
-  saveOrganizeImproveTitle();
-});
-organizeMemoAddBtn?.addEventListener("click", () => {
-  addOrganizeMemoItem();
-});
-organizeMemoEditBtn?.addEventListener("click", () => {
-  enterOrganizeMemoEditMode();
-});
-organizeMemoSaveBtn?.addEventListener("click", () => {
-  saveOrganizeMemoFromEditor();
-});
-
 pdfBtn.addEventListener("click", () => {
   downloadMonthPdf();
 });
