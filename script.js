@@ -8,7 +8,7 @@ const SHARED_DEFAULT_TITLE = "제목을 입력하세요";
 const SHARED_CALENDAR_ITEMS = [{ id: "cal1", label: "" }];
 const SHARED_CALENDAR_DONE_MIN = 3;
 const SHARED_PERIOD_MAX_DAYS = 62;
-const SECTIONS = ["schedule", "organize", "routine", "workout", "dev", "economy", "language"];
+const SECTIONS = ["schedule", "organize", "workout", "dev", "economy", "language"];
 const DRAFTS_KEY = "kitegamemode-drafts";
 const MEMOS_KEY = "kitegamemode-memos";
 const LANGUAGE_ENTRIES_KEY = "kitegamemode-language-entries";
@@ -2338,7 +2338,9 @@ function setActiveSection(section) {
 
   sectionSchedule.hidden = activeSection !== "schedule";
   sectionOrganize.hidden = activeSection !== "organize";
-  sectionRoutine.hidden = activeSection !== "routine";
+  if (sectionRoutine) {
+    sectionRoutine.hidden = activeSection !== "routine";
+  }
   sectionWorkout.hidden = activeSection !== "workout";
   sectionDev.hidden = activeSection !== "dev";
   sectionEconomy.hidden = activeSection !== "economy";
@@ -3058,7 +3060,7 @@ function enterExerciseEditMode() {
   exerciseEditMode = true;
   updateRoutineItemEditButtons();
   renderExerciseList();
-  const first = exerciseList.querySelector(".exercise-row__input");
+  const first = exerciseList?.querySelector(".exercise-row__input");
   first?.focus();
   first?.select();
 }
@@ -3173,7 +3175,10 @@ function saveRoutineDefaultsFromEditor() {
   }
   clearRoutineLabelOverridesFrom(from);
   closeRoutineDefaultsSheet();
-  renderRoutineBoard();
+  renderScheduleWeekRoutine();
+  if (routineWeekTitle) {
+    renderRoutineBoard();
+  }
   showToast("오늘이 포함된 주부터 기본 항목을 저장했습니다");
 }
 
@@ -5526,8 +5531,11 @@ function fillCleaningList(listEl, countEl, weekKey) {
     button.append(box, label);
     button.addEventListener("click", () => {
       setCleaningChecked(item.id, !done, weekKey);
-      renderCleaningList();
-      renderScheduleWeekRoutine();
+      if (listEl === cleaningList) {
+        renderCleaningList();
+      } else {
+        renderScheduleWeekRoutine();
+      }
     });
     listEl.appendChild(button);
   });
@@ -5669,6 +5677,9 @@ function renderRoutineWeekCalendar() {
 }
 
 function renderRoutineBoard() {
+  if (!routineWeekTitle) {
+    return;
+  }
   ensureRoutineWeek();
   if (!routineViewMonday) {
     routineViewMonday = startOfWeekMonday();
@@ -5683,7 +5694,6 @@ function renderRoutineBoard() {
   renderRoutineMemo();
   renderBothWeekTodoLists();
   fillRoutineMatrix(routineMatrix, monday);
-  renderScheduleWeekRoutine();
 }
 
 function fillRoutineMatrix(matrixEl, monday) {
@@ -5773,7 +5783,7 @@ function fillRoutineMatrix(matrixEl, monday) {
         }
         button.addEventListener("click", () => {
           setRoutineChecked(item.id, dayKey, !checked, weekKey);
-          if (routineMatrix && viewedRoutineWeekKey() === weekKey) {
+          if (matrixEl === routineMatrix) {
             renderRoutineBoard();
           } else {
             renderScheduleWeekRoutine();
@@ -13216,7 +13226,7 @@ loginForm.addEventListener("submit", (event) => {
     enterShared(account);
     return;
   }
-  enterHome(account, { section: "routine" });
+  enterHome(account);
 });
 
 function memosInMonth(year, monthIndex) {
@@ -14038,11 +14048,8 @@ function buildRoutinePdfSheet(monday) {
 }
 
 async function downloadRoutineWeekPdf() {
-  flushRoutineMemo();
-  if (!routineViewMonday) {
-    routineViewMonday = startOfWeekMonday();
-  }
-  const monday = routineViewMonday;
+  const selected = parseDateKey(ensureScheduleSelectedDateKey());
+  const monday = startOfWeekMonday(selected);
   const { year, monthIndex } = majorityMonthOfWeek(monday);
   const { host, root } = buildRoutinePdfSheet(monday);
   document.body.appendChild(host);
@@ -15036,8 +15043,8 @@ organizeTitleForm?.addEventListener("submit", (event) => {
   event.preventDefault();
   createOrganizePageFromTitle(organizeTitleInput?.value);
 });
-routineWeekPrev.addEventListener("click", () => shiftRoutineWeek(-1));
-routineWeekNext.addEventListener("click", () => shiftRoutineWeek(1));
+routineWeekPrev?.addEventListener("click", () => shiftRoutineWeek(-1));
+routineWeekNext?.addEventListener("click", () => shiftRoutineWeek(1));
 exerciseEditBtn?.addEventListener("click", () => {
   enterExerciseEditMode();
 });
@@ -15153,7 +15160,7 @@ pdfBtn.addEventListener("click", () => {
 langPdfBtn.addEventListener("click", () => {
   downloadLanguageMonthPdf();
 });
-routinePdfBtn.addEventListener("click", () => {
+routinePdfBtn?.addEventListener("click", () => {
   downloadRoutineWeekPdf();
 });
 workoutPdfBtn?.addEventListener("click", () => {
