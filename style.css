@@ -3654,9 +3654,34 @@ body:has(.shared-page:not([hidden])) {
     padding-right: 14px;
   }
 
+  #scheduleWeekRoutineBox .schedule-week-routine {
+    display: grid;
+    /* 8px track keeps the divider on the midpoint of the previous gap beside the checks */
+    grid-template-columns: max-content 16px 8px minmax(0, 1fr) 1px 16px max-content minmax(0, 1fr);
+    column-gap: 0;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  #scheduleWeekRoutineBox .schedule-week-routine__matrix {
+    grid-column: 1;
+    align-self: start;
+  }
+
+  #scheduleWeekRoutineBox .schedule-week-routine__divider {
+    grid-column: 5;
+    width: 1px;
+    height: auto;
+  }
+
   #scheduleWeekRoutineBox .schedule-week-routine__clean-col {
-    align-items: flex-end;
-    padding-right: 8px;
+    grid-column: 7;
+    align-items: flex-start;
+    align-self: start;
+    justify-self: start;
+    width: max-content;
+    max-width: 100%;
+    padding-right: 0;
   }
 
   #scheduleWeekRoutineBox .schedule-week-routine__clean {
