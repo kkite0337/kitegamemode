@@ -287,7 +287,6 @@ const scheduleDayTodoSaveBtn = document.getElementById("scheduleDayTodoSaveBtn")
 const scheduleMealTitle = document.getElementById("scheduleMealTitle");
 const scheduleMealList = document.getElementById("scheduleMealList");
 const scheduleMealAddBtn = document.getElementById("scheduleMealAddBtn");
-const scheduleMealEditBtn = document.getElementById("scheduleMealEditBtn");
 const scheduleMealSaveBtn = document.getElementById("scheduleMealSaveBtn");
 const scheduleDayTodoMove = document.getElementById("scheduleDayTodoMove");
 const scheduleDayTodoMoveLabel = document.getElementById("scheduleDayTodoMoveLabel");
@@ -8323,10 +8322,6 @@ function collectScheduleMealsForSync() {
   return map;
 }
 
-function updateScheduleMealEditButtons() {
-  scheduleMealEditBtn?.classList.toggle("is-active", scheduleMealEditMode);
-}
-
 function syncScheduleMealDraftFromDom() {
   if (!scheduleMealEditMode || !Array.isArray(scheduleMealDraft) || !scheduleMealList) {
     return;
@@ -8353,7 +8348,6 @@ function flushScheduleMeals() {
   saveScheduleMealMap(map);
   scheduleMealEditMode = false;
   scheduleMealDraft = null;
-  updateScheduleMealEditButtons();
 }
 
 function currentScheduleMeals() {
@@ -8459,24 +8453,12 @@ function addScheduleMealItem() {
     slot: "",
     text: "",
   });
-  updateScheduleMealEditButtons();
-  renderScheduleMealList();
-}
-
-function enterScheduleMealEditMode() {
-  const viewKey = viewedScheduleDayTodoKey();
-  if (!scheduleMealEditMode || scheduleMealLoadedDate !== viewKey) {
-    scheduleMealDraft = mealsForDate(viewKey).map((item) => ({ ...item }));
-    scheduleMealLoadedDate = viewKey;
-    scheduleMealEditMode = true;
-  }
-  updateScheduleMealEditButtons();
   renderScheduleMealList();
 }
 
 function saveScheduleMealsFromEditor() {
   if (!scheduleMealEditMode || !Array.isArray(scheduleMealDraft)) {
-    showToast("수정을 누른 뒤 저장해 주세요");
+    showToast("추가를 누른 뒤 저장해 주세요");
     return;
   }
   syncScheduleMealDraftFromDom();
@@ -8493,7 +8475,6 @@ function saveScheduleMealsFromEditor() {
   scheduleMealDraft = null;
   scheduleMealEditMode = false;
   scheduleMealLoadedDate = key;
-  updateScheduleMealEditButtons();
   renderScheduleMealList();
   showToast(`${parseDateKey(key).getDate()}일 식사를 저장했습니다`);
 }
@@ -14855,9 +14836,6 @@ scheduleDayTodoSaveBtn?.addEventListener("click", () => {
 });
 scheduleMealAddBtn?.addEventListener("click", () => {
   addScheduleMealItem();
-});
-scheduleMealEditBtn?.addEventListener("click", () => {
-  enterScheduleMealEditMode();
 });
 scheduleMealSaveBtn?.addEventListener("click", () => {
   saveScheduleMealsFromEditor();

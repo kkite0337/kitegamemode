@@ -3541,13 +3541,18 @@ body:has(.shared-page:not([hidden])) {
 }
 
 #scheduleMealBox .side-box-head {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: 8px;
+}
+
+#scheduleMealBox .side-box-title {
+  white-space: nowrap;
 }
 
 #scheduleMealBox .side-box-actions {
-  gap: 6px;
+  flex-shrink: 0;
+  gap: 8px;
 }
 
 .meal-list {
