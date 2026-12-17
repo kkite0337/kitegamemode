@@ -3670,6 +3670,13 @@ body:has(.shared-page:not([hidden])) {
   display: none;
 }
 
+#devView #devSummaryPair,
+#devCategoryBox > .schedule-fold-body,
+#devDayTodoBox > .schedule-fold-body,
+#langStudyByCategoryBox > .schedule-fold-body {
+  display: contents;
+}
+
 .day-todo-divider {
   display: flex;
   align-items: center;
@@ -4741,12 +4748,13 @@ body:has(.shared-page:not([hidden])) {
     width: 100%;
   }
 
-  /* 운동: 달력 → 달성률·계획 → 하루 운동 → 기록 */
+  /* 운동: 화이팅 → 달력 → 운동기록 → 달성률·계획 → 기록 */
   #workoutView .home-right,
   #workoutView .side-panel {
     display: contents;
   }
 
+  #workoutView #workoutFightingBox,
   #workoutView #workoutCalendar,
   #workoutView .workout-side-top,
   #workoutView #workoutSelectedDayBox,
@@ -4754,17 +4762,20 @@ body:has(.shared-page:not([hidden])) {
     width: 100%;
   }
 
-  #workoutView #workoutCalendar {
+  #workoutView #workoutFightingBox {
     order: 1;
   }
 
-  #workoutView #workoutFightingBox,
-  #workoutView .workout-side-top {
+  #workoutView #workoutCalendar {
     order: 2;
   }
 
   #workoutView #workoutSelectedDayBox {
     order: 3;
+  }
+
+  #workoutView .workout-side-top {
+    order: 4;
   }
 
   #workoutView .workout-run {
@@ -4776,84 +4787,227 @@ body:has(.shared-page:not([hidden])) {
     align-items: start;
     column-gap: 12px;
     row-gap: 10px;
-    order: 4;
+    order: 5;
   }
 
-  /* 경제/언어: 달성률 → 통계/공부시간 → 캘린더 → 메모 */
+  /* 경제: 달력 → 기록 → 메모 → 달성률 → 통계 */
   #calendarView .side-panel,
-  #languageView .side-panel {
+  #calendarView .home-right,
+  #languageView .side-panel,
+  #languageView .home-right,
+  #devView .side-panel,
+  #devView .home-right {
     display: contents;
   }
 
+  #calendarView #calendar,
+  #calendarView #dayDetail,
+  #calendarView #economyMonthMemoBox,
   #calendarView #achieveBox,
+  #calendarView #chartBox {
+    width: 100%;
+  }
+
+  #calendarView #calendar {
+    order: 1;
+  }
+
+  #calendarView #dayDetail {
+    order: 2;
+  }
+
+  #calendarView #economyMonthMemoBox {
+    order: 3;
+  }
+
+  #calendarView #achieveBox {
+    order: 4;
+  }
+
+  #calendarView #chartBox {
+    order: 5;
+  }
+
+  /* 언어: 이번 달 공부시간 → 분류별 → 캘린더 → 오늘 할 일 → 계획 */
+  #languageView #langStudyBox,
+  #languageView #langStudyByCategoryBox,
+  #languageView #langCalendar,
+  #languageView #langDayDetail,
+  #languageView #langDayTodoBox,
+  #languageView #langMonthMemoBox {
+    width: 100%;
+  }
+
   #languageView #langStudyBox {
     order: 1;
   }
 
-  #calendarView #chartBox,
   #languageView #langStudyByCategoryBox {
     order: 2;
   }
 
-  #calendarView .home-right {
+  #languageView #langCalendar {
+    order: 3;
+  }
+
+  #languageView #langDayDetail {
     order: 4;
   }
 
-  #languageView .home-right {
-    display: contents;
-  }
-
-  #calendarView #economyMonthMemoBox {
+  #languageView #langDayTodoBox {
     order: 5;
   }
 
   #languageView #langMonthMemoBox {
-    order: 3;
-    width: 100%;
+    order: 6;
   }
 
-  #languageView #langCalendar {
-    order: 4;
-    width: 100%;
-  }
-
-  #languageView #langDayDetail {
+  #languageView #langDayTodoMove,
+  #languageView #langDayTodoRoutine,
+  #languageView #langDayTodoDelete {
     order: 5;
     width: 100%;
   }
 
-  #languageView #langDayTodoBox {
-    order: 6;
-    width: 100%;
-  }
-
-  #devView .side-panel {
-    display: contents;
-  }
-
-  #devView #devAchieveBox {
+  /* 개발: 달성률·이번 달 → 분류별 → 오늘 공부 → 오늘 할 일 → 캘린더 → 내용 */
+  #devView #devSummaryPair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
     order: 1;
+    width: 100%;
+    min-width: 0;
   }
 
-  #devView #devMonthStudyBox {
-    order: 2;
-  }
-
-  #devView #devDayStudyBox {
-    order: 3;
+  #devView #devSummaryPair > .side-panel__box {
+    min-width: 0;
   }
 
   #devView #devCategoryBox {
+    order: 2;
+    width: 100%;
+  }
+
+  #devView #devDayStudyBox,
+  #devView #devGoalPopup {
+    order: 3;
+    width: 100%;
+  }
+
+  #devView #devDayTodoBox,
+  #devView #devDayTodoMove {
     order: 4;
+    width: 100%;
   }
 
-  #devView .home-right {
+  #devView #devCalendar {
     order: 5;
+    width: 100%;
   }
 
-  #devView #devDayTodoBox {
+  #devView #devDayDetail {
     order: 6;
     width: 100%;
+  }
+
+  #devCategoryBox > .schedule-fold-body,
+  #devDayTodoBox > .schedule-fold-body,
+  #langStudyByCategoryBox > .schedule-fold-body {
+    display: block;
+  }
+
+  #devView .schedule-fold-toggle,
+  #languageView .schedule-fold-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: #222;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  #devView .schedule-fold-toggle__mark,
+  #languageView .schedule-fold-toggle__mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    border-radius: 8px;
+    background: #efe8da;
+    transition: transform 0.15s ease;
+  }
+
+  #devView .schedule-fold-toggle__mark::before,
+  #languageView .schedule-fold-toggle__mark::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-top: -3px;
+    border-right: 1.5px solid #8a8174;
+    border-bottom: 1.5px solid #8a8174;
+    border-radius: 1px;
+    transform: rotate(45deg);
+  }
+
+  #devCategoryBox.is-open .schedule-fold-toggle__mark,
+  #devDayTodoBox.is-open .schedule-fold-toggle__mark,
+  #langStudyByCategoryBox.is-open .schedule-fold-toggle__mark {
+    transform: rotate(180deg);
+  }
+
+  #devCategoryBox:not(.is-open),
+  #devDayTodoBox:not(.is-open),
+  #langStudyByCategoryBox:not(.is-open) {
+    gap: 0;
+  }
+
+  #devCategoryBox:not(.is-open) > .schedule-fold-body,
+  #devDayTodoBox:not(.is-open) > .schedule-fold-body,
+  #langStudyByCategoryBox:not(.is-open) > .schedule-fold-body {
+    display: none;
+  }
+
+  #devCategoryBox .schedule-fold-body > .side-box-head,
+  #langStudyByCategoryBox .schedule-fold-body > .side-box-head,
+  #devDayTodoBox .side-box-title {
+    display: none;
+  }
+
+  #devDayTodoBox.is-open {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px;
+    row-gap: 10px;
+    align-items: center;
+  }
+
+  #devDayTodoBox.is-open > .schedule-fold-body,
+  #devDayTodoBox.is-open .side-box-head {
+    display: contents;
+  }
+
+  #devDayTodoBox.is-open .schedule-fold-toggle {
+    grid-column: 1;
+    grid-row: 1;
+    width: auto;
+  }
+
+  #devDayTodoBox.is-open .side-box-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  #devDayTodoBox.is-open #devDayTodoList {
+    grid-column: 1 / -1;
   }
 }
 

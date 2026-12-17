@@ -6454,6 +6454,10 @@ function renderDevDayTodoList() {
     ? "오늘 할 일"
     : `${viewed.getDate()}일 할 일`;
   devDayTodoCount.textContent = `${doneCount}/${items.length}`;
+  const devDayTodoToggleCount = document.getElementById("devDayTodoToggleCount");
+  if (devDayTodoToggleCount) {
+    devDayTodoToggleCount.textContent = `${doneCount}/${items.length}`;
+  }
   devDayTodoList.replaceChildren();
   items.forEach((item) => {
     const done = Boolean(bucket.checked[item.id]);
@@ -14294,6 +14298,9 @@ function bindScheduleFold(buttonId, boxId) {
 bindScheduleFold("scheduleMonthToggle", "scheduleDayDetail");
 bindScheduleFold("scheduleTodoToggle", "scheduleTodoBox");
 bindScheduleFold("scheduleWeekRoutineToggle", "scheduleWeekRoutineBox");
+bindScheduleFold("devCategoryToggle", "devCategoryBox");
+bindScheduleFold("devDayTodoToggle", "devDayTodoBox");
+bindScheduleFold("langCategoryToggle", "langStudyByCategoryBox");
 if (scheduleCalendarPrev) {
   scheduleCalendarPrev.addEventListener("click", () => shiftScheduleMonth(-1));
 }
