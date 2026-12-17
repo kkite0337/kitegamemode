@@ -1515,6 +1515,11 @@ body:has(.shared-page:not([hidden])) {
   min-height: 0;
 }
 
+#sectionSchedule {
+  container-type: inline-size;
+  container-name: schedule;
+}
+
 .section-placeholder {
   flex: 1;
   display: flex;
@@ -3487,7 +3492,7 @@ body:has(.shared-page:not([hidden])) {
   min-height: 0;
 }
 
-@media (min-width: 761px) {
+@container schedule (min-width: 900px) {
   #scheduleView #scheduleTodoPair {
     display: flex;
     flex-direction: row;
@@ -3543,34 +3548,27 @@ body:has(.shared-page:not([hidden])) {
   grid-template-columns: minmax(0, max-content) repeat(7, 30px);
 }
 
-@media (min-width: 761px) {
+@container schedule (min-width: 900px) {
   #scheduleView.home-main {
     display: grid;
     grid-template-columns: 320px minmax(0, 1fr);
-    grid-template-areas:
-      "calendar panel"
-      "routine routine";
     column-gap: 16px;
-    row-gap: 20px;
     align-items: start;
   }
 
   #scheduleView .home-right {
-    grid-area: calendar;
     flex: none;
     width: 100%;
     max-width: none;
   }
 
   #scheduleView .side-panel {
-    grid-area: panel;
     flex: none;
     width: auto;
     min-width: 0;
   }
 
   #scheduleView #scheduleWeekRoutineBox {
-    grid-area: routine;
     width: 100%;
     min-width: 0;
     overflow: visible;
@@ -3987,7 +3985,7 @@ body:has(.shared-page:not([hidden])) {
   overflow: auto;
 }
 
-@media (min-width: 761px) {
+@container schedule (min-width: 900px) {
   #scheduleView .home-right #scheduleSelectedDayBox {
     flex: 0 0 auto;
     width: 100%;
@@ -4376,125 +4374,11 @@ body:has(.shared-page:not([hidden])) {
   margin-bottom: 6px;
 }
 
-#calendar .calendar-weekdays,
-#langCalendar .calendar-weekdays,
-#devCalendar .calendar-weekdays,
-#scheduleCalendar .calendar-weekdays {
-  margin-bottom: 2px;
-}
-
-#calendar .calendar-weekdays span,
-#langCalendar .calendar-weekdays span,
-#devCalendar .calendar-weekdays span,
-#scheduleCalendar .calendar-weekdays span {
-  padding: 0;
-}
-
-#calendar .calendar-cell,
-#langCalendar .calendar-cell,
-#devCalendar .calendar-cell,
-#workoutCalendarGrid .calendar-cell,
-#scheduleCalendar .calendar-cell {
-  aspect-ratio: auto;
-  height: 32px;
-  border-radius: 8px;
-}
-
-#workoutCalendar .calendar-header {
-  margin-bottom: 6px;
-}
-
-#workoutCalendar .calendar-weekdays {
-  margin-bottom: 2px;
-}
-
-#workoutCalendar .calendar-weekdays span {
-  padding: 0;
-}
-
-#calendarView .calendar,
-#languageView .calendar,
-#devView .calendar,
-#calendarView .day-detail,
-#languageView .day-detail,
-#devView .day-detail {
-  max-width: none;
-}
-
-.calendar {
-  width: 100%;
-  max-width: 360px;
-  flex-shrink: 0;
-}
-
-@media (max-width: 760px) {
-  body:has(.home-page:not([hidden])) .app {
-    width: min(400px, 100%);
-  }
-
-  .home-main {
+@container schedule (max-width: 899px) {
+  #scheduleView.home-main {
+    display: flex;
     flex-direction: column;
     align-items: stretch;
-  }
-
-  .side-panel,
-  .home-right,
-  #calendarView .side-panel,
-  #languageView .side-panel,
-  #devView .side-panel,
-  #calendarView .home-right,
-  #languageView .home-right,
-  #devView .home-right {
-    width: 100%;
-    flex: none;
-  }
-
-  .home-right {
-    max-width: none;
-    align-items: stretch;
-    min-height: auto;
-    height: auto;
-  }
-
-  .calendar,
-  .day-detail,
-  .schedule-month-list {
-    max-width: none;
-  }
-
-  .day-detail {
-    flex: none;
-    overflow: visible;
-    min-height: auto;
-  }
-
-  /* 데스크톱 전용 일정 폭/플렉스가 모바일을 덮지 않도록 재설정 */
-  .home-main--calendar-left .home-right {
-    flex: 0 0 auto;
-    width: 100%;
-    max-width: none;
-    min-height: auto;
-    height: auto;
-    align-items: stretch;
-  }
-
-  .home-main--calendar-left .side-panel {
-    flex: 0 0 auto;
-    width: 100%;
-    min-height: auto;
-    height: auto;
-  }
-
-  .home-main--calendar-left .calendar,
-  .home-main--calendar-left .schedule-month-list {
-    width: 100%;
-    max-width: none;
-    align-self: stretch;
-    flex: 0 0 auto;
-    overflow: visible;
-  }
-
-  #scheduleView.home-main {
     flex: 0 0 auto;
     min-height: auto;
     height: auto;
@@ -4727,6 +4611,125 @@ body:has(.shared-page:not([hidden])) {
     white-space: normal;
     word-break: keep-all;
     overflow-wrap: break-word;
+  }
+}
+
+#calendar .calendar-weekdays,
+#langCalendar .calendar-weekdays,
+#devCalendar .calendar-weekdays,
+#scheduleCalendar .calendar-weekdays {
+  margin-bottom: 2px;
+}
+
+#calendar .calendar-weekdays span,
+#langCalendar .calendar-weekdays span,
+#devCalendar .calendar-weekdays span,
+#scheduleCalendar .calendar-weekdays span {
+  padding: 0;
+}
+
+#calendar .calendar-cell,
+#langCalendar .calendar-cell,
+#devCalendar .calendar-cell,
+#workoutCalendarGrid .calendar-cell,
+#scheduleCalendar .calendar-cell {
+  aspect-ratio: auto;
+  height: 32px;
+  border-radius: 8px;
+}
+
+#workoutCalendar .calendar-header {
+  margin-bottom: 6px;
+}
+
+#workoutCalendar .calendar-weekdays {
+  margin-bottom: 2px;
+}
+
+#workoutCalendar .calendar-weekdays span {
+  padding: 0;
+}
+
+#calendarView .calendar,
+#languageView .calendar,
+#devView .calendar,
+#calendarView .day-detail,
+#languageView .day-detail,
+#devView .day-detail {
+  max-width: none;
+}
+
+.calendar {
+  width: 100%;
+  max-width: 360px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  body:has(.home-page:not([hidden])) .app {
+    width: min(400px, 100%);
+  }
+
+  .home-main {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .side-panel,
+  .home-right,
+  #calendarView .side-panel,
+  #languageView .side-panel,
+  #devView .side-panel,
+  #calendarView .home-right,
+  #languageView .home-right,
+  #devView .home-right {
+    width: 100%;
+    flex: none;
+  }
+
+  .home-right {
+    max-width: none;
+    align-items: stretch;
+    min-height: auto;
+    height: auto;
+  }
+
+  .calendar,
+  .day-detail,
+  .schedule-month-list {
+    max-width: none;
+  }
+
+  .day-detail {
+    flex: none;
+    overflow: visible;
+    min-height: auto;
+  }
+
+  /* 데스크톱 전용 일정 폭/플렉스가 모바일을 덮지 않도록 재설정 */
+  .home-main--calendar-left .home-right {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: none;
+    min-height: auto;
+    height: auto;
+    align-items: stretch;
+  }
+
+  .home-main--calendar-left .side-panel {
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: auto;
+    height: auto;
+  }
+
+  .home-main--calendar-left .calendar,
+  .home-main--calendar-left .schedule-month-list {
+    width: 100%;
+    max-width: none;
+    align-self: stretch;
+    flex: 0 0 auto;
+    overflow: visible;
   }
 
   #workoutView .home-right {
