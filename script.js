@@ -2790,9 +2790,8 @@ function isRoutineChecked(itemId, dayKey, weekKey = viewedRoutineWeekKey()) {
   return Boolean(weekBucket(weekKey).checks?.[itemId]?.[dayKey]);
 }
 
-function setRoutineChecked(itemId, dayKey, checked) {
+function setRoutineChecked(itemId, dayKey, checked, weekKey = viewedRoutineWeekKey()) {
   ensureRoutineWeek();
-  const weekKey = viewedRoutineWeekKey();
   const state = loadRoutineWeekState();
   const bucket = normalizeWeekBucket(state.weeks[weekKey]);
   const itemChecks = { ...(bucket.checks[itemId] || {}) };
@@ -2810,9 +2809,8 @@ function isCleaningChecked(itemId, weekKey = viewedRoutineWeekKey()) {
   return Boolean(weekBucket(weekKey).cleaning?.[itemId]);
 }
 
-function setCleaningChecked(itemId, checked) {
+function setCleaningChecked(itemId, checked, weekKey = viewedRoutineWeekKey()) {
   ensureRoutineWeek();
-  const weekKey = viewedRoutineWeekKey();
   const state = loadRoutineWeekState();
   const bucket = normalizeWeekBucket(state.weeks[weekKey]);
   const cleaning = { ...bucket.cleaning };
@@ -5498,14 +5496,16 @@ function renderLanguageDayTodoList() {
   });
 }
 
-function renderCleaningList() {
-  const weekKey = viewedRoutineWeekKey();
-  const items = getCleaningItems();
-  cleaningList.replaceChildren();
-  const doneCount = items.filter((item) =>
-    isCleaningChecked(item.id, weekKey),
-  ).length;
-  cleaningCount.textContent = `${doneCount}/${items.length}`;
+function fillCleaningList(listEl, countEl, weekKey) {
+  if (!listEl) {
+    return;
+  }
+  const items = getCleaningItems(weekKey);
+  listEl.replaceChildren();
+  const doneCount = items.filter((item) => isCleaningChecked(item.id, weekKey)).length;
+  if (countEl) {
+    countEl.textContent = `${doneCount}/${items.length}`;
+  }
 
   items.forEach((item) => {
     const done = isCleaningChecked(item.id, weekKey);
@@ -5526,11 +5526,16 @@ function renderCleaningList() {
     label.textContent = item.label;
     button.append(box, label);
     button.addEventListener("click", () => {
-      setCleaningChecked(item.id, !done);
+      setCleaningChecked(item.id, !done, weekKey);
       renderCleaningList();
+      renderScheduleWeekRoutine();
     });
-    cleaningList.appendChild(button);
+    listEl.appendChild(button);
   });
+}
+
+function renderCleaningList() {
+  fillCleaningList(cleaningList, cleaningCount, viewedRoutineWeekKey());
 }
 
 function renderExerciseList() {
@@ -5671,9 +5676,6 @@ function renderRoutineBoard() {
   }
 
   const monday = routineViewMonday;
-  const weekKey = dateKey(monday);
-  const days = weekDateList(monday);
-  const today = todayDate();
 
   routineWeekTitle.textContent = formatRoutineWeekTitle(monday);
   renderRoutineWeekCalendar();
@@ -5681,7 +5683,21 @@ function renderRoutineBoard() {
   renderExerciseList();
   renderRoutineMemo();
   renderBothWeekTodoLists();
-  routineMatrix.replaceChildren();
+  fillRoutineMatrix(routineMatrix, monday);
+  renderScheduleWeekRoutine();
+}
+
+function fillRoutineMatrix(matrixEl, monday) {
+  if (!matrixEl) {
+    return;
+  }
+  const weekKey = dateKey(monday);
+  const days = weekDateList(monday);
+  const today = todayDate();
+  matrixEl.replaceChildren();
+
+  const matrix = document.createElement("div");
+  matrix.className = "routine-matrix";
 
   const head = document.createElement("div");
   head.className = "routine-matrix__head";
@@ -5703,14 +5719,14 @@ function renderRoutineBoard() {
     label.append(dateNum, weekday);
     head.appendChild(label);
   });
-  routineMatrix.appendChild(head);
+  matrix.appendChild(head);
 
-  getRoutineGroups().forEach((group, groupIndex) => {
+  getRoutineGroups(weekKey).forEach((group, groupIndex) => {
     if (groupIndex > 0) {
       const divider = document.createElement("div");
       divider.className = "routine-matrix__divider";
       divider.setAttribute("aria-hidden", "true");
-      routineMatrix.appendChild(divider);
+      matrix.appendChild(divider);
     }
 
     group.forEach((item) => {
@@ -5740,15 +5756,37 @@ function renderRoutineBoard() {
           button.classList.add("is-today");
         }
         button.addEventListener("click", () => {
-          setRoutineChecked(item.id, dayKey, !checked);
-          renderRoutineBoard();
+          setRoutineChecked(item.id, dayKey, !checked, weekKey);
+          if (routineMatrix && viewedRoutineWeekKey() === weekKey) {
+            renderRoutineBoard();
+          } else {
+            renderScheduleWeekRoutine();
+          }
         });
         row.appendChild(button);
       });
 
-      routineMatrix.appendChild(row);
+      matrix.appendChild(row);
     });
   });
+
+  matrixEl.appendChild(matrix);
+}
+
+function renderScheduleWeekRoutine() {
+  const titleEl = document.getElementById("scheduleWeekRoutineTitle");
+  const matrixEl = document.getElementById("scheduleWeekRoutineMatrix");
+  const cleaningEl = document.getElementById("scheduleWeekRoutineCleaning");
+  if (!titleEl || !matrixEl || !cleaningEl) {
+    return;
+  }
+  const selected = parseDateKey(ensureScheduleSelectedDateKey());
+  const monday = startOfWeekMonday(selected);
+  const weekKey = dateKey(monday);
+  const { week } = weekNumberInMajorityMonth(monday);
+  titleEl.textContent = `${week}주차 루틴`;
+  fillRoutineMatrix(matrixEl, monday);
+  fillCleaningList(cleaningEl, null, weekKey);
 }
 
 function startRoutineWeekWatcher() {
@@ -10356,6 +10394,7 @@ function renderScheduleCalendar() {
   renderScheduleTodoList();
   renderScheduleWeekTodoList();
   renderScheduleDayTodoList();
+  renderScheduleWeekRoutine();
 }
 
 function loadWorkoutEntries() {

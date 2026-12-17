@@ -3583,6 +3583,40 @@ body:has(.shared-page:not([hidden])) {
   overflow: visible;
 }
 
+#scheduleWeekRoutineBox {
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.schedule-week-routine {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.schedule-week-routine__matrix {
+  flex: 0 0 auto;
+}
+
+.schedule-week-routine__matrix .routine-matrix {
+  width: max-content;
+  grid-template-columns: max-content repeat(7, 30px);
+}
+
+.schedule-week-routine__clean {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.schedule-week-routine__clean .clean-item__label {
+  white-space: normal;
+}
+
 .day-todo-divider {
   display: flex;
   align-items: center;
@@ -4441,16 +4475,21 @@ body:has(.shared-page:not([hidden])) {
     order: 3;
   }
 
-  #scheduleView #scheduleWeekTodoBox {
+  #scheduleView #scheduleWeekRoutineBox {
     order: 4;
+    width: 100%;
   }
 
-  #scheduleView #scheduleTodoBox {
+  #scheduleView #scheduleWeekTodoBox {
     order: 5;
   }
 
-  #scheduleView #scheduleDayDetail {
+  #scheduleView #scheduleTodoBox {
     order: 6;
+  }
+
+  #scheduleView #scheduleDayDetail {
+    order: 7;
   }
 
   #workoutView .home-right {
