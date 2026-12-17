@@ -3631,6 +3631,22 @@ body:has(.shared-page:not([hidden])) {
   grid-template-columns: minmax(0, max-content) repeat(7, 30px);
 }
 
+@media (min-width: 761px) {
+  #scheduleWeekRoutineBox .routine-matrix__label {
+    padding-right: 14px;
+  }
+
+  #scheduleWeekRoutineBox .schedule-week-routine__clean-col {
+    align-items: flex-end;
+    padding-right: 8px;
+  }
+
+  #scheduleWeekRoutineBox .schedule-week-routine__clean {
+    width: max-content;
+    max-width: 100%;
+  }
+}
+
 .schedule-week-routine__divider {
   align-self: stretch;
   flex: 0 0 1px;
@@ -4605,6 +4621,12 @@ body:has(.shared-page:not([hidden])) {
   #scheduleView #scheduleWeekRoutineBox .schedule-week-routine__matrix {
     width: 100%;
     overflow-x: auto;
+  }
+
+  #scheduleView #scheduleWeekRoutineBox .schedule-week-routine__matrix .routine-matrix {
+    width: 100%;
+    max-width: 100%;
+    grid-template-columns: max-content repeat(7, minmax(26px, 1fr));
   }
 
   #scheduleView #scheduleWeekRoutineBox .schedule-week-routine__clean {
