@@ -1516,11 +1516,6 @@ body:has(.shared-page:not([hidden])) {
   min-height: 0;
 }
 
-#sectionSchedule {
-  container-type: inline-size;
-  container-name: schedule;
-}
-
 .section-placeholder {
   flex: 1;
   display: flex;
@@ -3493,7 +3488,7 @@ body:has(.shared-page:not([hidden])) {
   min-height: 0;
 }
 
-@container schedule (min-width: 900px) {
+@media (min-width: 761px) {
   #scheduleView #scheduleTodoPair {
     display: flex;
     flex-direction: row;
@@ -3528,6 +3523,8 @@ body:has(.shared-page:not([hidden])) {
   flex: 0 0 auto;
   width: 100%;
   min-width: 0;
+  container-type: inline-size;
+  container-name: routine;
 }
 
 .schedule-week-routine {
@@ -3549,7 +3546,7 @@ body:has(.shared-page:not([hidden])) {
   grid-template-columns: minmax(0, max-content) repeat(7, 30px);
 }
 
-@container schedule (min-width: 900px) {
+@media (min-width: 761px) {
   #scheduleView.home-main {
     display: grid;
     grid-template-columns: 320px minmax(0, 1fr);
@@ -3574,7 +3571,9 @@ body:has(.shared-page:not([hidden])) {
     min-width: 0;
     overflow: visible;
   }
+}
 
+@container routine (min-width: 520px) {
   #scheduleWeekRoutineBox .routine-matrix__label {
     box-sizing: border-box;
     width: 100%;
@@ -3986,7 +3985,7 @@ body:has(.shared-page:not([hidden])) {
   overflow: auto;
 }
 
-@container schedule (min-width: 900px) {
+@media (min-width: 761px) {
   #scheduleView .home-right #scheduleSelectedDayBox {
     flex: 0 0 auto;
     width: 100%;
@@ -4379,7 +4378,7 @@ body:has(.shared-page:not([hidden])) {
   margin-bottom: 6px;
 }
 
-@container schedule (max-width: 899px) {
+@media (max-width: 760px) {
   #scheduleView.home-main {
     display: flex;
     flex-direction: column;
@@ -4576,35 +4575,37 @@ body:has(.shared-page:not([hidden])) {
   #scheduleView #scheduleWeekTodoList {
     min-height: calc(14px * 1.3 + 14px);
   }
+}
 
-  #scheduleView #scheduleWeekRoutineBox .schedule-week-routine {
+@container routine (max-width: 519px) {
+  #scheduleWeekRoutineBox .schedule-week-routine {
     flex-direction: column;
     align-items: stretch;
     gap: 12px;
   }
 
-  #scheduleView #scheduleWeekRoutineBox .schedule-week-routine__divider {
+  #scheduleWeekRoutineBox .schedule-week-routine__divider {
     width: 100%;
     height: 1px;
     flex-basis: 1px;
   }
 
-  #scheduleView #scheduleWeekRoutineBox .schedule-week-routine__matrix {
+  #scheduleWeekRoutineBox .schedule-week-routine__matrix {
     width: 100%;
     overflow-x: auto;
   }
 
-  #scheduleView #scheduleWeekRoutineBox .schedule-week-routine__matrix .routine-matrix {
+  #scheduleWeekRoutineBox .schedule-week-routine__matrix .routine-matrix {
     width: 100%;
     max-width: 100%;
     grid-template-columns: max-content repeat(7, minmax(26px, 1fr));
   }
 
-  #scheduleView #scheduleWeekRoutineBox .routine-matrix__gap {
+  #scheduleWeekRoutineBox .routine-matrix__gap {
     display: none;
   }
 
-  #scheduleView #scheduleWeekRoutineBox .schedule-week-routine__clean {
+  #scheduleWeekRoutineBox .schedule-week-routine__clean {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: repeat(5, auto);
@@ -4612,7 +4613,7 @@ body:has(.shared-page:not([hidden])) {
     gap: 2px 20px;
   }
 
-  #scheduleView #scheduleWeekRoutineBox .schedule-week-routine__clean .clean-item__label {
+  #scheduleWeekRoutineBox .schedule-week-routine__clean .clean-item__label {
     white-space: normal;
     word-break: keep-all;
     overflow-wrap: break-word;
