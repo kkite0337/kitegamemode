@@ -29,6 +29,8 @@ const ROUTINE_ITEMS_KEY = "kitegamemode-routine-items";
 const ECONOMY_MONTH_MEMO_KEY = "kitegamemode-economy-month-memos";
 const ECONOMY_MONTH_TODOS_KEY = "kitegamemode-economy-month-todos";
 const LEDGER_CATEGORIES_KEY = "kitegamemode-ledger-categories";
+const LEDGER_TITLES_KEY = "kitegamemode-ledger-titles";
+const LEDGER_TITLE_LIMIT = 10;
 const ECONOMY_ACHIEVE_GOALS_KEY = "kitegamemode-economy-achieve-goals";
 const LANGUAGE_MONTH_MEMO_KEY = "kitegamemode-language-month-memos";
 const LANGUAGE_DAY_TODOS_KEY = "kitegamemode-language-day-todos";
@@ -209,6 +211,18 @@ const ledgerCategorySheetBackdrop = document.getElementById("ledgerCategorySheet
 const ledgerCategorySheetClose = document.getElementById("ledgerCategorySheetClose");
 const ledgerCategoryBody = document.getElementById("ledgerCategoryBody");
 const ledgerCategorySaveBtn = document.getElementById("ledgerCategorySaveBtn");
+const ledgerTitleEditBtn = document.getElementById("ledgerTitleEditBtn");
+const ledgerTitleSheet = document.getElementById("ledgerTitleSheet");
+const ledgerTitleSheetBackdrop = document.getElementById("ledgerTitleSheetBackdrop");
+const ledgerTitleSheetClose = document.getElementById("ledgerTitleSheetClose");
+const ledgerTitleBody = document.getElementById("ledgerTitleBody");
+const ledgerTitleSaveBtn = document.getElementById("ledgerTitleSaveBtn");
+const ledgerEntryFields = document.getElementById("ledgerEntryFields");
+const ledgerTitleInput = document.getElementById("ledgerTitleInput");
+const ledgerTitleSuggest = document.getElementById("ledgerTitleSuggest");
+const ledgerTitleSuggestList = document.getElementById("ledgerTitleSuggestList");
+const ledgerAmountInput = document.getElementById("ledgerAmountInput");
+const ledgerMemoInput = document.getElementById("ledgerMemoInput");
 const devPdfBtn = document.getElementById("devPdfBtn");
 const devAchievePercent = document.getElementById("devAchievePercent");
 const devAchieveCount = document.getElementById("devAchieveCount");
@@ -568,9 +582,11 @@ let economyMonthTodoEditMode = false;
 let economyMonthTodoDraft = null;
 let economyMonthTodoLoadedMonth = "";
 let ledgerFormDate = null;
+let ledgerFormKind = "expense";
 let ledgerMajorId = "";
 let ledgerMinorId = "";
 let ledgerCategoryDraft = null;
+let ledgerTitleDraft = null;
 let langMemoLoadedMonth = "";
 let langDayTodoEditMode = false;
 let langDayTodoDraft = null;
@@ -798,6 +814,7 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   ECONOMY_MONTH_MEMO_KEY,
   ECONOMY_MONTH_TODOS_KEY,
   LEDGER_CATEGORIES_KEY,
+  LEDGER_TITLES_KEY,
   ECONOMY_ACHIEVE_GOALS_KEY,
   LANGUAGE_MONTH_MEMO_KEY,
   LANGUAGE_DAY_TODOS_KEY,
@@ -2436,6 +2453,7 @@ function setActiveSection(section) {
     closeLedgerForm();
     closeLedgerMenuSheet();
     closeLedgerCategorySheet();
+    closeLedgerTitleSheet();
   }
 
   if (activeSection !== "workout" && workoutFormView && !workoutFormView.hidden) {
@@ -3526,7 +3544,8 @@ function collectPersonalHomeState() {
     economyDrafts: loadDrafts(),
     economyMonthMemos,
     economyMonthTodos: collectEconomyMonthTodosForSync(),
-    ledgerCategories: loadLedgerCategories(),
+    ledgerCategories: loadLedgerBook(),
+    ledgerTitles: loadLedgerTitles(),
     languageEntries: loadLanguageEntries(),
     languageDrafts: readJson(LANGUAGE_DRAFTS_KEY, []),
     languageMonthMemos,
@@ -3575,6 +3594,7 @@ function applyPersonalHomeState(payload) {
     writePersonalStorageKey(ECONOMY_MONTH_MEMO_KEY, next.economyMonthMemos);
     writePersonalStorageKey(ECONOMY_MONTH_TODOS_KEY, next.economyMonthTodos);
     writePersonalStorageKey(LEDGER_CATEGORIES_KEY, next.ledgerCategories);
+    writePersonalStorageKey(LEDGER_TITLES_KEY, next.ledgerTitles);
     writePersonalStorageKey(LANGUAGE_ENTRIES_KEY, next.languageEntries);
     writePersonalStorageKey(LANGUAGE_DRAFTS_KEY, next.languageDrafts);
     writePersonalStorageKey(LANGUAGE_MONTH_MEMO_KEY, next.languageMonthMemos);
@@ -3684,8 +3704,12 @@ function normalizePersonalHomePayload(raw) {
         : normalizeEconomyMonthTodoMap(source.economyMonthTodos),
     ledgerCategories:
       source.ledgerCategories == null
-        ? loadLedgerCategories()
-        : normalizeLedgerCategories(source.ledgerCategories),
+        ? loadLedgerBook()
+        : normalizeLedgerBook(source.ledgerCategories),
+    ledgerTitles:
+      source.ledgerTitles == null
+        ? loadLedgerTitles()
+        : normalizeLedgerTitles(source.ledgerTitles),
     languageEntries: personalHomeArray(source.languageEntries).filter(
       (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
     ),
@@ -14920,6 +14944,27 @@ function defaultLedgerCategories() {
   ];
 }
 
+function defaultIncomeCategories() {
+  const minors = [
+    ["allowance", "용돈"],
+    ["part", "알바"],
+    ["labor", "근로"],
+    ["duty", "근무"],
+  ];
+  return [
+    {
+      id: "income-regular",
+      label: "정기",
+      items: minors.map(([id, label]) => ({ id: `regular-${id}`, label })),
+    },
+    {
+      id: "income-flex",
+      label: "유동",
+      items: minors.map(([id, label]) => ({ id: `flex-${id}`, label })),
+    },
+  ];
+}
+
 function createLedgerCategoryId() {
   return `ledger-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -14952,19 +14997,77 @@ function normalizeLedgerCategories(raw) {
     .filter(Boolean);
 }
 
-function loadLedgerCategories() {
+function normalizeLedgerBook(raw) {
+  if (Array.isArray(raw)) {
+    return {
+      expense: normalizeLedgerCategories(raw),
+      income: defaultIncomeCategories(),
+    };
+  }
+  const source = raw && typeof raw === "object" ? raw : {};
+  return {
+    expense:
+      source.expense == null
+        ? defaultLedgerCategories()
+        : normalizeLedgerCategories(source.expense),
+    income:
+      source.income == null
+        ? defaultIncomeCategories()
+        : normalizeLedgerCategories(source.income),
+  };
+}
+
+function loadLedgerBook() {
   const stored = readJson(LEDGER_CATEGORIES_KEY, null);
   if (stored == null) {
-    return defaultLedgerCategories();
+    return {
+      expense: defaultLedgerCategories(),
+      income: defaultIncomeCategories(),
+    };
   }
-  return normalizeLedgerCategories(stored);
+  return normalizeLedgerBook(stored);
 }
 
-function saveLedgerCategories(groups) {
-  return writeJson(LEDGER_CATEGORIES_KEY, normalizeLedgerCategories(groups));
+function saveLedgerBook(book) {
+  return writeJson(LEDGER_CATEGORIES_KEY, normalizeLedgerBook(book));
 }
 
-function ledgerMajorById(id, groups = loadLedgerCategories()) {
+function ledgerGroups(kind = ledgerFormKind) {
+  const book = loadLedgerBook();
+  return kind === "income" ? book.income : book.expense;
+}
+
+function ledgerTitleKey(kind, itemId) {
+  return `${kind}:${itemId}`;
+}
+
+function normalizeLedgerTitles(raw) {
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const next = {};
+  Object.keys(source).forEach((key) => {
+    if (!/^(expense|income):.+/.test(key)) {
+      return;
+    }
+    const titles = (Array.isArray(source[key]) ? source[key] : [])
+      .map((title) => (typeof title === "string" ? title.replace(/\s+/g, " ").trim() : ""))
+      .filter(Boolean)
+      .slice(0, LEDGER_TITLE_LIMIT);
+    if (titles.length) {
+      next[key] = titles;
+    }
+  });
+  return next;
+}
+
+function loadLedgerTitles() {
+  return normalizeLedgerTitles(readJson(LEDGER_TITLES_KEY, {}));
+}
+
+function saveLedgerTitles(map) {
+  return writeJson(LEDGER_TITLES_KEY, normalizeLedgerTitles(map));
+}
+
+function ledgerMajorById(id, groups = ledgerGroups()) {
   return groups.find((group) => group.id === id) || null;
 }
 
@@ -15012,8 +15115,49 @@ function clampLedgerFormDay() {
   }
 }
 
+function formatLedgerAmount(value) {
+  const digits = String(value || "").replace(/[^\d]/g, "").slice(0, 12);
+  if (!digits) {
+    return "";
+  }
+  return Number(digits).toLocaleString("ko-KR");
+}
+
+function renderLedgerTitleSuggest() {
+  if (!ledgerTitleSuggest || !ledgerTitleSuggestList) {
+    return;
+  }
+  const titles =
+    ledgerMajorId && ledgerMinorId
+      ? loadLedgerTitles()[ledgerTitleKey(ledgerFormKind, ledgerMinorId)] || []
+      : [];
+  ledgerTitleSuggest.hidden = titles.length === 0;
+  ledgerTitleSuggestList.replaceChildren();
+  titles.forEach((title) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "ledger-title-chip";
+    chip.textContent = title;
+    chip.addEventListener("click", () => {
+      if (ledgerTitleInput) {
+        ledgerTitleInput.value = title;
+        ledgerTitleInput.focus();
+      }
+    });
+    ledgerTitleSuggestList.appendChild(chip);
+  });
+}
+
+function syncLedgerEntryFields() {
+  const ready = Boolean(ledgerMajorId && ledgerMinorId);
+  if (ledgerEntryFields) {
+    ledgerEntryFields.hidden = !ready;
+  }
+  renderLedgerTitleSuggest();
+}
+
 function syncLedgerCategoryButtons() {
-  const groups = loadLedgerCategories();
+  const groups = ledgerGroups();
   const major = ledgerMajorById(ledgerMajorId, groups);
   if (!major) {
     ledgerMajorId = "";
@@ -15028,6 +15172,7 @@ function syncLedgerCategoryButtons() {
   if (ledgerMinorLabel) {
     ledgerMinorLabel.textContent = minor ? minor.label : "소분류 선택";
   }
+  syncLedgerEntryFields();
 }
 
 function renderLedgerYearPanel() {
@@ -15098,7 +15243,7 @@ function renderLedgerDayPanel() {
 
 function renderLedgerMajorPanel() {
   ledgerMajorPanel.replaceChildren();
-  loadLedgerCategories().forEach((group) => {
+  ledgerGroups().forEach((group) => {
     const option = document.createElement("button");
     option.type = "button";
     option.className = "category-option";
@@ -15155,15 +15300,26 @@ function toggleLedgerPicker(panel, render) {
   panel.hidden = false;
 }
 
-function openLedgerForm() {
+function openLedgerForm(kind = "expense") {
+  ledgerFormKind = kind === "income" ? "income" : "expense";
   ledgerFormDate = todayDate();
   ledgerMajorId = "";
   ledgerMinorId = "";
+  if (ledgerTitleInput) {
+    ledgerTitleInput.value = "";
+  }
+  if (ledgerAmountInput) {
+    ledgerAmountInput.value = "";
+  }
+  if (ledgerMemoInput) {
+    ledgerMemoInput.value = "";
+  }
   syncLedgerDateButtons();
   syncLedgerCategoryButtons();
   closeLedgerPickers();
   closeLedgerMenuSheet();
   closeLedgerCategorySheet();
+  closeLedgerTitleSheet();
   ledgerFormView.hidden = false;
   homeHeader.hidden = true;
   ledgerActions?.classList.add("is-hidden");
@@ -15204,12 +15360,22 @@ function cloneLedgerCategories(groups) {
   }));
 }
 
+function cloneLedgerBook(book) {
+  return {
+    expense: cloneLedgerCategories(book.expense || []),
+    income: cloneLedgerCategories(book.income || []),
+  };
+}
+
 function syncLedgerCategoryDraftFromDom() {
   if (!ledgerCategoryDraft || !ledgerCategoryBody) {
     return;
   }
   ledgerCategoryBody.querySelectorAll("[data-ledger-group]").forEach((section) => {
-    const group = ledgerCategoryDraft.find((entry) => entry.id === section.dataset.ledgerGroup);
+    const kind = section.dataset.ledgerKind === "income" ? "income" : "expense";
+    const group = (ledgerCategoryDraft[kind] || []).find(
+      (entry) => entry.id === section.dataset.ledgerGroup,
+    );
     if (!group) {
       return;
     }
@@ -15226,14 +15392,15 @@ function syncLedgerCategoryDraftFromDom() {
   });
 }
 
-function renderLedgerCategoryEditor() {
-  if (!ledgerCategoryBody || !ledgerCategoryDraft) {
-    return;
-  }
-  ledgerCategoryBody.replaceChildren();
-  ledgerCategoryDraft.forEach((group) => {
+function renderLedgerCategoryKind(kind, title) {
+  const heading = document.createElement("h3");
+  heading.className = "ledger-kind-title";
+  heading.textContent = title;
+  ledgerCategoryBody.appendChild(heading);
+  (ledgerCategoryDraft[kind] || []).forEach((group) => {
     const section = document.createElement("section");
     section.className = "routine-defaults-section";
+    section.dataset.ledgerKind = kind;
     section.dataset.ledgerGroup = group.id;
     const head = document.createElement("div");
     head.className = "ledger-cat-head";
@@ -15250,7 +15417,7 @@ function renderLedgerCategoryEditor() {
     removeGroup.textContent = "삭제";
     removeGroup.addEventListener("click", () => {
       syncLedgerCategoryDraftFromDom();
-      ledgerCategoryDraft = ledgerCategoryDraft.filter((entry) => entry.id !== group.id);
+      ledgerCategoryDraft[kind] = ledgerCategoryDraft[kind].filter((entry) => entry.id !== group.id);
       renderLedgerCategoryEditor();
     });
     head.append(name, removeGroup);
@@ -15301,11 +15468,22 @@ function renderLedgerCategoryEditor() {
   addGroup.addEventListener("click", () => {
     syncLedgerCategoryDraftFromDom();
     const id = createLedgerCategoryId();
-    ledgerCategoryDraft.push({ id, label: "", items: [] });
+    ledgerCategoryDraft[kind].push({ id, label: "", items: [] });
     renderLedgerCategoryEditor();
-    ledgerCategoryBody.querySelector(`[data-ledger-group="${id}"] [data-ledger-group-name]`)?.focus();
+    ledgerCategoryBody
+      .querySelector(`[data-ledger-kind="${kind}"][data-ledger-group="${id}"] [data-ledger-group-name]`)
+      ?.focus();
   });
   ledgerCategoryBody.appendChild(addGroup);
+}
+
+function renderLedgerCategoryEditor() {
+  if (!ledgerCategoryBody || !ledgerCategoryDraft) {
+    return;
+  }
+  ledgerCategoryBody.replaceChildren();
+  renderLedgerCategoryKind("expense", "지출");
+  renderLedgerCategoryKind("income", "수입");
 }
 
 function closeLedgerCategorySheet() {
@@ -15317,7 +15495,8 @@ function closeLedgerCategorySheet() {
 
 function openLedgerCategorySheet() {
   closeLedgerMenuSheet();
-  ledgerCategoryDraft = cloneLedgerCategories(loadLedgerCategories());
+  closeLedgerTitleSheet();
+  ledgerCategoryDraft = cloneLedgerBook(loadLedgerBook());
   renderLedgerCategoryEditor();
   if (ledgerCategorySheet) {
     ledgerCategorySheet.hidden = false;
@@ -15329,14 +15508,137 @@ function saveLedgerCategoriesFromEditor() {
     return;
   }
   syncLedgerCategoryDraftFromDom();
-  const next = normalizeLedgerCategories(ledgerCategoryDraft);
-  if (!saveLedgerCategories(next)) {
+  if (!saveLedgerBook(ledgerCategoryDraft)) {
     showToast("분류 저장에 실패했습니다");
     return;
   }
   closeLedgerCategorySheet();
   syncLedgerCategoryButtons();
   showToast("분류를 저장했습니다");
+}
+
+function closeLedgerTitleSheet() {
+  if (ledgerTitleSheet) {
+    ledgerTitleSheet.hidden = true;
+  }
+  ledgerTitleDraft = null;
+}
+
+function syncLedgerTitleDraftFromDom() {
+  if (!ledgerTitleDraft || !ledgerTitleBody) {
+    return;
+  }
+  ledgerTitleBody.querySelectorAll("[data-title-key]").forEach((block) => {
+    const key = block.dataset.titleKey;
+    const titles = [];
+    block.querySelectorAll("[data-title-input]").forEach((input) => {
+      titles.push(input.value);
+    });
+    ledgerTitleDraft[key] = titles;
+  });
+}
+
+function renderLedgerTitleEditor() {
+  if (!ledgerTitleBody || !ledgerTitleDraft) {
+    return;
+  }
+  const book = loadLedgerBook();
+  ledgerTitleBody.replaceChildren();
+  [
+    ["income", "수입", book.income],
+    ["expense", "지출", book.expense],
+  ].forEach(([kind, kindLabel, groups]) => {
+    const heading = document.createElement("h3");
+    heading.className = "ledger-kind-title";
+    heading.textContent = kindLabel;
+    ledgerTitleBody.appendChild(heading);
+    groups.forEach((group) => {
+      const section = document.createElement("section");
+      section.className = "routine-defaults-section";
+      const major = document.createElement("h4");
+      major.className = "routine-defaults-section__title";
+      major.textContent = group.label;
+      section.appendChild(major);
+      group.items.forEach((item) => {
+        const key = ledgerTitleKey(kind, item.id);
+        if (!Array.isArray(ledgerTitleDraft[key])) {
+          ledgerTitleDraft[key] = [];
+        }
+        const block = document.createElement("div");
+        block.className = "routine-defaults-list";
+        block.dataset.titleKey = key;
+        const name = document.createElement("p");
+        name.className = "ledger-title-group__name";
+        name.textContent = item.label;
+        block.appendChild(name);
+        ledgerTitleDraft[key].forEach((title, index) => {
+          const row = document.createElement("div");
+          row.className = "ledger-cat-row";
+          const input = document.createElement("input");
+          input.type = "text";
+          input.className = "routine-defaults-row";
+          input.dataset.titleInput = String(index);
+          input.value = title;
+          input.maxLength = 40;
+          input.setAttribute("aria-label", `${item.label} 제목`);
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "btn-text ledger-cat-remove";
+          remove.textContent = "삭제";
+          remove.addEventListener("click", () => {
+            syncLedgerTitleDraftFromDom();
+            ledgerTitleDraft[key] = ledgerTitleDraft[key].filter((_, itemIndex) => itemIndex !== index);
+            renderLedgerTitleEditor();
+          });
+          row.append(input, remove);
+          block.appendChild(row);
+        });
+        const add = document.createElement("button");
+        add.type = "button";
+        add.className = "btn-text ledger-cat-add";
+        add.textContent = "추가";
+        add.addEventListener("click", () => {
+          syncLedgerTitleDraftFromDom();
+          const current = ledgerTitleDraft[key] || [];
+          if (current.length >= LEDGER_TITLE_LIMIT) {
+            showToast("제목은 10개까지 넣을 수 있습니다");
+            return;
+          }
+          ledgerTitleDraft[key] = [...current, ""];
+          renderLedgerTitleEditor();
+          const inputs = ledgerTitleBody.querySelectorAll(`[data-title-key="${key}"] [data-title-input]`);
+          inputs[inputs.length - 1]?.focus();
+        });
+        block.appendChild(add);
+        section.appendChild(block);
+      });
+      ledgerTitleBody.appendChild(section);
+    });
+  });
+}
+
+function openLedgerTitleSheet() {
+  closeLedgerMenuSheet();
+  closeLedgerCategorySheet();
+  ledgerTitleDraft = { ...loadLedgerTitles() };
+  renderLedgerTitleEditor();
+  if (ledgerTitleSheet) {
+    ledgerTitleSheet.hidden = false;
+  }
+}
+
+function saveLedgerTitlesFromEditor() {
+  if (!ledgerTitleDraft) {
+    return;
+  }
+  syncLedgerTitleDraftFromDom();
+  if (!saveLedgerTitles(ledgerTitleDraft)) {
+    showToast("제목 저장에 실패했습니다");
+    return;
+  }
+  closeLedgerTitleSheet();
+  renderLedgerTitleSuggest();
+  showToast("제목을 저장했습니다");
 }
 
 if (addScheduleBtn) {
@@ -15378,6 +15680,20 @@ ledgerCategoryEditBtn?.addEventListener("click", () => openLedgerCategorySheet()
 ledgerCategorySheetBackdrop?.addEventListener("click", closeLedgerCategorySheet);
 ledgerCategorySheetClose?.addEventListener("click", closeLedgerCategorySheet);
 ledgerCategorySaveBtn?.addEventListener("click", () => saveLedgerCategoriesFromEditor());
+ledgerIncomeBtn?.addEventListener("click", () => openLedgerForm("income"));
+ledgerTitleEditBtn?.addEventListener("click", () => openLedgerTitleSheet());
+ledgerTitleSheetBackdrop?.addEventListener("click", closeLedgerTitleSheet);
+ledgerTitleSheetClose?.addEventListener("click", closeLedgerTitleSheet);
+ledgerTitleSaveBtn?.addEventListener("click", () => saveLedgerTitlesFromEditor());
+ledgerAmountInput?.addEventListener("input", () => {
+  const next = formatLedgerAmount(ledgerAmountInput.value);
+  if (ledgerAmountInput.value === next) {
+    return;
+  }
+  ledgerAmountInput.value = next;
+  const end = next.length;
+  ledgerAmountInput.setSelectionRange?.(end, end);
+});
 if (scheduleFormBackBtn) {
   scheduleFormBackBtn.addEventListener("click", closeScheduleForm);
 }

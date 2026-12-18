@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-584";
+      const BUILD = "20260301-585";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-584">
+  <link rel="stylesheet" href="style.css?v=20260301-585">
 </head>
 <body>
   <main class="app">
@@ -729,6 +729,24 @@
               </button>
               <div class="category-panel" id="ledgerMinorPanel" hidden></div>
             </div>
+            <div id="ledgerEntryFields" hidden>
+              <div class="memo-field">
+                <label class="memo-label" for="ledgerTitleInput">제목</label>
+                <input id="ledgerTitleInput" type="text" maxlength="40" placeholder="제목을 입력하세요">
+                <div class="ledger-title-suggest" id="ledgerTitleSuggest" hidden>
+                  <span class="ledger-title-suggest__label">추천</span>
+                  <div class="ledger-title-suggest__list" id="ledgerTitleSuggestList"></div>
+                </div>
+              </div>
+              <div class="memo-field">
+                <label class="memo-label" for="ledgerAmountInput">금액</label>
+                <input id="ledgerAmountInput" type="text" inputmode="numeric" maxlength="18" placeholder="0" autocomplete="off">
+              </div>
+              <div class="memo-field">
+                <label class="memo-label" for="ledgerMemoInput">메모</label>
+                <textarea id="ledgerMemoInput" rows="4" maxlength="300" placeholder="메모를 입력하세요"></textarea>
+              </div>
+            </div>
           </form>
         </div>
       </div>
@@ -1309,6 +1327,7 @@
         <div class="day-todo-choice__options">
           <button class="btn-text" type="button" id="ledgerIncomeBtn">수입</button>
           <button class="btn-text" type="button" id="ledgerCategoryEditBtn">분류수정</button>
+          <button class="btn-text" type="button" id="ledgerTitleEditBtn">제목 수정</button>
         </div>
       </div>
     </div>
@@ -1323,6 +1342,20 @@
         <div class="routine-defaults-body" id="ledgerCategoryBody"></div>
         <div class="routine-defaults-footer">
           <button class="btn-primary" type="button" id="ledgerCategorySaveBtn">저장</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet" id="ledgerTitleSheet" hidden>
+      <div class="sheet-backdrop" id="ledgerTitleSheetBackdrop"></div>
+      <div class="sheet-panel routine-defaults-panel" role="dialog" aria-labelledby="ledgerTitleSheetTitle">
+        <div class="sheet-header">
+          <h2 class="sheet-title" id="ledgerTitleSheetTitle">제목 수정</h2>
+          <button class="btn-text" type="button" id="ledgerTitleSheetClose">닫기</button>
+        </div>
+        <div class="routine-defaults-body" id="ledgerTitleBody"></div>
+        <div class="routine-defaults-footer">
+          <button class="btn-primary" type="button" id="ledgerTitleSaveBtn">저장</button>
         </div>
       </div>
     </div>
@@ -1350,6 +1383,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-451"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-584"></script>
+  <script src="script.js?v=20260301-585"></script>
 </body>
 </html>

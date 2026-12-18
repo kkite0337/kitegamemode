@@ -6798,6 +6798,62 @@ body:has(.shared-page:not([hidden])) {
   align-self: flex-start;
 }
 
+.ledger-kind-title {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #222;
+}
+
+.ledger-title-group__name {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #5c574e;
+}
+
+.ledger-title-suggest {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ledger-title-suggest__label {
+  flex: 0 0 auto;
+  color: #9aa0a6;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ledger-title-suggest__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ledger-title-chip {
+  border: 0;
+  border-radius: 999px;
+  background: #f2f4f6;
+  color: #222;
+  padding: 8px 14px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ledger-title-chip:hover,
+.ledger-title-chip:focus-visible {
+  background: #e7ebef;
+  outline: none;
+}
+
+#ledgerMemoInput {
+  min-height: 96px;
+}
+
 .draft-list {
   overflow: auto;
   display: flex;
