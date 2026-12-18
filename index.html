@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-592";
+      const BUILD = "20260301-593";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-592">
+  <link rel="stylesheet" href="style.css?v=20260301-593">
 </head>
 <body>
   <main class="app">
@@ -736,6 +736,9 @@
             <div class="side-panel__box side-panel__box--day-schedule" id="ledgerLivingBox">
               <div class="side-box-head">
                 <h2 class="side-box-title" id="ledgerLivingTitle">생활비</h2>
+                <div class="side-box-actions">
+                  <button class="btn-text" type="button" id="ledgerLivingEditBtn">수정</button>
+                </div>
               </div>
               <p class="day-detail__hint" id="ledgerLivingHint">이 날짜에 사용한 생활비가 없습니다.</p>
               <div class="day-detail__content" id="ledgerLivingContent" hidden>
@@ -749,12 +752,22 @@
               <button class="ledger-view-tab" type="button" id="ledgerStatsTab" role="tab" aria-selected="false">지출 통계</button>
             </nav>
             <div class="ledger-spend" id="ledgerSpendPanel">
-              <section class="side-panel__box ledger-spend-box" id="ledgerFixedBox" aria-label="고정지출">
-                <h2 class="side-box-title">고정지출</h2>
+              <section class="side-panel__box ledger-spend-box" id="ledgerFixedBox" aria-label="고정비">
+                <div class="side-box-head">
+                  <h2 class="side-box-title">고정비</h2>
+                  <div class="side-box-actions">
+                    <button class="btn-text" type="button" id="ledgerFixedEditBtn">수정</button>
+                  </div>
+                </div>
                 <div id="ledgerFixedBody"></div>
               </section>
-              <section class="side-panel__box ledger-spend-box" id="ledgerFlexBox" aria-label="유동지출">
-                <h2 class="side-box-title">유동지출</h2>
+              <section class="side-panel__box ledger-spend-box" id="ledgerFlexBox" aria-label="유동비">
+                <div class="side-box-head">
+                  <h2 class="side-box-title">유동비</h2>
+                  <div class="side-box-actions">
+                    <button class="btn-text" type="button" id="ledgerFlexEditBtn">수정</button>
+                  </div>
+                </div>
                 <div id="ledgerFlexBody"></div>
               </section>
             </div>
@@ -1448,6 +1461,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-451"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-592"></script>
+  <script src="script.js?v=20260301-593"></script>
 </body>
 </html>

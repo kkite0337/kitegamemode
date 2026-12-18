@@ -234,6 +234,9 @@ const ledgerCalendarGrid = document.getElementById("ledgerCalendarGrid");
 const ledgerCalendarPrev = document.getElementById("ledgerCalendarPrev");
 const ledgerCalendarNext = document.getElementById("ledgerCalendarNext");
 const ledgerLivingGoalEditBtn = document.getElementById("ledgerLivingGoalEditBtn");
+const ledgerLivingEditBtn = document.getElementById("ledgerLivingEditBtn");
+const ledgerFixedEditBtn = document.getElementById("ledgerFixedEditBtn");
+const ledgerFlexEditBtn = document.getElementById("ledgerFlexEditBtn");
 const ledgerLivingGoalPercent = document.getElementById("ledgerLivingGoalPercent");
 const ledgerLivingGoalCount = document.getElementById("ledgerLivingGoalCount");
 const ledgerLivingGoalBar = document.getElementById("ledgerLivingGoalBar");
@@ -617,6 +620,7 @@ let selectedLedgerDateKey = null;
 let ledgerSideView = "spend";
 let ledgerStatsSelection = null;
 let ledgerLivingGoalEdit = false;
+let ledgerEntryEditScope = "";
 let langMemoLoadedMonth = "";
 let langDayTodoEditMode = false;
 let langDayTodoDraft = null;
@@ -2487,6 +2491,7 @@ function setActiveSection(section) {
     closeLedgerCategorySheet();
     closeLedgerTitleSheet();
     ledgerLivingGoalEdit = false;
+    ledgerEntryEditScope = "";
   }
 
   if (activeSection !== "workout" && workoutFormView && !workoutFormView.hidden) {
@@ -15480,8 +15485,145 @@ function ledgerShortDate(key) {
   return `${parts[1]}/${parts[2]}`;
 }
 
+function ledgerLivingEditScope() {
+  return `living:${ensureSelectedLedgerDateKey()}`;
+}
+
+function ledgerSpendEditScope(groupId) {
+  return `${groupId}:${ledgerViewYear}-${pad2(ledgerViewMonth + 1)}`;
+}
+
+function syncLedgerEntryEditButton(button, scope) {
+  if (button) {
+    button.textContent = ledgerEntryEditScope === scope ? "저장" : "수정";
+  }
+}
+
+function entriesForLedgerEditScope(scope) {
+  if (scope.startsWith("living:")) {
+    return ledgerLivingEntriesForDate(scope.slice("living:".length));
+  }
+  const splitAt = scope.indexOf(":");
+  const groupId = scope.slice(0, splitAt);
+  const [year, month] = scope.slice(splitAt + 1).split("-").map(Number);
+  const prefix = monthPrefix(year, month - 1);
+  return loadLedgerEntries().filter(
+    (entry) => entry.date.startsWith(prefix) && ledgerSpendGroupId(entry) === groupId,
+  );
+}
+
+function appendLedgerEditFields(parent, entry) {
+  parent.classList.add("is-editing");
+  parent.dataset.entryId = entry.id;
+  const title = document.createElement("input");
+  title.type = "text";
+  title.className = "ledger-edit-field";
+  title.maxLength = 40;
+  title.dataset.ledgerEdit = "title";
+  title.value = entry.title || "";
+  title.placeholder = "제목";
+  title.setAttribute("aria-label", "제목");
+  const amount = document.createElement("input");
+  amount.type = "text";
+  amount.inputMode = "numeric";
+  amount.className = "ledger-edit-field";
+  amount.dataset.ledgerEdit = "amount";
+  amount.value = formatLedgerAmount(entry.amount);
+  amount.placeholder = "금액";
+  amount.setAttribute("aria-label", "금액");
+  amount.addEventListener("input", () => {
+    const next = formatLedgerAmount(amount.value);
+    if (amount.value !== next) {
+      amount.value = next;
+    }
+  });
+  const memo = document.createElement("input");
+  memo.type = "text";
+  memo.className = "ledger-edit-field";
+  memo.maxLength = 300;
+  memo.dataset.ledgerEdit = "memo";
+  memo.value = entry.memo || "";
+  memo.placeholder = "메모";
+  memo.setAttribute("aria-label", "메모");
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "btn-text ledger-cat-remove";
+  remove.textContent = "삭제";
+  remove.addEventListener("click", () => parent.remove());
+  parent.append(title, amount, memo, remove);
+}
+
+function saveLedgerScopedEdits(scope, root) {
+  const cards = [...root.querySelectorAll("[data-entry-id]")];
+  const edits = [];
+  for (const card of cards) {
+    const digits = String(card.querySelector("[data-ledger-edit='amount']")?.value || "")
+      .replace(/[^\d]/g, "")
+      .slice(0, 12);
+    if (!digits) {
+      showToast("금액을 입력해 주세요");
+      card.querySelector("[data-ledger-edit='amount']")?.focus();
+      return;
+    }
+    edits.push({
+      id: card.dataset.entryId,
+      title: String(card.querySelector("[data-ledger-edit='title']")?.value || "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 40),
+      amount: Number(digits),
+      memo: String(card.querySelector("[data-ledger-edit='memo']")?.value || "")
+        .trim()
+        .slice(0, 300),
+    });
+  }
+  const byId = new Map(edits.map((entry) => [entry.id, entry]));
+  const scopeIds = new Set(entriesForLedgerEditScope(scope).map((entry) => entry.id));
+  const next = loadLedgerEntries().flatMap((entry) => {
+    if (!scopeIds.has(entry.id)) {
+      return [entry];
+    }
+    const edited = byId.get(entry.id);
+    if (!edited) {
+      return [];
+    }
+    return [{ ...entry, title: edited.title, amount: edited.amount, memo: edited.memo }];
+  });
+  if (!saveLedgerEntries(next)) {
+    return;
+  }
+  ledgerEntryEditScope = "";
+  renderLedgerCalendar();
+  showToast("수정했습니다");
+}
+
+function toggleLedgerEntryEdit(scope, hasEntries) {
+  if (ledgerEntryEditScope === scope) {
+    const root = scope.startsWith("living:")
+      ? ledgerLivingList
+      : scope.startsWith("fixed:")
+        ? ledgerFixedBody
+        : ledgerFlexBody;
+    saveLedgerScopedEdits(scope, root);
+    return;
+  }
+  if (!hasEntries) {
+    showToast("수정할 내용이 없습니다");
+    return;
+  }
+  ledgerEntryEditScope = scope;
+  renderLedgerLivingList();
+  renderLedgerSpend();
+}
+
 function renderLedgerSpendGroup(body, groupId) {
   if (!body) {
+    return;
+  }
+  const scope = ledgerSpendEditScope(groupId);
+  const editButton = groupId === "fixed" ? ledgerFixedEditBtn : ledgerFlexEditBtn;
+  syncLedgerEntryEditButton(editButton, scope);
+  if (ledgerEntryEditScope === scope && body.querySelector("[data-ledger-edit]")) {
     return;
   }
   body.replaceChildren();
@@ -15536,12 +15678,19 @@ function renderLedgerSpendGroup(body, groupId) {
     total.textContent = sum.toLocaleString("ko-KR");
     head.append(name, total);
     block.appendChild(head);
+    const editing = ledgerEntryEditScope === scope;
     section.entries.forEach((entry) => {
       const item = document.createElement("article");
       item.className = "ledger-spend-item";
       const date = document.createElement("p");
       date.className = "ledger-spend-item__date";
       date.textContent = ledgerShortDate(entry.date);
+      item.appendChild(date);
+      if (editing) {
+        appendLedgerEditFields(item, entry);
+        block.appendChild(item);
+        return;
+      }
       const title = document.createElement("p");
       title.className = "ledger-spend-item__title";
       title.textContent = entry.title || "제목 없음";
@@ -15961,8 +16110,13 @@ function renderLedgerLivingList() {
     return;
   }
   const key = ensureSelectedLedgerDateKey();
+  const scope = ledgerLivingEditScope();
+  syncLedgerEntryEditButton(ledgerLivingEditBtn, scope);
   const selectedDate = parseDateKey(key);
   ledgerLivingTitle.textContent = `${selectedDate.getDate()}일의 생활비`;
+  if (ledgerEntryEditScope === scope && ledgerLivingList.querySelector("[data-ledger-edit]")) {
+    return;
+  }
   const entries = ledgerLivingEntriesForDate(key);
   if (!entries.length) {
     ledgerLivingHint.textContent = "이 날짜에 사용한 생활비가 없습니다.";
@@ -15974,9 +16128,15 @@ function renderLedgerLivingList() {
   ledgerLivingHint.hidden = true;
   ledgerLivingContent.hidden = false;
   ledgerLivingList.replaceChildren();
+  const editing = ledgerEntryEditScope === scope;
   entries.forEach((entry) => {
     const item = document.createElement("article");
     item.className = "ledger-living-item";
+    if (editing) {
+      appendLedgerEditFields(item, entry);
+      ledgerLivingList.appendChild(item);
+      return;
+    }
     const row = document.createElement("div");
     row.className = "ledger-living-item__row";
     const title = document.createElement("p");
@@ -16325,8 +16485,8 @@ function renderLedgerTitleEditor() {
   const book = loadLedgerBook();
   ledgerTitleBody.replaceChildren();
   [
-    ["income", "수입", book.income],
     ["expense", "지출", book.expense],
+    ["income", "수입", book.income],
   ].forEach(([kind, kindLabel, groups]) => {
     const heading = document.createElement("h3");
     heading.className = "ledger-kind-title";
@@ -16370,28 +16530,40 @@ function renderLedgerTitleEditor() {
         });
         head.append(name, add);
         block.appendChild(head);
+        const pills = document.createElement("div");
+        pills.className = "ledger-title-pills";
         ledgerTitleDraft[key].forEach((title, index) => {
-          const row = document.createElement("div");
-          row.className = "ledger-cat-row";
+          const pill = document.createElement("span");
+          pill.className = "ledger-title-pill";
           const input = document.createElement("input");
           input.type = "text";
-          input.className = "routine-defaults-row";
+          input.className = "ledger-title-pill__input";
           input.dataset.titleInput = String(index);
           input.value = title;
           input.maxLength = 40;
+          input.placeholder = "제목";
           input.setAttribute("aria-label", `${item.label} 제목`);
+          const fit = () => {
+            input.style.width = `${Math.max(input.value.length, input.placeholder.length, 2)}ch`;
+          };
+          fit();
+          input.addEventListener("input", fit);
           const remove = document.createElement("button");
           remove.type = "button";
-          remove.className = "btn-text ledger-cat-remove";
-          remove.textContent = "삭제";
+          remove.className = "ledger-title-pill__remove";
+          remove.textContent = "×";
+          remove.setAttribute("aria-label", "삭제");
           remove.addEventListener("click", () => {
             syncLedgerTitleDraftFromDom();
             ledgerTitleDraft[key] = ledgerTitleDraft[key].filter((_, itemIndex) => itemIndex !== index);
             renderLedgerTitleEditor();
           });
-          row.append(input, remove);
-          block.appendChild(row);
+          pill.append(input, remove);
+          pills.appendChild(pill);
         });
+        if (ledgerTitleDraft[key].length) {
+          block.appendChild(pills);
+        }
         section.appendChild(block);
       });
       ledgerTitleBody.appendChild(section);
@@ -16434,6 +16606,20 @@ ledgerFormSaveBtn?.addEventListener("click", () => saveLedgerEntryFromForm());
 ledgerForm?.addEventListener("submit", (event) => {
   event.preventDefault();
   saveLedgerEntryFromForm();
+});
+ledgerLivingEditBtn?.addEventListener("click", () => {
+  toggleLedgerEntryEdit(
+    ledgerLivingEditScope(),
+    ledgerLivingEntriesForDate(ensureSelectedLedgerDateKey()).length > 0,
+  );
+});
+ledgerFixedEditBtn?.addEventListener("click", () => {
+  const scope = ledgerSpendEditScope("fixed");
+  toggleLedgerEntryEdit(scope, entriesForLedgerEditScope(scope).length > 0);
+});
+ledgerFlexEditBtn?.addEventListener("click", () => {
+  const scope = ledgerSpendEditScope("flex");
+  toggleLedgerEntryEdit(scope, entriesForLedgerEditScope(scope).length > 0);
 });
 ledgerLivingGoalEditBtn?.addEventListener("click", () => {
   if (!ledgerLivingGoalEdit) {

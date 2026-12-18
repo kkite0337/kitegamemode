@@ -6891,6 +6891,75 @@ body:has(.shared-page:not([hidden])) {
   outline: none;
 }
 
+.ledger-title-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ledger-title-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  border-radius: 999px;
+  background: #f2f4f6;
+  padding: 6px 8px 6px 14px;
+}
+
+.ledger-title-pill__input {
+  border: 0;
+  background: transparent;
+  min-width: 2ch;
+  max-width: 100%;
+  padding: 0;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: #222;
+}
+
+.ledger-title-pill__input:focus {
+  outline: none;
+}
+
+.ledger-title-pill__remove {
+  border: 0;
+  background: transparent;
+  color: #9aa0a6;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ledger-living-item.is-editing {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.ledger-edit-field {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #e7dfd0;
+  border-radius: 8px;
+  background: #fff;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #222;
+}
+
+.ledger-edit-field:focus {
+  outline: 2px solid #d97706;
+  outline-offset: 1px;
+}
+
 #ledgerMemoInput {
   min-height: 96px;
 }
@@ -6997,6 +7066,10 @@ body:has(.shared-page:not([hidden])) {
   gap: 2px;
   padding: 6px 0;
   border-bottom: 1px solid #f0e9dc;
+}
+
+.ledger-living-item.is-editing {
+  gap: 6px;
 }
 
 .ledger-living-item:last-child {
@@ -7242,6 +7315,13 @@ body:has(.shared-page:not([hidden])) {
   column-gap: 8px;
   align-items: baseline;
   padding-top: 8px;
+}
+
+.ledger-spend-item.is-editing {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
 }
 
 .ledger-spend-item__date,
