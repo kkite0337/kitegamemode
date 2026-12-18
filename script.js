@@ -8,7 +8,7 @@ const SHARED_DEFAULT_TITLE = "제목을 입력하세요";
 const SHARED_CALENDAR_ITEMS = [{ id: "cal1", label: "" }];
 const SHARED_CALENDAR_DONE_MIN = 3;
 const SHARED_PERIOD_MAX_DAYS = 62;
-const SECTIONS = ["schedule", "workout", "dev", "economy", "language"];
+const SECTIONS = ["schedule", "ledger", "workout", "dev", "economy", "language"];
 const DRAFTS_KEY = "kitegamemode-drafts";
 const MEMOS_KEY = "kitegamemode-memos";
 const LANGUAGE_ENTRIES_KEY = "kitegamemode-language-entries";
@@ -175,6 +175,7 @@ const calendarView = document.getElementById("calendarView");
 const memoView = document.getElementById("memoView");
 const sectionSchedule = document.getElementById("sectionSchedule");
 const sectionRoutine = document.getElementById("sectionRoutine");
+const sectionLedger = document.getElementById("sectionLedger");
 const sectionWorkout = document.getElementById("sectionWorkout");
 const sectionEconomy = document.getElementById("sectionEconomy");
 const sectionLanguage = document.getElementById("sectionLanguage");
@@ -2329,6 +2330,9 @@ function setActiveSection(section) {
   sectionSchedule.hidden = activeSection !== "schedule";
   if (sectionRoutine) {
     sectionRoutine.hidden = activeSection !== "routine";
+  }
+  if (sectionLedger) {
+    sectionLedger.hidden = activeSection !== "ledger";
   }
   sectionWorkout.hidden = activeSection !== "workout";
   sectionDev.hidden = activeSection !== "dev";
