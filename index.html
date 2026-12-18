@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-594";
+      const BUILD = "20260301-595";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-594">
+  <link rel="stylesheet" href="style.css?v=20260301-595">
 </head>
 <body>
   <main class="app">
@@ -718,27 +718,10 @@
               </div>
               <div class="calendar-grid" id="ledgerCalendarGrid"></div>
             </div>
-            <div class="side-panel__box side-panel__box--rate" id="ledgerLivingGoalBox">
-              <div class="side-box-head">
-                <h2 class="side-box-title">생활비 목표</h2>
-                <div class="side-box-actions">
-                  <button class="btn-text" type="button" id="ledgerLivingGoalEditBtn">수정</button>
-                </div>
-              </div>
-              <div class="achieve-body">
-                <p class="achieve-percent"><span id="ledgerLivingGoalPercent">0</span>%</p>
-                <p class="achieve-count" id="ledgerLivingGoalCount">0 / 10,000</p>
-                <div class="achieve-bar" aria-hidden="true">
-                  <div class="achieve-bar__fill" id="ledgerLivingGoalBar"></div>
-                </div>
-              </div>
-            </div>
             <div class="side-panel__box side-panel__box--day-schedule" id="ledgerLivingBox">
               <div class="side-box-head">
-                <h2 class="side-box-title" id="ledgerLivingTitle">생활비</h2>
-                <div class="side-box-actions">
-                  <button class="btn-text" type="button" id="ledgerLivingEditBtn">수정</button>
-                </div>
+                <h2 class="side-box-title" id="ledgerLivingTitle">사용 생활비</h2>
+                <p class="ledger-living-total" id="ledgerLivingTotal">0</p>
               </div>
               <p class="day-detail__hint" id="ledgerLivingHint">이 날짜에 사용한 생활비가 없습니다.</p>
               <div class="day-detail__content" id="ledgerLivingContent" hidden>
@@ -755,18 +738,12 @@
               <section class="side-panel__box ledger-spend-box" id="ledgerFixedBox" aria-label="고정비">
                 <div class="side-box-head">
                   <h2 class="side-box-title">고정비</h2>
-                  <div class="side-box-actions">
-                    <button class="btn-text" type="button" id="ledgerFixedEditBtn">수정</button>
-                  </div>
                 </div>
                 <div id="ledgerFixedBody"></div>
               </section>
               <section class="side-panel__box ledger-spend-box" id="ledgerFlexBox" aria-label="유동비">
                 <div class="side-box-head">
                   <h2 class="side-box-title">유동비</h2>
-                  <div class="side-box-actions">
-                    <button class="btn-text" type="button" id="ledgerFlexEditBtn">수정</button>
-                  </div>
                 </div>
                 <div id="ledgerFlexBody"></div>
               </section>
@@ -1461,6 +1438,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-451"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-594"></script>
+  <script src="script.js?v=20260301-595"></script>
 </body>
 </html>

@@ -6935,31 +6935,6 @@ body:has(.shared-page:not([hidden])) {
   cursor: pointer;
 }
 
-.ledger-living-item.is-editing {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-}
-
-.ledger-edit-field {
-  width: 100%;
-  box-sizing: border-box;
-  border: 1px solid #e7dfd0;
-  border-radius: 8px;
-  background: #fff;
-  padding: 6px 8px;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  color: #222;
-}
-
-.ledger-edit-field:focus {
-  outline: 2px solid #d97706;
-  outline-offset: 1px;
-}
-
 #ledgerMemoInput {
   min-height: 96px;
 }
@@ -6984,7 +6959,6 @@ body:has(.shared-page:not([hidden])) {
     min-width: 0;
   }
 
-  #ledgerView #ledgerLivingGoalBox,
   #ledgerView #ledgerLivingBox {
     flex: 0 0 auto;
     width: 100%;
@@ -7006,7 +6980,6 @@ body:has(.shared-page:not([hidden])) {
     height: 32px;
   }
 
-  #ledgerView #ledgerLivingGoalBox,
   #ledgerView #ledgerLivingBox {
     flex: 0 0 auto;
     width: 100%;
@@ -7015,8 +6988,23 @@ body:has(.shared-page:not([hidden])) {
   }
 }
 
-.ledger-goal-input {
-  width: 96px;
+.ledger-living-total {
+  margin: 0;
+  flex: 0 0 auto;
+  font-size: 15px;
+  font-weight: 800;
+  color: #222;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger-record-actions {
+  margin-top: 2px;
+}
+
+.ledger-spend-item .ledger-record-actions {
+  grid-column: 1 / -1;
+  align-self: center;
 }
 
 .ledger-view-nav {
@@ -7066,10 +7054,6 @@ body:has(.shared-page:not([hidden])) {
   gap: 2px;
   padding: 6px 0;
   border-bottom: 1px solid #f0e9dc;
-}
-
-.ledger-living-item.is-editing {
-  gap: 6px;
 }
 
 .ledger-living-item:last-child {
@@ -7394,13 +7378,6 @@ body:has(.shared-page:not([hidden])) {
   column-gap: 8px;
   align-items: baseline;
   padding-top: 8px;
-}
-
-.ledger-spend-item.is-editing {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
 }
 
 .ledger-spend-item__date,
