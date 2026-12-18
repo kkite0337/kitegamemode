@@ -615,6 +615,7 @@ let ledgerViewYear = new Date().getFullYear();
 let ledgerViewMonth = new Date().getMonth();
 let selectedLedgerDateKey = null;
 let ledgerSideView = "spend";
+let ledgerStatsSelection = null;
 let ledgerLivingGoalEdit = false;
 let langMemoLoadedMonth = "";
 let langDayTodoEditMode = false;
@@ -15565,6 +15566,108 @@ function renderLedgerSpend() {
   renderLedgerSpendGroup(ledgerFlexBody, "flex");
 }
 
+function ledgerStatsMajorId(entry) {
+  if (!entry || entry.kind === "income") {
+    return "";
+  }
+  if (entry.majorId === "living" || entry.majorLabel === "생활비") {
+    return "living";
+  }
+  return ledgerSpendGroupId(entry);
+}
+
+function renderLedgerStats() {
+  if (!ledgerStatsPanel) {
+    return;
+  }
+  const majors = [
+    ["living", "생활비"],
+    ["fixed", "고정비"],
+    ["flex", "유동비"],
+  ];
+  const prefix = monthPrefix(ledgerViewYear, ledgerViewMonth);
+  const entries = loadLedgerEntries().filter(
+    (entry) => entry.date.startsWith(prefix) && majors.some(([id]) => ledgerStatsMajorId(entry) === id),
+  );
+  const expenseGroups = ledgerGroups("expense");
+  ledgerStatsPanel.replaceChildren();
+  const grid = document.createElement("div");
+  grid.className = "ledger-stats";
+  majors.forEach(([majorId, fallbackLabel]) => {
+    const major = expenseGroups.find((group) => group.id === majorId);
+    const label = major?.label || fallbackLabel;
+    const minorOrder = major ? major.items.map((item) => item.id) : [];
+    const grouped = new Map();
+    (major?.items || []).forEach((item) => {
+      grouped.set(item.id, { id: item.id, label: item.label, amount: 0 });
+    });
+    entries
+      .filter((entry) => ledgerStatsMajorId(entry) === majorId)
+      .forEach((entry) => {
+        const key = entry.minorId || entry.minorLabel || "none";
+        if (!grouped.has(key)) {
+          grouped.set(key, {
+            id: entry.minorId,
+            label: entry.minorLabel || "기타",
+            amount: 0,
+          });
+        }
+        grouped.get(key).amount += entry.amount || 0;
+      });
+    const minors = [...grouped.values()].sort((left, right) => {
+      const leftOrder = minorOrder.indexOf(left.id);
+      const rightOrder = minorOrder.indexOf(right.id);
+      const leftRank = leftOrder === -1 ? 999 : leftOrder;
+      const rightRank = rightOrder === -1 ? 999 : rightOrder;
+      if (leftRank !== rightRank) {
+        return leftRank - rightRank;
+      }
+      return left.label.localeCompare(right.label, "ko");
+    });
+    const total = minors.reduce((sum, item) => sum + item.amount, 0);
+    const box = document.createElement("section");
+    box.className = "side-panel__box ledger-stats-box";
+    const majorButton = document.createElement("button");
+    majorButton.type = "button";
+    majorButton.className = "ledger-stats-row ledger-stats-row--major";
+    const majorSelected =
+      ledgerStatsSelection?.majorId === majorId && !ledgerStatsSelection?.minorId;
+    majorButton.classList.toggle("is-selected", majorSelected);
+    majorButton.setAttribute("aria-pressed", majorSelected ? "true" : "false");
+    const majorName = document.createElement("span");
+    majorName.textContent = label;
+    const majorAmount = document.createElement("span");
+    majorAmount.textContent = total.toLocaleString("ko-KR");
+    majorButton.append(majorName, majorAmount);
+    majorButton.addEventListener("click", () => {
+      ledgerStatsSelection = { majorId, minorId: "" };
+      renderLedgerStats();
+    });
+    box.appendChild(majorButton);
+    minors.forEach((item) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "ledger-stats-row ledger-stats-row--minor";
+      const selected =
+        ledgerStatsSelection?.majorId === majorId && ledgerStatsSelection?.minorId === item.id;
+      button.classList.toggle("is-selected", selected);
+      button.setAttribute("aria-pressed", selected ? "true" : "false");
+      const name = document.createElement("span");
+      name.textContent = item.label;
+      const amount = document.createElement("span");
+      amount.textContent = item.amount.toLocaleString("ko-KR");
+      button.append(name, amount);
+      button.addEventListener("click", () => {
+        ledgerStatsSelection = { majorId, minorId: item.id };
+        renderLedgerStats();
+      });
+      box.appendChild(button);
+    });
+    grid.appendChild(box);
+  });
+  ledgerStatsPanel.appendChild(grid);
+}
+
 function syncLedgerSideNav() {
   if (ledgerMonthSpendTab) {
     ledgerMonthSpendTab.textContent = `${ledgerViewMonth + 1}월 지출`;
@@ -15582,6 +15685,7 @@ function syncLedgerSideNav() {
     ledgerStatsPanel.hidden = ledgerSideView !== "stats";
   }
   renderLedgerSpend();
+  renderLedgerStats();
 }
 
 function normalizeLedgerLivingGoals(raw) {
