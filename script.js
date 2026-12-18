@@ -15948,7 +15948,7 @@ function appendLedgerStatsCompanion(detail, selection, entries, expenseGroups) {
     const side = document.createElement("div");
     side.className = "ledger-stats-side";
     const weekBox = document.createElement("section");
-    weekBox.className = "side-panel__box";
+    weekBox.className = "side-panel__box ledger-week-box";
     const head = document.createElement("div");
     head.className = "side-box-head";
     const heading = document.createElement("h2");
@@ -15962,7 +15962,7 @@ function appendLedgerStatsCompanion(detail, selection, entries, expenseGroups) {
       const sum = weekEntries.reduce((amount, entry) => amount + (entry.amount || 0), 0);
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "ledger-stats-row";
+      button.className = "ledger-stats-row ledger-week-row";
       button.classList.toggle("is-selected", ledgerStatsWeek === week);
       button.setAttribute("aria-pressed", ledgerStatsWeek === week ? "true" : "false");
       const name = document.createElement("span");
@@ -16153,26 +16153,38 @@ function renderLedgerStats() {
     box.appendChild(majorLine);
     const minorList = document.createElement("div");
     minorList.className = "ledger-stats-minors";
+    const minorClickable = majorId !== "living";
     minors.forEach((item) => {
-      const button = document.createElement("button");
-      button.type = "button";
+      const button = document.createElement(minorClickable ? "button" : "div");
+      if (minorClickable) {
+        button.type = "button";
+      }
       button.className = "ledger-stats-row ledger-stats-row--minor";
+      if (!minorClickable) {
+        button.classList.add("is-static");
+      }
       const selected =
-        ledgerStatsSelection?.majorId === majorId && ledgerStatsSelection?.minorId === item.id;
+        minorClickable &&
+        ledgerStatsSelection?.majorId === majorId &&
+        ledgerStatsSelection?.minorId === item.id;
       button.classList.toggle("is-selected", selected);
-      button.setAttribute("aria-pressed", selected ? "true" : "false");
+      if (minorClickable) {
+        button.setAttribute("aria-pressed", selected ? "true" : "false");
+      }
       const name = document.createElement("span");
       name.textContent = item.label;
       const amount = document.createElement("span");
       amount.textContent = item.amount.toLocaleString("ko-KR");
       button.append(name, amount);
-      button.addEventListener("click", () => {
-        if (ledgerStatsSelection?.majorId !== majorId) {
-          ledgerStatsWeek = 0;
-        }
-        ledgerStatsSelection = { majorId, minorId: item.id };
-        renderLedgerStats();
-      });
+      if (minorClickable) {
+        button.addEventListener("click", () => {
+          if (ledgerStatsSelection?.majorId !== majorId) {
+            ledgerStatsWeek = 0;
+          }
+          ledgerStatsSelection = { majorId, minorId: item.id };
+          renderLedgerStats();
+        });
+      }
       minorList.appendChild(button);
     });
     box.appendChild(minorList);

@@ -7315,6 +7315,28 @@ body:has(.shared-page:not([hidden])) {
 .ledger-stats-row--minor {
   font-size: 13px;
   font-weight: 700;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+.ledger-stats-row--minor.is-static {
+  cursor: default;
+}
+
+.ledger-stats-row--minor.is-static:hover,
+.ledger-stats-row--minor.is-static:focus-visible {
+  color: #5c574e;
+}
+
+.ledger-week-box {
+  gap: 2px;
+}
+
+.ledger-week-row {
+  padding-top: 1px;
+  padding-bottom: 1px;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .ledger-stats-row.is-selected {
@@ -7338,6 +7360,7 @@ body:has(.shared-page:not([hidden])) {
 
   .ledger-stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
     gap: 12px;
   }
 
