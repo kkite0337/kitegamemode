@@ -6700,6 +6700,18 @@ body:has(.shared-page:not([hidden])) {
   gap: 12px;
 }
 
+@media (min-width: 761px) {
+  #ledgerMenuSheet {
+    align-items: flex-start;
+    padding-top: 16px;
+  }
+
+  #ledgerMenuSheet .sheet-panel {
+    border-radius: 20px;
+    padding-bottom: 18px;
+  }
+}
+
 .sheet-header {
   display: flex;
   align-items: center;
@@ -6821,6 +6833,24 @@ body:has(.shared-page:not([hidden])) {
   font-size: 13px;
   font-weight: 800;
   color: #5c574e;
+}
+
+.ledger-title-minor + .ledger-title-minor {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid #efe8da;
+}
+
+.ledger-title-minor__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ledger-title-minor__head .ledger-cat-add {
+  align-self: center;
+  margin-left: auto;
 }
 
 .ledger-title-suggest {

@@ -15956,12 +15956,31 @@ function renderLedgerTitleEditor() {
           ledgerTitleDraft[key] = [];
         }
         const block = document.createElement("div");
-        block.className = "routine-defaults-list";
+        block.className = "ledger-title-minor";
         block.dataset.titleKey = key;
+        const head = document.createElement("div");
+        head.className = "ledger-title-minor__head";
         const name = document.createElement("p");
         name.className = "ledger-title-group__name";
         name.textContent = item.label;
-        block.appendChild(name);
+        const add = document.createElement("button");
+        add.type = "button";
+        add.className = "btn-text ledger-cat-add";
+        add.textContent = "추가";
+        add.addEventListener("click", () => {
+          syncLedgerTitleDraftFromDom();
+          const current = ledgerTitleDraft[key] || [];
+          if (current.length >= LEDGER_TITLE_LIMIT) {
+            showToast("제목은 10개까지 넣을 수 있습니다");
+            return;
+          }
+          ledgerTitleDraft[key] = [...current, ""];
+          renderLedgerTitleEditor();
+          const inputs = ledgerTitleBody.querySelectorAll(`[data-title-key="${key}"] [data-title-input]`);
+          inputs[inputs.length - 1]?.focus();
+        });
+        head.append(name, add);
+        block.appendChild(head);
         ledgerTitleDraft[key].forEach((title, index) => {
           const row = document.createElement("div");
           row.className = "ledger-cat-row";
@@ -15984,23 +16003,6 @@ function renderLedgerTitleEditor() {
           row.append(input, remove);
           block.appendChild(row);
         });
-        const add = document.createElement("button");
-        add.type = "button";
-        add.className = "btn-text ledger-cat-add";
-        add.textContent = "추가";
-        add.addEventListener("click", () => {
-          syncLedgerTitleDraftFromDom();
-          const current = ledgerTitleDraft[key] || [];
-          if (current.length >= LEDGER_TITLE_LIMIT) {
-            showToast("제목은 10개까지 넣을 수 있습니다");
-            return;
-          }
-          ledgerTitleDraft[key] = [...current, ""];
-          renderLedgerTitleEditor();
-          const inputs = ledgerTitleBody.querySelectorAll(`[data-title-key="${key}"] [data-title-input]`);
-          inputs[inputs.length - 1]?.focus();
-        });
-        block.appendChild(add);
         section.appendChild(block);
       });
       ledgerTitleBody.appendChild(section);
