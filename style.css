@@ -6809,6 +6809,13 @@ body:has(.shared-page:not([hidden])) {
   color: #222;
 }
 
+.ledger-cat-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #222;
+}
+
 .ledger-title-group__name {
   margin: 0;
   font-size: 13px;
