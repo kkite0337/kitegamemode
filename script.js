@@ -181,6 +181,7 @@ const sectionEconomy = document.getElementById("sectionEconomy");
 const sectionLanguage = document.getElementById("sectionLanguage");
 const sectionDev = document.getElementById("sectionDev");
 const devActions = document.getElementById("devActions");
+const ledgerActions = document.getElementById("ledgerActions");
 const devPdfBtn = document.getElementById("devPdfBtn");
 const devAchievePercent = document.getElementById("devAchievePercent");
 const devAchieveCount = document.getElementById("devAchieveCount");
@@ -2340,6 +2341,7 @@ function setActiveSection(section) {
   sectionLanguage.hidden = activeSection !== "language";
   scheduleActions.classList.toggle("is-hidden", activeSection !== "schedule");
   scheduleRoutineActions?.classList.toggle("is-hidden", activeSection !== "schedule");
+  ledgerActions?.classList.toggle("is-hidden", activeSection !== "ledger");
   economyActions.classList.toggle("is-hidden", activeSection !== "economy");
   languageActions.classList.toggle("is-hidden", activeSection !== "language");
   workoutActions?.classList.toggle("is-hidden", activeSection !== "workout");
@@ -2347,6 +2349,7 @@ function setActiveSection(section) {
   headerActions.classList.toggle(
     "is-empty",
     activeSection !== "schedule" &&
+      activeSection !== "ledger" &&
       activeSection !== "economy" &&
       activeSection !== "language" &&
       activeSection !== "workout" &&
