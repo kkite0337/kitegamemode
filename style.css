@@ -7252,11 +7252,6 @@ body:has(.shared-page:not([hidden])) {
   color: #222;
 }
 
-.ledger-stats-row--major.is-selected {
-  padding-top: 8px;
-  padding-bottom: 8px;
-}
-
 .ledger-stats-major {
   display: flex;
   align-items: center;
@@ -7344,6 +7339,13 @@ body:has(.shared-page:not([hidden])) {
   border-radius: 8px;
   padding-right: 8px;
   padding-left: 8px;
+}
+
+.ledger-stats-row--major.is-selected {
+  padding-top: 0;
+  padding-right: 0;
+  padding-bottom: 8px;
+  padding-left: 0;
 }
 
 .ledger-stats-row:hover,
@@ -7476,6 +7478,21 @@ body:has(.shared-page:not([hidden])) {
   color: #b0a89c;
   line-height: 1.4;
   word-break: break-word;
+}
+
+.ledger-stats-spend-item {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.ledger-stats-spend-item .ledger-spend-item__title,
+.ledger-stats-spend-item .ledger-spend-item__date,
+.ledger-stats-spend-item .ledger-spend-item__amount {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ledger-stats-spend-item .ledger-spend-item__detail {
+  grid-column: 1;
 }
 
 .draft-list {

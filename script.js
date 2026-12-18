@@ -15819,37 +15819,6 @@ function appendLedgerStatsDonut(panel, selection, entries, expenseGroups) {
   panel.appendChild(detail);
 }
 
-function appendLedgerSpendRows(parent, listEntries) {
-  listEntries
-    .slice()
-    .sort(
-      (left, right) =>
-        String(left.date).localeCompare(String(right.date)) ||
-        (left.createdAt || 0) - (right.createdAt || 0),
-    )
-    .forEach((entry) => {
-      const item = document.createElement("article");
-      item.className = "ledger-spend-item";
-      const date = document.createElement("p");
-      date.className = "ledger-spend-item__date";
-      date.textContent = ledgerShortDate(entry.date);
-      const title = document.createElement("p");
-      title.className = "ledger-spend-item__title";
-      title.textContent = entry.title || "제목 없음";
-      const amount = document.createElement("p");
-      amount.className = "ledger-spend-item__amount";
-      amount.textContent = Number(entry.amount || 0).toLocaleString("ko-KR");
-      item.append(date, title, amount);
-      if (entry.memo) {
-        const detail = document.createElement("p");
-        detail.className = "ledger-spend-item__detail";
-        detail.textContent = entry.memo;
-        item.appendChild(detail);
-      }
-      parent.appendChild(item);
-    });
-}
-
 function appendLedgerWeekDonut(parent, title, total, slices) {
   const box = document.createElement("section");
   box.className = "side-panel__box ledger-donut-box";
@@ -15990,34 +15959,93 @@ function appendLedgerStatsCompanion(detail, selection, entries, expenseGroups) {
     detail.appendChild(side);
     return;
   }
-  if (!selection.minorId || (selection.majorId !== "fixed" && selection.majorId !== "flex")) {
+  if (selection.majorId !== "fixed" && selection.majorId !== "flex") {
     return;
   }
   const major = expenseGroups.find((group) => group.id === selection.majorId);
-  const minor = major?.items.find((item) => item.id === selection.minorId);
-  const listEntries = entries.filter(
-    (entry) => ledgerStatsMajorId(entry) === selection.majorId && entry.minorId === selection.minorId,
-  );
-  const label = minor?.label || listEntries[0]?.minorLabel || "소분류";
+  const majorEntries = entries.filter((entry) => ledgerStatsMajorId(entry) === selection.majorId);
+  const scoped = selection.minorId
+    ? majorEntries.filter((entry) => entry.minorId === selection.minorId)
+    : majorEntries;
+  if (!scoped.length) {
+    return;
+  }
+  const minorOrder = major ? major.items.map((item) => item.id) : [];
+  const grouped = new Map();
+  scoped.forEach((entry) => {
+    const key = entry.minorId || entry.minorLabel || "none";
+    if (!grouped.has(key)) {
+      const fromBook = major?.items.find((item) => item.id === entry.minorId);
+      grouped.set(key, {
+        id: entry.minorId,
+        label: fromBook?.label || entry.minorLabel || "기타",
+        entries: [],
+      });
+    }
+    grouped.get(key).entries.push(entry);
+  });
+  const sections = [...grouped.values()].sort((left, right) => {
+    const leftOrder = minorOrder.indexOf(left.id);
+    const rightOrder = minorOrder.indexOf(right.id);
+    const leftRank = leftOrder === -1 ? 999 : leftOrder;
+    const rightRank = rightOrder === -1 ? 999 : rightOrder;
+    if (leftRank !== rightRank) {
+      return leftRank - rightRank;
+    }
+    return left.label.localeCompare(right.label, "ko");
+  });
   const side = document.createElement("div");
   side.className = "ledger-stats-side";
-  const box = document.createElement("section");
-  box.className = "side-panel__box";
-  const head = document.createElement("div");
-  head.className = "side-box-head";
-  const heading = document.createElement("h2");
-  heading.className = "side-box-title";
-  heading.textContent = label;
-  const total = document.createElement("p");
-  total.className = "ledger-living-total";
-  total.textContent = listEntries
-    .reduce((amount, entry) => amount + (entry.amount || 0), 0)
-    .toLocaleString("ko-KR");
-  head.append(heading, total);
-  box.appendChild(head);
-  appendLedgerSpendRows(box, listEntries);
-  side.appendChild(box);
+  sections.forEach((section) => {
+    const block = document.createElement("section");
+    block.className = "ledger-minor";
+    const head = document.createElement("div");
+    head.className = "ledger-minor__head";
+    const name = document.createElement("h3");
+    name.className = "ledger-minor__name";
+    name.textContent = section.label;
+    const total = document.createElement("p");
+    total.className = "ledger-minor__total";
+    total.textContent = section.entries
+      .reduce((amount, entry) => amount + (entry.amount || 0), 0)
+      .toLocaleString("ko-KR");
+    head.append(name, total);
+    block.appendChild(head);
+    appendLedgerStatsSpendRows(block, section.entries);
+    side.appendChild(block);
+  });
   detail.appendChild(side);
+}
+
+function appendLedgerStatsSpendRows(parent, listEntries) {
+  listEntries
+    .slice()
+    .sort(
+      (left, right) =>
+        String(left.date).localeCompare(String(right.date)) ||
+        (left.createdAt || 0) - (right.createdAt || 0),
+    )
+    .forEach((entry) => {
+      const item = document.createElement("article");
+      item.className = "ledger-spend-item ledger-stats-spend-item";
+      const title = document.createElement("p");
+      title.className = "ledger-spend-item__title";
+      title.textContent = entry.title || "제목 없음";
+      const date = document.createElement("p");
+      date.className = "ledger-spend-item__date";
+      date.textContent = String(parseDateKey(entry.date).getDate());
+      const amount = document.createElement("p");
+      amount.className = "ledger-spend-item__amount";
+      amount.textContent = Number(entry.amount || 0).toLocaleString("ko-KR");
+      item.append(title, date, amount);
+      if (entry.memo) {
+        const detail = document.createElement("p");
+        detail.className = "ledger-spend-item__detail";
+        detail.textContent = entry.memo;
+        item.appendChild(detail);
+      }
+      parent.appendChild(item);
+    });
 }
 
 function showLedgerDonutTip(box, event, slice, total) {
@@ -16224,7 +16252,7 @@ function renderLedgerLivingList() {
   const selectedDate = parseDateKey(key);
   const entries = ledgerLivingEntriesForDate(key);
   const total = entries.reduce((sum, entry) => sum + (entry.amount || 0), 0);
-  ledgerLivingTitle.textContent = `${selectedDate.getDate()}일 사용 생활비`;
+  ledgerLivingTitle.textContent = `${selectedDate.getDate()}일 소비`;
   if (ledgerLivingTotal) {
     ledgerLivingTotal.textContent = total.toLocaleString("ko-KR");
   }
