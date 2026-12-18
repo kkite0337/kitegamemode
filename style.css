@@ -7026,7 +7026,8 @@ body:has(.shared-page:not([hidden])) {
 .ledger-view-nav {
   display: flex;
   align-items: center;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 14px 16px;
   padding: 16px 16px 0;
 }
 
@@ -7256,8 +7257,8 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .ledger-stats-row--major {
-  padding-top: 0;
-  padding-bottom: 8px;
+  align-items: center;
+  padding: 8px 0;
   font-size: 15px;
   font-weight: 800;
   color: #222;
@@ -7378,10 +7379,7 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .ledger-stats-row--major.is-selected {
-  padding-top: 0;
-  padding-right: 0;
-  padding-bottom: 8px;
-  padding-left: 0;
+  padding: 8px 0;
 }
 
 .ledger-stats-row:hover,
@@ -7517,7 +7515,11 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .ledger-stats-spend-item {
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, max-content) auto minmax(0, 1fr);
+}
+
+.ledger-stats-spend-item .ledger-spend-item__amount {
+  justify-self: end;
 }
 
 .ledger-stats-spend-item .ledger-spend-item__title,
@@ -7528,7 +7530,7 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .ledger-stats-spend-item .ledger-spend-item__detail {
-  grid-column: 1;
+  grid-column: 1 / 3;
 }
 
 .draft-list {

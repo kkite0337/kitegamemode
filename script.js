@@ -242,10 +242,15 @@ const ledgerFlexBox = document.getElementById("ledgerFlexBox");
 const ledgerLivingHint = document.getElementById("ledgerLivingHint");
 const ledgerLivingContent = document.getElementById("ledgerLivingContent");
 const ledgerLivingList = document.getElementById("ledgerLivingList");
-const ledgerMonthSpendTab = document.getElementById("ledgerMonthSpendTab");
 const ledgerStatsTab = document.getElementById("ledgerStatsTab");
+const ledgerIncomeSplitTab = document.getElementById("ledgerIncomeSplitTab");
+const ledgerMonthAnalysisTab = document.getElementById("ledgerMonthAnalysisTab");
+const ledgerPlanTab = document.getElementById("ledgerPlanTab");
 const ledgerSpendPanel = document.getElementById("ledgerSpendPanel");
 const ledgerStatsPanel = document.getElementById("ledgerStatsPanel");
+const ledgerIncomeSplitPanel = document.getElementById("ledgerIncomeSplitPanel");
+const ledgerAnalysisPanel = document.getElementById("ledgerAnalysisPanel");
+const ledgerPlanPanel = document.getElementById("ledgerPlanPanel");
 const ledgerFixedBody = document.getElementById("ledgerFixedBody");
 const ledgerFlexBody = document.getElementById("ledgerFlexBody");
 const devPdfBtn = document.getElementById("devPdfBtn");
@@ -615,7 +620,7 @@ let ledgerTitleDraft = null;
 let ledgerViewYear = new Date().getFullYear();
 let ledgerViewMonth = new Date().getMonth();
 let selectedLedgerDateKey = null;
-let ledgerSideView = "spend";
+let ledgerSideView = "stats";
 let ledgerStatsSelection = null;
 let ledgerStatsWeek = 0;
 const ledgerStatsOpen = new Set();
@@ -16232,20 +16237,33 @@ function renderLedgerStats() {
 }
 
 function syncLedgerSideNav() {
-  if (ledgerMonthSpendTab) {
-    ledgerMonthSpendTab.textContent = `${ledgerViewMonth + 1}월 지출`;
-    ledgerMonthSpendTab.classList.toggle("is-active", ledgerSideView === "spend");
-    ledgerMonthSpendTab.setAttribute("aria-selected", ledgerSideView === "spend" ? "true" : "false");
-  }
-  if (ledgerStatsTab) {
-    ledgerStatsTab.classList.toggle("is-active", ledgerSideView === "stats");
-    ledgerStatsTab.setAttribute("aria-selected", ledgerSideView === "stats" ? "true" : "false");
-  }
+  [
+    [ledgerStatsTab, "stats"],
+    [ledgerIncomeSplitTab, "income"],
+    [ledgerMonthAnalysisTab, "analysis"],
+    [ledgerPlanTab, "plan"],
+  ].forEach(([tab, view]) => {
+    if (!tab) {
+      return;
+    }
+    const active = ledgerSideView === view;
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-selected", active ? "true" : "false");
+  });
   if (ledgerSpendPanel) {
-    ledgerSpendPanel.hidden = ledgerSideView !== "spend";
+    ledgerSpendPanel.hidden = true;
   }
   if (ledgerStatsPanel) {
     ledgerStatsPanel.hidden = ledgerSideView !== "stats";
+  }
+  if (ledgerIncomeSplitPanel) {
+    ledgerIncomeSplitPanel.hidden = ledgerSideView !== "income";
+  }
+  if (ledgerAnalysisPanel) {
+    ledgerAnalysisPanel.hidden = ledgerSideView !== "analysis";
+  }
+  if (ledgerPlanPanel) {
+    ledgerPlanPanel.hidden = ledgerSideView !== "plan";
   }
   renderLedgerSpend();
   renderLedgerStats();
@@ -16770,13 +16788,16 @@ ledgerFixedEditBtn?.addEventListener("click", () => toggleLedgerPickEdit("fixed"
 ledgerFlexEditBtn?.addEventListener("click", () => toggleLedgerPickEdit("flex"));
 ledgerCalendarPrev?.addEventListener("click", () => shiftLedgerMonth(-1));
 ledgerCalendarNext?.addEventListener("click", () => shiftLedgerMonth(1));
-ledgerMonthSpendTab?.addEventListener("click", () => {
-  ledgerSideView = "spend";
-  syncLedgerSideNav();
-});
-ledgerStatsTab?.addEventListener("click", () => {
-  ledgerSideView = "stats";
-  syncLedgerSideNav();
+[
+  [ledgerStatsTab, "stats"],
+  [ledgerIncomeSplitTab, "income"],
+  [ledgerMonthAnalysisTab, "analysis"],
+  [ledgerPlanTab, "plan"],
+].forEach(([tab, view]) => {
+  tab?.addEventListener("click", () => {
+    ledgerSideView = view;
+    syncLedgerSideNav();
+  });
 });
 ledgerYearPickerBtn?.addEventListener("click", () =>
   toggleLedgerPicker(ledgerYearPickerPanel, renderLedgerYearPanel),
