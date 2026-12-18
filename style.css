@@ -4230,6 +4230,11 @@ body:has(.shared-page:not([hidden])) {
   min-height: 0;
 }
 
+#economyMonthTodoBox {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
 .routine-memo-input {
   width: 100%;
   flex: 1;
@@ -4958,7 +4963,7 @@ body:has(.shared-page:not([hidden])) {
     order: 5;
   }
 
-  /* 경제: 달력 → 기록 → 메모 → 달성률 → 통계 */
+  /* 경제: 달력 → 기록 → 메모 → 월별 할 일 → 달성률 → 통계 */
   #calendarView .side-panel,
   #calendarView .home-right,
   #languageView .side-panel,
@@ -4971,6 +4976,7 @@ body:has(.shared-page:not([hidden])) {
   #calendarView #calendar,
   #calendarView #dayDetail,
   #calendarView #economyMonthMemoBox,
+  #calendarView #economyMonthTodoBox,
   #calendarView #achieveBox,
   #calendarView #chartBox {
     width: 100%;
@@ -4988,12 +4994,16 @@ body:has(.shared-page:not([hidden])) {
     order: 3;
   }
 
-  #calendarView #achieveBox {
+  #calendarView #economyMonthTodoBox {
     order: 4;
   }
 
-  #calendarView #chartBox {
+  #calendarView #achieveBox {
     order: 5;
+  }
+
+  #calendarView #chartBox {
+    order: 6;
   }
 
   /* 언어: 이번 달 공부시간 → 분류별 → 캘린더 → 오늘 할 일 → 계획 */

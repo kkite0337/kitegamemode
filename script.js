@@ -27,6 +27,7 @@ const SCHEDULE_MEAL_SLOTS = [
 const ROUTINE_WEEK_KEY = "kitegamemode-routine-week";
 const ROUTINE_ITEMS_KEY = "kitegamemode-routine-items";
 const ECONOMY_MONTH_MEMO_KEY = "kitegamemode-economy-month-memos";
+const ECONOMY_MONTH_TODOS_KEY = "kitegamemode-economy-month-todos";
 const ECONOMY_ACHIEVE_GOALS_KEY = "kitegamemode-economy-achieve-goals";
 const LANGUAGE_MONTH_MEMO_KEY = "kitegamemode-language-month-memos";
 const LANGUAGE_DAY_TODOS_KEY = "kitegamemode-language-day-todos";
@@ -360,6 +361,12 @@ const routineDayMemoInputs = Array.from(
 );
 const economyMonthMemoInput = document.getElementById("economyMonthMemoInput");
 const economyMonthMemoEditBtn = document.getElementById("economyMonthMemoEditBtn");
+const economyMonthTodoCount = document.getElementById("economyMonthTodoCount");
+const economyMonthTodoList = document.getElementById("economyMonthTodoList");
+const economyMonthTodoEmpty = document.getElementById("economyMonthTodoEmpty");
+const economyMonthTodoAddBtn = document.getElementById("economyMonthTodoAddBtn");
+const economyMonthTodoEditBtn = document.getElementById("economyMonthTodoEditBtn");
+const economyMonthTodoSaveBtn = document.getElementById("economyMonthTodoSaveBtn");
 const langMonthMemoInput = document.getElementById("langMonthMemoInput");
 const langDayTodoTitle = document.getElementById("langDayTodoTitle");
 const langDayTodoCount = document.getElementById("langDayTodoCount");
@@ -528,6 +535,9 @@ let routineWeekTimer = 0;
 let routineViewMonday = null;
 let routineMemoLoadedWeek = "";
 let economyMemoLoadedMonth = "";
+let economyMonthTodoEditMode = false;
+let economyMonthTodoDraft = null;
+let economyMonthTodoLoadedMonth = "";
 let langMemoLoadedMonth = "";
 let langDayTodoEditMode = false;
 let langDayTodoDraft = null;
@@ -753,6 +763,7 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   ROUTINE_WEEK_KEY,
   ROUTINE_ITEMS_KEY,
   ECONOMY_MONTH_MEMO_KEY,
+  ECONOMY_MONTH_TODOS_KEY,
   ECONOMY_ACHIEVE_GOALS_KEY,
   LANGUAGE_MONTH_MEMO_KEY,
   LANGUAGE_DAY_TODOS_KEY,
@@ -2346,6 +2357,7 @@ function setActiveSection(section) {
 
   if (activeSection !== "economy") {
     flushEconomyMonthMemo();
+    flushEconomyMonthTodos();
     economyAchieveEdit = false;
     if (!memoView.hidden) {
       closeMemoForm();
@@ -3468,6 +3480,7 @@ function collectPersonalHomeState() {
     economyMemos: loadMemos(),
     economyDrafts: loadDrafts(),
     economyMonthMemos,
+    economyMonthTodos: collectEconomyMonthTodosForSync(),
     languageEntries: loadLanguageEntries(),
     languageDrafts: readJson(LANGUAGE_DRAFTS_KEY, []),
     languageMonthMemos,
@@ -3514,6 +3527,7 @@ function applyPersonalHomeState(payload) {
     writePersonalStorageKey(MEMOS_KEY, next.economyMemos);
     writePersonalStorageKey(DRAFTS_KEY, next.economyDrafts);
     writePersonalStorageKey(ECONOMY_MONTH_MEMO_KEY, next.economyMonthMemos);
+    writePersonalStorageKey(ECONOMY_MONTH_TODOS_KEY, next.economyMonthTodos);
     writePersonalStorageKey(LANGUAGE_ENTRIES_KEY, next.languageEntries);
     writePersonalStorageKey(LANGUAGE_DRAFTS_KEY, next.languageDrafts);
     writePersonalStorageKey(LANGUAGE_MONTH_MEMO_KEY, next.languageMonthMemos);
@@ -3539,6 +3553,9 @@ function applyPersonalHomeState(payload) {
 
     routineMemoLoadedWeek = "";
     economyMemoLoadedMonth = "";
+    economyMonthTodoLoadedMonth = "";
+    economyMonthTodoEditMode = false;
+    economyMonthTodoDraft = null;
     langMemoLoadedMonth = "";
     langDayTodoLoadedDate = "";
     langDayTodoEditMode = false;
@@ -3614,6 +3631,10 @@ function normalizePersonalHomePayload(raw) {
     ),
     economyDrafts: personalHomeArray(source.economyDrafts),
     economyMonthMemos: personalHomeObject(source.economyMonthMemos),
+    economyMonthTodos:
+      source.economyMonthTodos == null
+        ? normalizeEconomyMonthTodoMap(readStoredObject(ECONOMY_MONTH_TODOS_KEY))
+        : normalizeEconomyMonthTodoMap(source.economyMonthTodos),
     languageEntries: personalHomeArray(source.languageEntries).filter(
       (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
     ),
@@ -7163,16 +7184,19 @@ function renderCalendar() {
   renderAchievePanel();
   renderChartPanel();
   renderEconomyMonthMemo();
+  renderEconomyMonthTodoList();
   renderDayDetail();
 }
 
 function shiftMonth(delta) {
   flushEconomyMonthMemo();
+  flushEconomyMonthTodos();
   const next = new Date(viewYear, viewMonth + delta, 1);
   viewYear = next.getFullYear();
   viewMonth = next.getMonth();
   selectedDateKey = null;
   economyMemoLoadedMonth = "";
+  economyMonthTodoLoadedMonth = "";
   economyAchieveEdit = false;
   renderCalendar();
 }
@@ -7203,6 +7227,9 @@ function snapHomeCalendarsToCurrentMonth() {
   selectedScheduleDateKey = dateKey(now);
   selectedWorkoutDateKey = dateKey(now);
   economyMemoLoadedMonth = "";
+  economyMonthTodoLoadedMonth = "";
+  economyMonthTodoEditMode = false;
+  economyMonthTodoDraft = null;
   langMemoLoadedMonth = "";
   langDayTodoLoadedDate = "";
   langDayTodoEditMode = false;
@@ -7217,6 +7244,326 @@ function snapHomeCalendarsToCurrentMonth() {
   scheduleWeekTodoDraft = null;
   closeScheduleWeekTodoMove();
   resetRoutineWeekTodoEditor();
+}
+
+function normalizeEconomyMonthTodoMap(raw) {
+  const source = personalHomeObject(raw);
+  const next = {};
+  Object.keys(source).forEach((key) => {
+    if (!/^\d{4}-\d{2}$/.test(key)) {
+      return;
+    }
+    next[key] = normalizeScheduleTodoBucket(source[key]);
+  });
+  return next;
+}
+
+function loadEconomyMonthTodoMap() {
+  return normalizeEconomyMonthTodoMap(readStoredObject(ECONOMY_MONTH_TODOS_KEY));
+}
+
+function saveEconomyMonthTodoMap(map) {
+  return writeJson(ECONOMY_MONTH_TODOS_KEY, normalizeEconomyMonthTodoMap(map));
+}
+
+function getEconomyMonthTodoBucket(year = viewYear, monthIndex = viewMonth) {
+  return normalizeScheduleTodoBucket(loadEconomyMonthTodoMap()[monthMemoKey(year, monthIndex)]);
+}
+
+function saveEconomyMonthTodoBucket(bucket, year = viewYear, monthIndex = viewMonth) {
+  const map = { ...loadEconomyMonthTodoMap() };
+  map[monthMemoKey(year, monthIndex)] = normalizeScheduleTodoBucket(bucket);
+  return saveEconomyMonthTodoMap(map);
+}
+
+function cloneEconomyMonthTodoBucket(bucket) {
+  const normalized = normalizeScheduleTodoBucket(bucket);
+  return {
+    items: normalized.items.map((item) => ({ ...item })),
+    checked: { ...normalized.checked },
+  };
+}
+
+function collectEconomyMonthTodosForSync() {
+  const map = { ...loadEconomyMonthTodoMap() };
+  if (economyMonthTodoLoadedMonth && economyMonthTodoEditMode && economyMonthTodoDraft) {
+    syncEconomyMonthTodoDraftFromDom();
+    map[economyMonthTodoLoadedMonth] = normalizeScheduleTodoBucket(economyMonthTodoDraft);
+  }
+  return map;
+}
+
+function currentEconomyMonthTodoBucket() {
+  if (economyMonthTodoEditMode && economyMonthTodoDraft) {
+    return economyMonthTodoDraft;
+  }
+  return getEconomyMonthTodoBucket();
+}
+
+function updateEconomyMonthTodoEditButtons() {
+  economyMonthTodoEditBtn?.classList.toggle("is-active", economyMonthTodoEditMode);
+}
+
+function flushEconomyMonthTodos() {
+  if (!economyMonthTodoEditMode || !economyMonthTodoLoadedMonth || !economyMonthTodoDraft) {
+    economyMonthTodoEditMode = false;
+    economyMonthTodoDraft = null;
+    updateEconomyMonthTodoEditButtons();
+    return;
+  }
+  syncEconomyMonthTodoDraftFromDom();
+  const loaded = parseMonthMemoLoadedKey(economyMonthTodoLoadedMonth);
+  if (loaded) {
+    saveEconomyMonthTodoBucket(economyMonthTodoDraft, loaded.year, loaded.monthIndex);
+  }
+  economyMonthTodoEditMode = false;
+  economyMonthTodoDraft = null;
+  updateEconomyMonthTodoEditButtons();
+}
+
+function syncEconomyMonthTodoDraftFromDom() {
+  if (!economyMonthTodoEditMode || !economyMonthTodoDraft || !economyMonthTodoList) {
+    return;
+  }
+  const labels = new Map();
+  economyMonthTodoList.querySelectorAll(".clean-item__input").forEach((input) => {
+    const id = input.dataset.itemId;
+    if (!id) {
+      return;
+    }
+    labels.set(id, String(input.value || ""));
+  });
+  economyMonthTodoDraft.items = economyMonthTodoDraft.items.map((item) => ({
+    ...item,
+    label: labels.has(item.id) ? labels.get(item.id) : item.label,
+  }));
+}
+
+function addEconomyMonthTodoItem() {
+  if (!economyMonthTodoEditMode || !economyMonthTodoDraft) {
+    economyMonthTodoDraft = cloneEconomyMonthTodoBucket(getEconomyMonthTodoBucket());
+    economyMonthTodoLoadedMonth = monthMemoKey(viewYear, viewMonth);
+    economyMonthTodoEditMode = true;
+  } else {
+    syncEconomyMonthTodoDraftFromDom();
+  }
+  economyMonthTodoDraft.items.push({
+    id: createScheduleTodoId(),
+    label: "새 할 일",
+  });
+  updateEconomyMonthTodoEditButtons();
+  renderEconomyMonthTodoList();
+  const inputs = economyMonthTodoList?.querySelectorAll(".clean-item__input");
+  const last = inputs?.[inputs.length - 1];
+  last?.focus();
+  last?.select();
+}
+
+function saveEconomyMonthTodosFromEditor() {
+  if (!economyMonthTodoEditMode || !economyMonthTodoDraft) {
+    showToast("수정을 누른 뒤 저장해 주세요");
+    return;
+  }
+  syncEconomyMonthTodoDraftFromDom();
+  const nextItems = economyMonthTodoDraft.items
+    .map((item) => ({
+      id: item.id,
+      label: String(item.label || "").trim(),
+    }))
+    .filter((item) => item.label);
+  const nextChecked = {};
+  nextItems.forEach((item) => {
+    if (economyMonthTodoDraft.checked?.[item.id]) {
+      nextChecked[item.id] = true;
+    }
+  });
+  const loaded = parseMonthMemoLoadedKey(economyMonthTodoLoadedMonth);
+  const bucket = { items: nextItems, checked: nextChecked };
+  if (loaded) {
+    saveEconomyMonthTodoBucket(bucket, loaded.year, loaded.monthIndex);
+  } else {
+    saveEconomyMonthTodoBucket(bucket);
+  }
+  economyMonthTodoDraft = null;
+  economyMonthTodoEditMode = false;
+  economyMonthTodoLoadedMonth = monthMemoKey(viewYear, viewMonth);
+  updateEconomyMonthTodoEditButtons();
+  renderEconomyMonthTodoList();
+  showToast("월별 할 일을 저장했습니다");
+}
+
+function setEconomyMonthTodoChecked(itemId, done) {
+  const loaded = parseMonthMemoLoadedKey(economyMonthTodoLoadedMonth);
+  const year = loaded?.year ?? viewYear;
+  const monthIndex = loaded?.monthIndex ?? viewMonth;
+  const bucket = cloneEconomyMonthTodoBucket(getEconomyMonthTodoBucket(year, monthIndex));
+  if (done) {
+    bucket.checked[itemId] = true;
+  } else {
+    delete bucket.checked[itemId];
+  }
+  saveEconomyMonthTodoBucket(bucket, year, monthIndex);
+  economyMonthTodoLoadedMonth = monthMemoKey(year, monthIndex);
+}
+
+function removeEconomyMonthTodoDraftItem(itemId) {
+  if (!economyMonthTodoDraft) {
+    return;
+  }
+  syncEconomyMonthTodoDraftFromDom();
+  economyMonthTodoDraft.items = economyMonthTodoDraft.items.filter((item) => item.id !== itemId);
+  delete economyMonthTodoDraft.checked[itemId];
+  renderEconomyMonthTodoList();
+}
+
+function reorderEconomyMonthTodoDraft(fromId, toId) {
+  if (!economyMonthTodoEditMode || !economyMonthTodoDraft) {
+    return;
+  }
+  if (!fromId || !toId || fromId === toId) {
+    return;
+  }
+  syncEconomyMonthTodoDraftFromDom();
+  const items = economyMonthTodoDraft.items.slice();
+  const fromIndex = items.findIndex((item) => item.id === fromId);
+  const toIndex = items.findIndex((item) => item.id === toId);
+  if (fromIndex < 0 || toIndex < 0) {
+    return;
+  }
+  const [moved] = items.splice(fromIndex, 1);
+  items.splice(toIndex, 0, moved);
+  economyMonthTodoDraft.items = items;
+  renderEconomyMonthTodoList();
+}
+
+function bindEconomyMonthTodoDragRow(row, itemId) {
+  const handle = row.querySelector(".clean-item__drag");
+  if (!handle) {
+    return;
+  }
+  const clearDragState = () => {
+    row.draggable = false;
+    row.classList.remove("is-dragging");
+    economyMonthTodoList
+      ?.querySelectorAll(".clean-item.is-drag-over")
+      .forEach((item) => item.classList.remove("is-drag-over"));
+  };
+  handle.addEventListener("pointerdown", () => {
+    row.draggable = true;
+  });
+  handle.addEventListener("pointerup", clearDragState);
+  handle.addEventListener("pointercancel", clearDragState);
+  row.addEventListener("dragstart", (event) => {
+    if (!row.draggable) {
+      event.preventDefault();
+      return;
+    }
+    row.classList.add("is-dragging");
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", itemId);
+  });
+  row.addEventListener("dragend", clearDragState);
+  row.addEventListener("dragover", (event) => {
+    if (!economyMonthTodoEditMode) {
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    row.classList.add("is-drag-over");
+  });
+  row.addEventListener("dragleave", () => {
+    row.classList.remove("is-drag-over");
+  });
+  row.addEventListener("drop", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    row.classList.remove("is-drag-over");
+    reorderEconomyMonthTodoDraft(event.dataTransfer.getData("text/plain"), itemId);
+  });
+}
+
+function renderEconomyMonthTodoList() {
+  if (!economyMonthTodoList || !economyMonthTodoCount) {
+    return;
+  }
+  const monthKey = monthMemoKey(viewYear, viewMonth);
+  if (
+    economyMonthTodoLoadedMonth &&
+    economyMonthTodoLoadedMonth !== monthKey &&
+    (economyMonthTodoEditMode || economyMonthTodoDraft)
+  ) {
+    flushEconomyMonthTodos();
+  }
+  if (!economyMonthTodoEditMode) {
+    economyMonthTodoLoadedMonth = monthKey;
+  } else if (!economyMonthTodoLoadedMonth) {
+    economyMonthTodoLoadedMonth = monthKey;
+  }
+  const bucket = currentEconomyMonthTodoBucket();
+  const items = bucket.items;
+  const doneCount = items.filter((item) => Boolean(bucket.checked[item.id])).length;
+  economyMonthTodoCount.textContent = `${doneCount}/${items.length}`;
+  economyMonthTodoList.replaceChildren();
+  if (economyMonthTodoEmpty) {
+    economyMonthTodoEmpty.hidden = items.length > 0;
+  }
+  items.forEach((item) => {
+    const done = Boolean(bucket.checked[item.id]);
+    if (economyMonthTodoEditMode) {
+      const row = document.createElement("div");
+      row.className = "clean-item is-editing has-remove is-sortable";
+      row.dataset.itemId = item.id;
+      if (done) {
+        row.classList.add("is-done");
+      }
+      const handle = document.createElement("button");
+      handle.type = "button";
+      handle.className = "clean-item__drag";
+      handle.setAttribute("aria-label", "드래그해서 순서 변경");
+      handle.innerHTML = '<span class="clean-item__drag-dots" aria-hidden="true"></span>';
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "clean-item__input";
+      input.dataset.itemId = item.id;
+      input.value = item.label;
+      input.maxLength = 40;
+      input.setAttribute("aria-label", "할 일 이름");
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "clean-item__remove";
+      remove.setAttribute("aria-label", "할 일 삭제");
+      remove.textContent = "×";
+      remove.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        removeEconomyMonthTodoDraftItem(item.id);
+      });
+      row.append(handle, input, remove);
+      bindEconomyMonthTodoDragRow(row, item.id);
+      economyMonthTodoList.appendChild(row);
+      return;
+    }
+    const box = document.createElement("span");
+    box.className = "clean-item__box";
+    box.setAttribute("aria-hidden", "true");
+    box.textContent = done ? "✓" : "";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "clean-item";
+    if (done) {
+      button.classList.add("is-done");
+    }
+    button.setAttribute("aria-pressed", done ? "true" : "false");
+    const label = document.createElement("span");
+    label.className = "clean-item__label";
+    label.textContent = item.label;
+    button.append(box, label);
+    button.addEventListener("click", () => {
+      setEconomyMonthTodoChecked(item.id, !done);
+      renderEconomyMonthTodoList();
+    });
+    economyMonthTodoList.appendChild(button);
+  });
 }
 
 function createScheduleTodoId() {
@@ -14563,6 +14910,22 @@ economyMonthMemoEditBtn?.addEventListener("click", () => {
   economyMonthMemoInput.focus();
   const length = economyMonthMemoInput.value.length;
   economyMonthMemoInput.setSelectionRange(length, length);
+});
+economyMonthTodoAddBtn?.addEventListener("click", () => {
+  addEconomyMonthTodoItem();
+});
+economyMonthTodoEditBtn?.addEventListener("click", () => {
+  if (!economyMonthTodoEditMode || !economyMonthTodoDraft) {
+    economyMonthTodoDraft = cloneEconomyMonthTodoBucket(getEconomyMonthTodoBucket());
+    economyMonthTodoLoadedMonth = monthMemoKey(viewYear, viewMonth);
+    economyMonthTodoEditMode = true;
+  }
+  updateEconomyMonthTodoEditButtons();
+  renderEconomyMonthTodoList();
+  economyMonthTodoList?.querySelector(".clean-item__input")?.focus();
+});
+economyMonthTodoSaveBtn?.addEventListener("click", () => {
+  saveEconomyMonthTodosFromEditor();
 });
 economyMonthMemoInput?.addEventListener("focus", () => {
   economyMonthMemoInput.readOnly = false;
