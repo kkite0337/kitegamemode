@@ -7131,9 +7131,12 @@ body:has(.shared-page:not([hidden])) {
 
 .ledger-donut-box {
   position: relative;
+  align-items: stretch;
+}
+
+.ledger-stats-detail > .ledger-donut-box {
   grid-column: 1;
   grid-row: 1;
-  align-items: stretch;
 }
 
 .ledger-donut-box .side-box-head,
@@ -7233,8 +7236,6 @@ body:has(.shared-page:not([hidden])) {
 .ledger-stats-row--major {
   padding-top: 0;
   padding-bottom: 8px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid #efe8da;
   font-size: 15px;
   font-weight: 800;
   color: #222;
@@ -7333,6 +7334,30 @@ body:has(.shared-page:not([hidden])) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
   }
+
+  .ledger-stats-fold {
+    display: none;
+  }
+
+  .ledger-stats-major {
+    display: block;
+  }
+
+  .ledger-stats-box:not(.is-open) .ledger-stats-minors {
+    display: block;
+  }
+
+  .ledger-stats-side {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+.ledger-stats-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
 }
 
 .ledger-spend-box {

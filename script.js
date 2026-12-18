@@ -617,6 +617,7 @@ let ledgerViewMonth = new Date().getMonth();
 let selectedLedgerDateKey = null;
 let ledgerSideView = "spend";
 let ledgerStatsSelection = null;
+let ledgerStatsWeek = 0;
 const ledgerStatsOpen = new Set();
 let ledgerEditingId = "";
 let ledgerPickEdit = "";
@@ -15700,20 +15701,32 @@ function ledgerStatsDonutParts(selection, entries, expenseGroups) {
   };
 }
 
-function ledgerDonutHeading(selection, entries, expenseGroups) {
+function ledgerDonutHeading(selection, expenseGroups) {
   const major = expenseGroups.find((group) => group.id === selection.majorId);
-  const majorLabel = major?.label || "";
-  if (!selection.minorId) {
-    return `${majorLabel} 지출`;
-  }
-  const minor = major?.items.find((item) => item.id === selection.minorId);
-  const fromEntry = entries.find((entry) => entry.minorId === selection.minorId);
-  const minorLabel = minor?.label || fromEntry?.minorLabel || "";
-  return `${majorLabel}-${minorLabel} 지출`;
+  return `${major?.label || ""} 지출`;
+}
+
+function ledgerMonthWeeks(year, monthIndex) {
+  const monday = startOfWeekMonday(new Date(year, monthIndex, 15, 12));
+  return mondaysInMajorityMonth(monday).map((day) => ({
+    week: weekNumberInMajorityMonth(day).week,
+    monday: day,
+  }));
+}
+
+function ledgerEntryInWeek(entry, monday) {
+  const date = parseDateKey(entry.date);
+  const start = new Date(monday);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(monday);
+  end.setDate(end.getDate() + 7);
+  end.setHours(0, 0, 0, 0);
+  return date >= start && date < end;
 }
 
 function appendLedgerStatsDonut(panel, selection, entries, expenseGroups) {
-  const { total, slices } = ledgerStatsDonutParts(selection, entries, expenseGroups);
+  const majorSelection = { majorId: selection.majorId, minorId: "" };
+  const { total, slices } = ledgerStatsDonutParts(majorSelection, entries, expenseGroups);
   const detail = document.createElement("div");
   detail.className = "ledger-stats-detail";
   const box = document.createElement("section");
@@ -15722,7 +15735,7 @@ function appendLedgerStatsDonut(panel, selection, entries, expenseGroups) {
   head.className = "side-box-head";
   const heading = document.createElement("h2");
   heading.className = "side-box-title";
-  heading.textContent = ledgerDonutHeading(selection, entries, expenseGroups);
+  heading.textContent = ledgerDonutHeading(majorSelection, expenseGroups);
   head.appendChild(heading);
   box.appendChild(head);
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -15802,7 +15815,209 @@ function appendLedgerStatsDonut(panel, selection, entries, expenseGroups) {
   });
   box.append(svg, tip, legend);
   detail.appendChild(box);
+  appendLedgerStatsCompanion(detail, selection, entries, expenseGroups);
   panel.appendChild(detail);
+}
+
+function appendLedgerSpendRows(parent, listEntries) {
+  listEntries
+    .slice()
+    .sort(
+      (left, right) =>
+        String(left.date).localeCompare(String(right.date)) ||
+        (left.createdAt || 0) - (right.createdAt || 0),
+    )
+    .forEach((entry) => {
+      const item = document.createElement("article");
+      item.className = "ledger-spend-item";
+      const date = document.createElement("p");
+      date.className = "ledger-spend-item__date";
+      date.textContent = ledgerShortDate(entry.date);
+      const title = document.createElement("p");
+      title.className = "ledger-spend-item__title";
+      title.textContent = entry.title || "제목 없음";
+      const amount = document.createElement("p");
+      amount.className = "ledger-spend-item__amount";
+      amount.textContent = Number(entry.amount || 0).toLocaleString("ko-KR");
+      item.append(date, title, amount);
+      if (entry.memo) {
+        const detail = document.createElement("p");
+        detail.className = "ledger-spend-item__detail";
+        detail.textContent = entry.memo;
+        item.appendChild(detail);
+      }
+      parent.appendChild(item);
+    });
+}
+
+function appendLedgerWeekDonut(parent, title, total, slices) {
+  const box = document.createElement("section");
+  box.className = "side-panel__box ledger-donut-box";
+  const head = document.createElement("div");
+  head.className = "side-box-head";
+  const heading = document.createElement("h2");
+  heading.className = "side-box-title";
+  heading.textContent = title;
+  head.appendChild(heading);
+  box.appendChild(head);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 160 160");
+  svg.setAttribute("class", "ledger-donut-svg");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `총 ${total.toLocaleString("ko-KR")}`);
+  const cx = 80;
+  const cy = 80;
+  const radius = 70;
+  if (!slices.length) {
+    const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    ring.setAttribute("cx", String(cx));
+    ring.setAttribute("cy", String(cy));
+    ring.setAttribute("r", "54");
+    ring.setAttribute("fill", "none");
+    ring.setAttribute("stroke", "#efe8da");
+    ring.setAttribute("stroke-width", "28");
+    svg.appendChild(ring);
+  } else {
+    let angle = 0;
+    slices.forEach((slice, index) => {
+      const sweep = (slice.amount / total) * 360;
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", describeSlice(cx, cy, radius, angle, angle + sweep));
+      path.setAttribute("fill", LEDGER_DONUT_COLORS[index % LEDGER_DONUT_COLORS.length]);
+      path.style.cursor = "pointer";
+      path.addEventListener("pointerenter", (event) => showLedgerDonutTip(box, event, slice, total));
+      path.addEventListener("pointermove", (event) => moveLedgerDonutTip(box, event));
+      path.addEventListener("pointerleave", () => hideLedgerDonutTip(box));
+      svg.appendChild(path);
+      angle += sweep;
+    });
+  }
+  const hole = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  hole.setAttribute("cx", String(cx));
+  hole.setAttribute("cy", String(cy));
+  hole.setAttribute("r", "42");
+  hole.setAttribute("fill", "#fff");
+  svg.appendChild(hole);
+  const centerText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  const amountLabel = total.toLocaleString("ko-KR");
+  centerText.setAttribute("x", String(cx));
+  centerText.setAttribute("y", String(cy));
+  centerText.setAttribute("text-anchor", "middle");
+  centerText.setAttribute("dominant-baseline", "middle");
+  centerText.setAttribute("class", "ledger-donut-value");
+  centerText.style.fontSize = amountLabel.length > 8 ? "13px" : amountLabel.length > 6 ? "16px" : "20px";
+  centerText.textContent = amountLabel;
+  svg.appendChild(centerText);
+  const tip = document.createElement("div");
+  tip.className = "ledger-donut-tip";
+  tip.hidden = true;
+  const tipName = document.createElement("p");
+  tipName.className = "ledger-donut-tip__name";
+  const tipMeta = document.createElement("p");
+  tipMeta.className = "ledger-donut-tip__meta";
+  tip.append(tipName, tipMeta);
+  const legend = document.createElement("div");
+  legend.className = "chart-legend ledger-donut-legend";
+  slices.forEach((slice, index) => {
+    const row = document.createElement("div");
+    row.className = "chart-legend__row";
+    const left = document.createElement("span");
+    left.className = "chart-legend__name";
+    const dot = document.createElement("span");
+    dot.className = "category-dot";
+    dot.style.background = LEDGER_DONUT_COLORS[index % LEDGER_DONUT_COLORS.length];
+    const name = document.createElement("span");
+    name.textContent = slice.label;
+    left.append(dot, name);
+    const right = document.createElement("span");
+    right.className = "chart-legend__value";
+    right.textContent = `${slice.amount.toLocaleString("ko-KR")} · ${ledgerPercentLabel(slice.amount, total)}`;
+    row.append(left, right);
+    legend.appendChild(row);
+  });
+  box.append(svg, tip, legend);
+  parent.appendChild(box);
+}
+
+function appendLedgerStatsCompanion(detail, selection, entries, expenseGroups) {
+  if (selection.majorId === "living") {
+    const weeks = ledgerMonthWeeks(ledgerViewYear, ledgerViewMonth);
+    if (!weeks.some((item) => item.week === ledgerStatsWeek)) {
+      ledgerStatsWeek = 0;
+    }
+    const side = document.createElement("div");
+    side.className = "ledger-stats-side";
+    const weekBox = document.createElement("section");
+    weekBox.className = "side-panel__box";
+    const head = document.createElement("div");
+    head.className = "side-box-head";
+    const heading = document.createElement("h2");
+    heading.className = "side-box-title";
+    heading.textContent = "주차별 지출비";
+    head.appendChild(heading);
+    weekBox.appendChild(head);
+    const livingEntries = entries.filter((entry) => ledgerStatsMajorId(entry) === "living");
+    weeks.forEach(({ week, monday }) => {
+      const weekEntries = livingEntries.filter((entry) => ledgerEntryInWeek(entry, monday));
+      const sum = weekEntries.reduce((amount, entry) => amount + (entry.amount || 0), 0);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "ledger-stats-row";
+      button.classList.toggle("is-selected", ledgerStatsWeek === week);
+      button.setAttribute("aria-pressed", ledgerStatsWeek === week ? "true" : "false");
+      const name = document.createElement("span");
+      name.textContent = `${week}주차 전체사용비`;
+      const amount = document.createElement("span");
+      amount.textContent = sum.toLocaleString("ko-KR");
+      button.append(name, amount);
+      button.addEventListener("click", () => {
+        ledgerStatsWeek = week;
+        renderLedgerStats();
+      });
+      weekBox.appendChild(button);
+    });
+    side.appendChild(weekBox);
+    if (ledgerStatsWeek) {
+      const selected = weeks.find((item) => item.week === ledgerStatsWeek);
+      const weekEntries = livingEntries.filter((entry) => ledgerEntryInWeek(entry, selected.monday));
+      const parts = ledgerStatsDonutParts(
+        { majorId: "living", minorId: "" },
+        weekEntries,
+        expenseGroups,
+      );
+      appendLedgerWeekDonut(side, `${ledgerStatsWeek}주차 지출비 상세`, parts.total, parts.slices);
+    }
+    detail.appendChild(side);
+    return;
+  }
+  if (!selection.minorId || (selection.majorId !== "fixed" && selection.majorId !== "flex")) {
+    return;
+  }
+  const major = expenseGroups.find((group) => group.id === selection.majorId);
+  const minor = major?.items.find((item) => item.id === selection.minorId);
+  const listEntries = entries.filter(
+    (entry) => ledgerStatsMajorId(entry) === selection.majorId && entry.minorId === selection.minorId,
+  );
+  const label = minor?.label || listEntries[0]?.minorLabel || "소분류";
+  const side = document.createElement("div");
+  side.className = "ledger-stats-side";
+  const box = document.createElement("section");
+  box.className = "side-panel__box";
+  const head = document.createElement("div");
+  head.className = "side-box-head";
+  const heading = document.createElement("h2");
+  heading.className = "side-box-title";
+  heading.textContent = label;
+  const total = document.createElement("p");
+  total.className = "ledger-living-total";
+  total.textContent = listEntries
+    .reduce((amount, entry) => amount + (entry.amount || 0), 0)
+    .toLocaleString("ko-KR");
+  head.append(heading, total);
+  box.appendChild(head);
+  appendLedgerSpendRows(box, listEntries);
+  side.appendChild(box);
+  detail.appendChild(side);
 }
 
 function showLedgerDonutTip(box, event, slice, total) {
@@ -15928,6 +16143,9 @@ function renderLedgerStats() {
     majorAmount.textContent = total.toLocaleString("ko-KR");
     majorButton.append(majorName, majorAmount);
     majorButton.addEventListener("click", () => {
+      if (ledgerStatsSelection?.majorId !== majorId) {
+        ledgerStatsWeek = 0;
+      }
       ledgerStatsSelection = { majorId, minorId: "" };
       renderLedgerStats();
     });
@@ -15949,6 +16167,9 @@ function renderLedgerStats() {
       amount.textContent = item.amount.toLocaleString("ko-KR");
       button.append(name, amount);
       button.addEventListener("click", () => {
+        if (ledgerStatsSelection?.majorId !== majorId) {
+          ledgerStatsWeek = 0;
+        }
         ledgerStatsSelection = { majorId, minorId: item.id };
         renderLedgerStats();
       });
