@@ -1317,17 +1317,20 @@ body:has(.shared-page:not([hidden])) {
   justify-self: start;
 }
 
-#scheduleActions {
+#scheduleActions,
+#ledgerActions {
   flex-direction: row;
   align-items: flex-start;
   gap: 8px;
 }
 
-#scheduleActions > .header-actions {
+#scheduleActions > .header-actions,
+#ledgerActions > .header-actions {
   flex-direction: column;
 }
 
-#routineDefaultsBtn {
+#routineDefaultsBtn,
+#ledgerDefaultsBtn {
   width: 40px;
   height: 40px;
   min-height: 40px;
@@ -1340,7 +1343,8 @@ body:has(.shared-page:not([hidden])) {
   justify-content: center;
 }
 
-#scheduleActions > .header-actions {
+#scheduleActions > .header-actions,
+#ledgerActions > .header-actions {
   align-items: center;
 }
 
@@ -6771,6 +6775,27 @@ body:has(.shared-page:not([hidden])) {
 .routine-defaults-footer {
   display: flex;
   justify-content: flex-end;
+}
+
+.ledger-cat-head,
+.ledger-cat-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ledger-cat-head .routine-defaults-row,
+.ledger-cat-row .routine-defaults-row {
+  flex: 1 1 auto;
+}
+
+.ledger-cat-remove {
+  flex: 0 0 auto;
+}
+
+.ledger-cat-add {
+  align-self: flex-start;
 }
 
 .draft-list {

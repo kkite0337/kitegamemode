@@ -28,6 +28,7 @@ const ROUTINE_WEEK_KEY = "kitegamemode-routine-week";
 const ROUTINE_ITEMS_KEY = "kitegamemode-routine-items";
 const ECONOMY_MONTH_MEMO_KEY = "kitegamemode-economy-month-memos";
 const ECONOMY_MONTH_TODOS_KEY = "kitegamemode-economy-month-todos";
+const LEDGER_CATEGORIES_KEY = "kitegamemode-ledger-categories";
 const ECONOMY_ACHIEVE_GOALS_KEY = "kitegamemode-economy-achieve-goals";
 const LANGUAGE_MONTH_MEMO_KEY = "kitegamemode-language-month-memos";
 const LANGUAGE_DAY_TODOS_KEY = "kitegamemode-language-day-todos";
@@ -182,6 +183,32 @@ const sectionLanguage = document.getElementById("sectionLanguage");
 const sectionDev = document.getElementById("sectionDev");
 const devActions = document.getElementById("devActions");
 const ledgerActions = document.getElementById("ledgerActions");
+const addLedgerBtn = document.getElementById("addLedgerBtn");
+const ledgerDefaultsBtn = document.getElementById("ledgerDefaultsBtn");
+const ledgerFormView = document.getElementById("ledgerFormView");
+const ledgerFormBackBtn = document.getElementById("ledgerFormBackBtn");
+const ledgerYearPickerBtn = document.getElementById("ledgerYearPickerBtn");
+const ledgerMonthPickerBtn = document.getElementById("ledgerMonthPickerBtn");
+const ledgerDayPickerBtn = document.getElementById("ledgerDayPickerBtn");
+const ledgerYearPickerPanel = document.getElementById("ledgerYearPickerPanel");
+const ledgerMonthPickerPanel = document.getElementById("ledgerMonthPickerPanel");
+const ledgerDayPickerPanel = document.getElementById("ledgerDayPickerPanel");
+const ledgerMajorBtn = document.getElementById("ledgerMajorBtn");
+const ledgerMajorLabel = document.getElementById("ledgerMajorLabel");
+const ledgerMajorPanel = document.getElementById("ledgerMajorPanel");
+const ledgerMinorBtn = document.getElementById("ledgerMinorBtn");
+const ledgerMinorLabel = document.getElementById("ledgerMinorLabel");
+const ledgerMinorPanel = document.getElementById("ledgerMinorPanel");
+const ledgerMenuSheet = document.getElementById("ledgerMenuSheet");
+const ledgerMenuSheetBackdrop = document.getElementById("ledgerMenuSheetBackdrop");
+const ledgerMenuSheetClose = document.getElementById("ledgerMenuSheetClose");
+const ledgerIncomeBtn = document.getElementById("ledgerIncomeBtn");
+const ledgerCategoryEditBtn = document.getElementById("ledgerCategoryEditBtn");
+const ledgerCategorySheet = document.getElementById("ledgerCategorySheet");
+const ledgerCategorySheetBackdrop = document.getElementById("ledgerCategorySheetBackdrop");
+const ledgerCategorySheetClose = document.getElementById("ledgerCategorySheetClose");
+const ledgerCategoryBody = document.getElementById("ledgerCategoryBody");
+const ledgerCategorySaveBtn = document.getElementById("ledgerCategorySaveBtn");
 const devPdfBtn = document.getElementById("devPdfBtn");
 const devAchievePercent = document.getElementById("devAchievePercent");
 const devAchieveCount = document.getElementById("devAchieveCount");
@@ -540,6 +567,10 @@ let economyMemoLoadedMonth = "";
 let economyMonthTodoEditMode = false;
 let economyMonthTodoDraft = null;
 let economyMonthTodoLoadedMonth = "";
+let ledgerFormDate = null;
+let ledgerMajorId = "";
+let ledgerMinorId = "";
+let ledgerCategoryDraft = null;
 let langMemoLoadedMonth = "";
 let langDayTodoEditMode = false;
 let langDayTodoDraft = null;
@@ -766,6 +797,7 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   ROUTINE_ITEMS_KEY,
   ECONOMY_MONTH_MEMO_KEY,
   ECONOMY_MONTH_TODOS_KEY,
+  LEDGER_CATEGORIES_KEY,
   ECONOMY_ACHIEVE_GOALS_KEY,
   LANGUAGE_MONTH_MEMO_KEY,
   LANGUAGE_DAY_TODOS_KEY,
@@ -2400,6 +2432,12 @@ function setActiveSection(section) {
     }
   }
 
+  if (activeSection !== "ledger") {
+    closeLedgerForm();
+    closeLedgerMenuSheet();
+    closeLedgerCategorySheet();
+  }
+
   if (activeSection !== "workout" && workoutFormView && !workoutFormView.hidden) {
     closeWorkoutForm();
   }
@@ -3488,6 +3526,7 @@ function collectPersonalHomeState() {
     economyDrafts: loadDrafts(),
     economyMonthMemos,
     economyMonthTodos: collectEconomyMonthTodosForSync(),
+    ledgerCategories: loadLedgerCategories(),
     languageEntries: loadLanguageEntries(),
     languageDrafts: readJson(LANGUAGE_DRAFTS_KEY, []),
     languageMonthMemos,
@@ -3535,6 +3574,7 @@ function applyPersonalHomeState(payload) {
     writePersonalStorageKey(DRAFTS_KEY, next.economyDrafts);
     writePersonalStorageKey(ECONOMY_MONTH_MEMO_KEY, next.economyMonthMemos);
     writePersonalStorageKey(ECONOMY_MONTH_TODOS_KEY, next.economyMonthTodos);
+    writePersonalStorageKey(LEDGER_CATEGORIES_KEY, next.ledgerCategories);
     writePersonalStorageKey(LANGUAGE_ENTRIES_KEY, next.languageEntries);
     writePersonalStorageKey(LANGUAGE_DRAFTS_KEY, next.languageDrafts);
     writePersonalStorageKey(LANGUAGE_MONTH_MEMO_KEY, next.languageMonthMemos);
@@ -3642,6 +3682,10 @@ function normalizePersonalHomePayload(raw) {
       source.economyMonthTodos == null
         ? normalizeEconomyMonthTodoMap(readStoredObject(ECONOMY_MONTH_TODOS_KEY))
         : normalizeEconomyMonthTodoMap(source.economyMonthTodos),
+    ledgerCategories:
+      source.ledgerCategories == null
+        ? loadLedgerCategories()
+        : normalizeLedgerCategories(source.ledgerCategories),
     languageEntries: personalHomeArray(source.languageEntries).filter(
       (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
     ),
@@ -14829,9 +14873,511 @@ langDayEditBtn?.addEventListener("click", () => {
   }
   beginLangDayEdit();
 });
+function defaultLedgerCategories() {
+  return [
+    {
+      id: "living",
+      label: "생활비",
+      items: [
+        { id: "meal", label: "식사" },
+        { id: "cafe", label: "카페" },
+        { id: "store", label: "편의점" },
+        { id: "parking", label: "주차" },
+      ],
+    },
+    {
+      id: "fixed",
+      label: "고정지출비",
+      items: [
+        { id: "sub", label: "구독" },
+        { id: "hospital", label: "병원" },
+        { id: "transit", label: "교통" },
+        { id: "telecom", label: "통신" },
+        { id: "insurance", label: "보험" },
+        { id: "car", label: "자동차" },
+      ],
+    },
+    {
+      id: "flex",
+      label: "유동지출비",
+      items: [
+        { id: "regular-meal", label: "정기식사" },
+        { id: "style", label: "꾸밈" },
+        { id: "edu", label: "교육" },
+        { id: "event", label: "경조사" },
+        { id: "flex-etc", label: "기타" },
+      ],
+    },
+    {
+      id: "save",
+      label: "저축",
+      items: [
+        { id: "invest", label: "투자" },
+        { id: "installment", label: "적금" },
+        { id: "save-etc", label: "기타" },
+      ],
+    },
+  ];
+}
+
+function createLedgerCategoryId() {
+  return `ledger-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function normalizeLedgerCategories(raw) {
+  const groups = Array.isArray(raw) ? raw : [];
+  return groups
+    .map((group) => {
+      if (!group || typeof group !== "object" || typeof group.id !== "string" || !group.id) {
+        return null;
+      }
+      const label = typeof group.label === "string" ? group.label.trim() : "";
+      const items = (Array.isArray(group.items) ? group.items : [])
+        .map((item) => {
+          if (!item || typeof item !== "object" || typeof item.id !== "string" || !item.id) {
+            return null;
+          }
+          const itemLabel = typeof item.label === "string" ? item.label.trim() : "";
+          if (!itemLabel) {
+            return null;
+          }
+          return { id: item.id, label: itemLabel };
+        })
+        .filter(Boolean);
+      if (!label) {
+        return null;
+      }
+      return { id: group.id, label, items };
+    })
+    .filter(Boolean);
+}
+
+function loadLedgerCategories() {
+  const stored = readJson(LEDGER_CATEGORIES_KEY, null);
+  if (stored == null) {
+    return defaultLedgerCategories();
+  }
+  return normalizeLedgerCategories(stored);
+}
+
+function saveLedgerCategories(groups) {
+  return writeJson(LEDGER_CATEGORIES_KEY, normalizeLedgerCategories(groups));
+}
+
+function ledgerMajorById(id, groups = loadLedgerCategories()) {
+  return groups.find((group) => group.id === id) || null;
+}
+
+function closeLedgerPickers() {
+  ledgerYearPickerPanel?.setAttribute("hidden", "");
+  ledgerMonthPickerPanel?.setAttribute("hidden", "");
+  ledgerDayPickerPanel?.setAttribute("hidden", "");
+  ledgerMajorPanel?.setAttribute("hidden", "");
+  ledgerMinorPanel?.setAttribute("hidden", "");
+  if (ledgerYearPickerPanel) {
+    ledgerYearPickerPanel.hidden = true;
+  }
+  if (ledgerMonthPickerPanel) {
+    ledgerMonthPickerPanel.hidden = true;
+  }
+  if (ledgerDayPickerPanel) {
+    ledgerDayPickerPanel.hidden = true;
+  }
+  if (ledgerMajorPanel) {
+    ledgerMajorPanel.hidden = true;
+  }
+  if (ledgerMinorPanel) {
+    ledgerMinorPanel.hidden = true;
+  }
+}
+
+function syncLedgerDateButtons() {
+  if (!ledgerYearPickerBtn || !ledgerFormDate) {
+    return;
+  }
+  ledgerYearPickerBtn.textContent = `${ledgerFormDate.getFullYear()}년`;
+  ledgerMonthPickerBtn.textContent = `${ledgerFormDate.getMonth() + 1}월`;
+  ledgerDayPickerBtn.textContent = `${ledgerFormDate.getDate()}일`;
+}
+
+function clampLedgerFormDay() {
+  const maxDay = daysInMonth(ledgerFormDate.getFullYear(), ledgerFormDate.getMonth());
+  if (ledgerFormDate.getDate() > maxDay) {
+    ledgerFormDate = new Date(
+      ledgerFormDate.getFullYear(),
+      ledgerFormDate.getMonth(),
+      maxDay,
+      12,
+    );
+  }
+}
+
+function syncLedgerCategoryButtons() {
+  const groups = loadLedgerCategories();
+  const major = ledgerMajorById(ledgerMajorId, groups);
+  if (!major) {
+    ledgerMajorId = "";
+    ledgerMinorId = "";
+  } else if (!major.items.some((item) => item.id === ledgerMinorId)) {
+    ledgerMinorId = "";
+  }
+  if (ledgerMajorLabel) {
+    ledgerMajorLabel.textContent = major ? major.label : "대분류 선택";
+  }
+  const minor = major?.items.find((item) => item.id === ledgerMinorId);
+  if (ledgerMinorLabel) {
+    ledgerMinorLabel.textContent = minor ? minor.label : "소분류 선택";
+  }
+}
+
+function renderLedgerYearPanel() {
+  const currentYear = new Date().getFullYear();
+  ledgerYearPickerPanel.replaceChildren();
+  for (let year = currentYear + 1; year >= currentYear - 10; year -= 1) {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "picker-option";
+    option.textContent = `${year}년`;
+    if (year === ledgerFormDate.getFullYear()) {
+      option.classList.add("is-selected");
+    }
+    option.addEventListener("click", () => {
+      ledgerFormDate = new Date(year, ledgerFormDate.getMonth(), ledgerFormDate.getDate(), 12);
+      clampLedgerFormDay();
+      syncLedgerDateButtons();
+      closeLedgerPickers();
+    });
+    ledgerYearPickerPanel.appendChild(option);
+  }
+}
+
+function renderLedgerMonthPanel() {
+  ledgerMonthPickerPanel.replaceChildren();
+  for (let month = 1; month <= 12; month += 1) {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "picker-option";
+    option.textContent = `${month}월`;
+    if (month === ledgerFormDate.getMonth() + 1) {
+      option.classList.add("is-selected");
+    }
+    option.addEventListener("click", () => {
+      ledgerFormDate = new Date(
+        ledgerFormDate.getFullYear(),
+        month - 1,
+        ledgerFormDate.getDate(),
+        12,
+      );
+      clampLedgerFormDay();
+      syncLedgerDateButtons();
+      closeLedgerPickers();
+    });
+    ledgerMonthPickerPanel.appendChild(option);
+  }
+}
+
+function renderLedgerDayPanel() {
+  const total = daysInMonth(ledgerFormDate.getFullYear(), ledgerFormDate.getMonth());
+  ledgerDayPickerPanel.replaceChildren();
+  for (let day = 1; day <= total; day += 1) {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "picker-option";
+    option.textContent = `${day}일`;
+    if (day === ledgerFormDate.getDate()) {
+      option.classList.add("is-selected");
+    }
+    option.addEventListener("click", () => {
+      ledgerFormDate = new Date(ledgerFormDate.getFullYear(), ledgerFormDate.getMonth(), day, 12);
+      syncLedgerDateButtons();
+      closeLedgerPickers();
+    });
+    ledgerDayPickerPanel.appendChild(option);
+  }
+}
+
+function renderLedgerMajorPanel() {
+  ledgerMajorPanel.replaceChildren();
+  loadLedgerCategories().forEach((group) => {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "category-option";
+    if (group.id === ledgerMajorId) {
+      option.classList.add("is-selected");
+    }
+    option.textContent = group.label;
+    option.addEventListener("click", () => {
+      if (ledgerMajorId !== group.id) {
+        ledgerMinorId = "";
+      }
+      ledgerMajorId = group.id;
+      syncLedgerCategoryButtons();
+      closeLedgerPickers();
+    });
+    ledgerMajorPanel.appendChild(option);
+  });
+}
+
+function renderLedgerMinorPanel() {
+  ledgerMinorPanel.replaceChildren();
+  const major = ledgerMajorById(ledgerMajorId);
+  if (!major) {
+    const hint = document.createElement("p");
+    hint.className = "draft-empty";
+    hint.textContent = "대분류를 먼저 선택해 주세요";
+    ledgerMinorPanel.appendChild(hint);
+    return;
+  }
+  major.items.forEach((item) => {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "category-option";
+    if (item.id === ledgerMinorId) {
+      option.classList.add("is-selected");
+    }
+    option.textContent = item.label;
+    option.addEventListener("click", () => {
+      ledgerMinorId = item.id;
+      syncLedgerCategoryButtons();
+      closeLedgerPickers();
+    });
+    ledgerMinorPanel.appendChild(option);
+  });
+}
+
+function toggleLedgerPicker(panel, render) {
+  const willOpen = panel.hidden;
+  closeLedgerPickers();
+  if (!willOpen) {
+    return;
+  }
+  render();
+  panel.hidden = false;
+}
+
+function openLedgerForm() {
+  ledgerFormDate = todayDate();
+  ledgerMajorId = "";
+  ledgerMinorId = "";
+  syncLedgerDateButtons();
+  syncLedgerCategoryButtons();
+  closeLedgerPickers();
+  closeLedgerMenuSheet();
+  closeLedgerCategorySheet();
+  ledgerFormView.hidden = false;
+  homeHeader.hidden = true;
+  ledgerActions?.classList.add("is-hidden");
+  headerActions?.classList.add("is-empty");
+}
+
+function closeLedgerForm() {
+  closeLedgerPickers();
+  if (!ledgerFormView || ledgerFormView.hidden) {
+    return;
+  }
+  ledgerFormView.hidden = true;
+  homeHeader.hidden = false;
+  if (activeSection === "ledger") {
+    ledgerActions?.classList.remove("is-hidden");
+    headerActions?.classList.remove("is-empty");
+  }
+}
+
+function closeLedgerMenuSheet() {
+  if (ledgerMenuSheet) {
+    ledgerMenuSheet.hidden = true;
+  }
+}
+
+function openLedgerMenuSheet() {
+  closeLedgerForm();
+  if (ledgerMenuSheet) {
+    ledgerMenuSheet.hidden = false;
+  }
+}
+
+function cloneLedgerCategories(groups) {
+  return groups.map((group) => ({
+    id: group.id,
+    label: group.label,
+    items: group.items.map((item) => ({ ...item })),
+  }));
+}
+
+function syncLedgerCategoryDraftFromDom() {
+  if (!ledgerCategoryDraft || !ledgerCategoryBody) {
+    return;
+  }
+  ledgerCategoryBody.querySelectorAll("[data-ledger-group]").forEach((section) => {
+    const group = ledgerCategoryDraft.find((entry) => entry.id === section.dataset.ledgerGroup);
+    if (!group) {
+      return;
+    }
+    const name = section.querySelector("[data-ledger-group-name]");
+    if (name) {
+      group.label = name.value;
+    }
+    section.querySelectorAll("[data-ledger-item]").forEach((input) => {
+      const item = group.items.find((entry) => entry.id === input.dataset.ledgerItem);
+      if (item) {
+        item.label = input.value;
+      }
+    });
+  });
+}
+
+function renderLedgerCategoryEditor() {
+  if (!ledgerCategoryBody || !ledgerCategoryDraft) {
+    return;
+  }
+  ledgerCategoryBody.replaceChildren();
+  ledgerCategoryDraft.forEach((group) => {
+    const section = document.createElement("section");
+    section.className = "routine-defaults-section";
+    section.dataset.ledgerGroup = group.id;
+    const head = document.createElement("div");
+    head.className = "ledger-cat-head";
+    const name = document.createElement("input");
+    name.type = "text";
+    name.className = "routine-defaults-row";
+    name.dataset.ledgerGroupName = group.id;
+    name.value = group.label;
+    name.maxLength = 20;
+    name.setAttribute("aria-label", "대분류 이름");
+    const removeGroup = document.createElement("button");
+    removeGroup.type = "button";
+    removeGroup.className = "btn-text ledger-cat-remove";
+    removeGroup.textContent = "삭제";
+    removeGroup.addEventListener("click", () => {
+      syncLedgerCategoryDraftFromDom();
+      ledgerCategoryDraft = ledgerCategoryDraft.filter((entry) => entry.id !== group.id);
+      renderLedgerCategoryEditor();
+    });
+    head.append(name, removeGroup);
+    const list = document.createElement("div");
+    list.className = "routine-defaults-list";
+    group.items.forEach((item) => {
+      const row = document.createElement("div");
+      row.className = "ledger-cat-row";
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "routine-defaults-row";
+      input.dataset.ledgerItem = item.id;
+      input.value = item.label;
+      input.maxLength = 20;
+      input.setAttribute("aria-label", "소분류 이름");
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "btn-text ledger-cat-remove";
+      remove.textContent = "삭제";
+      remove.addEventListener("click", () => {
+        syncLedgerCategoryDraftFromDom();
+        group.items = group.items.filter((entry) => entry.id !== item.id);
+        renderLedgerCategoryEditor();
+      });
+      row.append(input, remove);
+      list.appendChild(row);
+    });
+    const addItem = document.createElement("button");
+    addItem.type = "button";
+    addItem.className = "btn-text ledger-cat-add";
+    addItem.textContent = "소분류 추가";
+    addItem.addEventListener("click", () => {
+      syncLedgerCategoryDraftFromDom();
+      group.items.push({ id: createLedgerCategoryId(), label: "" });
+      renderLedgerCategoryEditor();
+      const inputs = ledgerCategoryBody.querySelectorAll(
+        `[data-ledger-group="${group.id}"] [data-ledger-item]`,
+      );
+      inputs[inputs.length - 1]?.focus();
+    });
+    section.append(head, list, addItem);
+    ledgerCategoryBody.appendChild(section);
+  });
+  const addGroup = document.createElement("button");
+  addGroup.type = "button";
+  addGroup.className = "btn-text ledger-cat-add";
+  addGroup.textContent = "대분류 추가";
+  addGroup.addEventListener("click", () => {
+    syncLedgerCategoryDraftFromDom();
+    const id = createLedgerCategoryId();
+    ledgerCategoryDraft.push({ id, label: "", items: [] });
+    renderLedgerCategoryEditor();
+    ledgerCategoryBody.querySelector(`[data-ledger-group="${id}"] [data-ledger-group-name]`)?.focus();
+  });
+  ledgerCategoryBody.appendChild(addGroup);
+}
+
+function closeLedgerCategorySheet() {
+  if (ledgerCategorySheet) {
+    ledgerCategorySheet.hidden = true;
+  }
+  ledgerCategoryDraft = null;
+}
+
+function openLedgerCategorySheet() {
+  closeLedgerMenuSheet();
+  ledgerCategoryDraft = cloneLedgerCategories(loadLedgerCategories());
+  renderLedgerCategoryEditor();
+  if (ledgerCategorySheet) {
+    ledgerCategorySheet.hidden = false;
+  }
+}
+
+function saveLedgerCategoriesFromEditor() {
+  if (!ledgerCategoryDraft) {
+    return;
+  }
+  syncLedgerCategoryDraftFromDom();
+  const next = normalizeLedgerCategories(ledgerCategoryDraft);
+  if (!saveLedgerCategories(next)) {
+    showToast("분류 저장에 실패했습니다");
+    return;
+  }
+  closeLedgerCategorySheet();
+  syncLedgerCategoryButtons();
+  showToast("분류를 저장했습니다");
+}
+
 if (addScheduleBtn) {
   addScheduleBtn.addEventListener("click", () => openScheduleForm());
 }
+if (addLedgerBtn) {
+  addLedgerBtn.addEventListener("click", () => openLedgerForm());
+}
+ledgerFormBackBtn?.addEventListener("click", closeLedgerForm);
+ledgerYearPickerBtn?.addEventListener("click", () =>
+  toggleLedgerPicker(ledgerYearPickerPanel, renderLedgerYearPanel),
+);
+ledgerMonthPickerBtn?.addEventListener("click", () =>
+  toggleLedgerPicker(ledgerMonthPickerPanel, renderLedgerMonthPanel),
+);
+ledgerDayPickerBtn?.addEventListener("click", () =>
+  toggleLedgerPicker(ledgerDayPickerPanel, renderLedgerDayPanel),
+);
+ledgerMajorBtn?.addEventListener("click", () =>
+  toggleLedgerPicker(ledgerMajorPanel, renderLedgerMajorPanel),
+);
+ledgerMinorBtn?.addEventListener("click", () =>
+  toggleLedgerPicker(ledgerMinorPanel, renderLedgerMinorPanel),
+);
+ledgerFormView?.addEventListener("click", (event) => {
+  if (
+    !event.target.closest(".date-picker") &&
+    !event.target.closest(".picker-panel") &&
+    !event.target.closest(".category-trigger") &&
+    !event.target.closest(".category-panel")
+  ) {
+    closeLedgerPickers();
+  }
+});
+ledgerDefaultsBtn?.addEventListener("click", () => openLedgerMenuSheet());
+ledgerMenuSheetBackdrop?.addEventListener("click", closeLedgerMenuSheet);
+ledgerMenuSheetClose?.addEventListener("click", closeLedgerMenuSheet);
+ledgerCategoryEditBtn?.addEventListener("click", () => openLedgerCategorySheet());
+ledgerCategorySheetBackdrop?.addEventListener("click", closeLedgerCategorySheet);
+ledgerCategorySheetClose?.addEventListener("click", closeLedgerCategorySheet);
+ledgerCategorySaveBtn?.addEventListener("click", () => saveLedgerCategoriesFromEditor());
 if (scheduleFormBackBtn) {
   scheduleFormBackBtn.addEventListener("click", closeScheduleForm);
 }

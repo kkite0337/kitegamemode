@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-583";
+      const BUILD = "20260301-584";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-583">
+  <link rel="stylesheet" href="style.css?v=20260301-584">
 </head>
 <body>
   <main class="app">
@@ -457,8 +457,13 @@
             </div>
           </div>
           <div class="header-actions is-hidden" id="ledgerActions">
-            <button class="btn-plus" type="button" id="addLedgerBtn" aria-label="가계부 추가">+</button>
-            <button class="btn-pdf" type="button" id="ledgerPdfBtn">PDF</button>
+            <div class="header-actions" id="ledgerDefaultsActions">
+              <button class="btn-pdf" type="button" id="ledgerDefaultsBtn" aria-label="가계부 설정">=</button>
+            </div>
+            <div class="header-actions" id="ledgerPrimaryActions">
+              <button class="btn-plus" type="button" id="addLedgerBtn" aria-label="가계부 추가">+</button>
+              <button class="btn-pdf" type="button" id="ledgerPdfBtn">PDF</button>
+            </div>
           </div>
           <div class="header-actions is-hidden" id="economyActions">
             <button class="btn-plus" type="button" id="addMemoBtn" aria-label="메모 추가">+</button>
@@ -693,7 +698,40 @@
         </div>
       </div>
 
-      <div class="home-section" id="sectionLedger" hidden></div>
+      <div class="home-section" id="sectionLedger" hidden>
+        <div class="memo-view" id="ledgerFormView" hidden>
+          <header class="memo-top">
+            <button class="btn-text" type="button" id="ledgerFormBackBtn">닫기</button>
+          </header>
+          <form class="memo-form" id="ledgerForm">
+            <div class="memo-field">
+              <span class="memo-label">날짜</span>
+              <div class="date-pickers">
+                <button class="date-picker" type="button" id="ledgerYearPickerBtn" aria-haspopup="listbox"></button>
+                <button class="date-picker" type="button" id="ledgerMonthPickerBtn" aria-haspopup="listbox"></button>
+                <button class="date-picker" type="button" id="ledgerDayPickerBtn" aria-haspopup="listbox"></button>
+              </div>
+              <div class="picker-panel" id="ledgerYearPickerPanel" hidden></div>
+              <div class="picker-panel" id="ledgerMonthPickerPanel" hidden></div>
+              <div class="picker-panel" id="ledgerDayPickerPanel" hidden></div>
+            </div>
+            <div class="memo-field">
+              <span class="memo-label">대분류</span>
+              <button class="category-trigger" type="button" id="ledgerMajorBtn">
+                <span id="ledgerMajorLabel">대분류 선택</span>
+              </button>
+              <div class="category-panel" id="ledgerMajorPanel" hidden></div>
+            </div>
+            <div class="memo-field">
+              <span class="memo-label">소분류</span>
+              <button class="category-trigger" type="button" id="ledgerMinorBtn">
+                <span id="ledgerMinorLabel">소분류 선택</span>
+              </button>
+              <div class="category-panel" id="ledgerMinorPanel" hidden></div>
+            </div>
+          </form>
+        </div>
+      </div>
 
       <div class="home-section" id="sectionWorkout" hidden>
         <div class="home-main home-main--calendar-left" id="workoutView">
@@ -1261,6 +1299,34 @@
       </div>
     </div>
 
+    <div class="sheet" id="ledgerMenuSheet" hidden>
+      <div class="sheet-backdrop" id="ledgerMenuSheetBackdrop"></div>
+      <div class="sheet-panel" role="dialog" aria-labelledby="ledgerMenuSheetTitle">
+        <div class="sheet-header">
+          <h2 class="sheet-title" id="ledgerMenuSheetTitle">선택</h2>
+          <button class="btn-text" type="button" id="ledgerMenuSheetClose">닫기</button>
+        </div>
+        <div class="day-todo-choice__options">
+          <button class="btn-text" type="button" id="ledgerIncomeBtn">수입</button>
+          <button class="btn-text" type="button" id="ledgerCategoryEditBtn">분류수정</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet" id="ledgerCategorySheet" hidden>
+      <div class="sheet-backdrop" id="ledgerCategorySheetBackdrop"></div>
+      <div class="sheet-panel routine-defaults-panel" role="dialog" aria-labelledby="ledgerCategorySheetTitle">
+        <div class="sheet-header">
+          <h2 class="sheet-title" id="ledgerCategorySheetTitle">분류 수정</h2>
+          <button class="btn-text" type="button" id="ledgerCategorySheetClose">닫기</button>
+        </div>
+        <div class="routine-defaults-body" id="ledgerCategoryBody"></div>
+        <div class="routine-defaults-footer">
+          <button class="btn-primary" type="button" id="ledgerCategorySaveBtn">저장</button>
+        </div>
+      </div>
+    </div>
+
     <div class="sheet" id="routineDefaultsSheet" hidden>
       <div class="sheet-backdrop" id="routineDefaultsSheetBackdrop"></div>
       <div class="sheet-panel routine-defaults-panel" role="dialog" aria-labelledby="routineDefaultsSheetTitle">
@@ -1284,6 +1350,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-451"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-583"></script>
+  <script src="script.js?v=20260301-584"></script>
 </body>
 </html>
