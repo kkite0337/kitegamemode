@@ -237,6 +237,10 @@ const ledgerLivingContent = document.getElementById("ledgerLivingContent");
 const ledgerLivingList = document.getElementById("ledgerLivingList");
 const ledgerMonthSpendTab = document.getElementById("ledgerMonthSpendTab");
 const ledgerStatsTab = document.getElementById("ledgerStatsTab");
+const ledgerSpendPanel = document.getElementById("ledgerSpendPanel");
+const ledgerStatsPanel = document.getElementById("ledgerStatsPanel");
+const ledgerFixedBody = document.getElementById("ledgerFixedBody");
+const ledgerFlexBody = document.getElementById("ledgerFlexBody");
 const devPdfBtn = document.getElementById("devPdfBtn");
 const devAchievePercent = document.getElementById("devAchievePercent");
 const devAchieveCount = document.getElementById("devAchieveCount");
@@ -15422,6 +15426,113 @@ function shiftLedgerMonth(delta) {
   renderLedgerCalendar();
 }
 
+function ledgerSpendGroupId(entry) {
+  if (!entry || entry.kind === "income") {
+    return "";
+  }
+  if (entry.majorId === "fixed" || entry.majorLabel === "고정지출비" || entry.majorLabel === "고정지출") {
+    return "fixed";
+  }
+  if (entry.majorId === "flex" || entry.majorLabel === "유동지출비" || entry.majorLabel === "유동지출") {
+    return "flex";
+  }
+  return "";
+}
+
+function ledgerShortDate(key) {
+  const parts = String(key || "").split("-");
+  if (parts.length < 3) {
+    return "";
+  }
+  return `${parts[1]}/${parts[2]}`;
+}
+
+function renderLedgerSpendGroup(body, groupId) {
+  if (!body) {
+    return;
+  }
+  body.replaceChildren();
+  const prefix = monthPrefix(ledgerViewYear, ledgerViewMonth);
+  const entries = loadLedgerEntries().filter(
+    (entry) => entry.date.startsWith(prefix) && ledgerSpendGroupId(entry) === groupId,
+  );
+  if (!entries.length) {
+    return;
+  }
+  const major = ledgerGroups("expense").find((group) => group.id === groupId);
+  const minorOrder = major ? major.items.map((item) => item.id) : [];
+  const grouped = new Map();
+  entries.forEach((entry) => {
+    const key = entry.minorId || entry.minorLabel || "none";
+    if (!grouped.has(key)) {
+      const fromBook = major?.items.find((item) => item.id === entry.minorId);
+      grouped.set(key, {
+        id: entry.minorId,
+        label: fromBook?.label || entry.minorLabel || "기타",
+        entries: [],
+      });
+    }
+    grouped.get(key).entries.push(entry);
+  });
+  const sections = [...grouped.values()].sort((left, right) => {
+    const leftOrder = minorOrder.indexOf(left.id);
+    const rightOrder = minorOrder.indexOf(right.id);
+    const leftRank = leftOrder === -1 ? 999 : leftOrder;
+    const rightRank = rightOrder === -1 ? 999 : rightOrder;
+    if (leftRank !== rightRank) {
+      return leftRank - rightRank;
+    }
+    return left.label.localeCompare(right.label, "ko");
+  });
+  sections.forEach((section) => {
+    section.entries.sort(
+      (left, right) =>
+        String(left.date).localeCompare(String(right.date)) ||
+        (left.createdAt || 0) - (right.createdAt || 0),
+    );
+    const block = document.createElement("section");
+    block.className = "ledger-minor";
+    const head = document.createElement("div");
+    head.className = "ledger-minor__head";
+    const name = document.createElement("h3");
+    name.className = "ledger-minor__name";
+    name.textContent = section.label;
+    const total = document.createElement("p");
+    total.className = "ledger-minor__total";
+    const sum = section.entries.reduce((amount, entry) => amount + (entry.amount || 0), 0);
+    total.textContent = sum.toLocaleString("ko-KR");
+    head.append(name, total);
+    block.appendChild(head);
+    section.entries.forEach((entry) => {
+      const item = document.createElement("article");
+      item.className = "ledger-spend-item";
+      const date = document.createElement("p");
+      date.className = "ledger-spend-item__date";
+      date.textContent = ledgerShortDate(entry.date);
+      const title = document.createElement("p");
+      title.className = "ledger-spend-item__title";
+      title.textContent = entry.title || "제목 없음";
+      const amount = document.createElement("p");
+      amount.className = "ledger-spend-item__amount";
+      amount.textContent = Number(entry.amount || 0).toLocaleString("ko-KR");
+      item.append(date, title, amount);
+      if (entry.memo) {
+        const detail = document.createElement("p");
+        detail.className = "ledger-spend-item__detail";
+        detail.textContent = entry.memo;
+        item.appendChild(detail);
+      }
+      block.appendChild(item);
+    });
+    body.appendChild(block);
+  });
+}
+
+function renderLedgerSpend() {
+  renderLedgerSpendGroup(ledgerFixedBody, "fixed");
+  renderLedgerSpendGroup(ledgerFlexBody, "flex");
+}
+
 function syncLedgerSideNav() {
   if (ledgerMonthSpendTab) {
     ledgerMonthSpendTab.textContent = `${ledgerViewMonth + 1}월 지출`;
@@ -15432,6 +15543,13 @@ function syncLedgerSideNav() {
     ledgerStatsTab.classList.toggle("is-active", ledgerSideView === "stats");
     ledgerStatsTab.setAttribute("aria-selected", ledgerSideView === "stats" ? "true" : "false");
   }
+  if (ledgerSpendPanel) {
+    ledgerSpendPanel.hidden = ledgerSideView !== "spend";
+  }
+  if (ledgerStatsPanel) {
+    ledgerStatsPanel.hidden = ledgerSideView !== "stats";
+  }
+  renderLedgerSpend();
 }
 
 function renderLedgerLivingList() {
