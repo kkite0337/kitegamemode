@@ -15813,22 +15813,30 @@ function appendLedgerStatsDonut(panel, selection, entries, expenseGroups) {
     row.append(left, right);
     legend.appendChild(row);
   });
-  box.append(svg, tip, legend);
+  box.appendChild(ledgerDonutLayout(svg, tip, legend));
   detail.appendChild(box);
   appendLedgerStatsCompanion(detail, selection, entries, expenseGroups);
   panel.appendChild(detail);
 }
 
+function ledgerDonutLayout(svg, tip, legend) {
+  const layout = document.createElement("div");
+  layout.className = "ledger-donut-layout";
+  layout.append(svg, tip, legend);
+  return layout;
+}
+
 function appendLedgerWeekDonut(parent, title, total, slices) {
-  const box = document.createElement("section");
-  box.className = "side-panel__box ledger-donut-box";
   const head = document.createElement("div");
-  head.className = "side-box-head";
+  head.className = "side-box-head ledger-week-detail-head";
   const heading = document.createElement("h2");
   heading.className = "side-box-title";
   heading.textContent = title;
-  head.appendChild(heading);
-  box.appendChild(head);
+  const amount = document.createElement("p");
+  amount.className = "ledger-week-detail-total";
+  amount.textContent = total.toLocaleString("ko-KR");
+  head.append(heading, amount);
+  parent.appendChild(head);
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 160 160");
   svg.setAttribute("class", "ledger-donut-svg");
@@ -15854,9 +15862,9 @@ function appendLedgerWeekDonut(parent, title, total, slices) {
       path.setAttribute("d", describeSlice(cx, cy, radius, angle, angle + sweep));
       path.setAttribute("fill", LEDGER_DONUT_COLORS[index % LEDGER_DONUT_COLORS.length]);
       path.style.cursor = "pointer";
-      path.addEventListener("pointerenter", (event) => showLedgerDonutTip(box, event, slice, total));
-      path.addEventListener("pointermove", (event) => moveLedgerDonutTip(box, event));
-      path.addEventListener("pointerleave", () => hideLedgerDonutTip(box));
+      path.addEventListener("pointerenter", (event) => showLedgerDonutTip(parent, event, slice, total));
+      path.addEventListener("pointermove", (event) => moveLedgerDonutTip(parent, event));
+      path.addEventListener("pointerleave", () => hideLedgerDonutTip(parent));
       svg.appendChild(path);
       angle += sweep;
     });
@@ -15904,8 +15912,7 @@ function appendLedgerWeekDonut(parent, title, total, slices) {
     row.append(left, right);
     legend.appendChild(row);
   });
-  box.append(svg, tip, legend);
-  parent.appendChild(box);
+  parent.appendChild(ledgerDonutLayout(svg, tip, legend));
 }
 
 function appendLedgerStatsCompanion(detail, selection, entries, expenseGroups) {
@@ -15926,26 +15933,22 @@ function appendLedgerStatsCompanion(detail, selection, entries, expenseGroups) {
     head.appendChild(heading);
     weekBox.appendChild(head);
     const livingEntries = entries.filter((entry) => ledgerStatsMajorId(entry) === "living");
-    weeks.forEach(({ week, monday }) => {
-      const weekEntries = livingEntries.filter((entry) => ledgerEntryInWeek(entry, monday));
-      const sum = weekEntries.reduce((amount, entry) => amount + (entry.amount || 0), 0);
+    const pills = document.createElement("div");
+    pills.className = "ledger-week-pills";
+    weeks.forEach(({ week }) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "ledger-stats-row ledger-week-row";
+      button.className = "ledger-week-pill";
       button.classList.toggle("is-selected", ledgerStatsWeek === week);
       button.setAttribute("aria-pressed", ledgerStatsWeek === week ? "true" : "false");
-      const name = document.createElement("span");
-      name.textContent = `${week}주차 전체사용비`;
-      const amount = document.createElement("span");
-      amount.textContent = sum.toLocaleString("ko-KR");
-      button.append(name, amount);
+      button.textContent = `${week}주차`;
       button.addEventListener("click", () => {
         ledgerStatsWeek = week;
         renderLedgerStats();
       });
-      weekBox.appendChild(button);
+      pills.appendChild(button);
     });
-    side.appendChild(weekBox);
+    weekBox.appendChild(pills);
     if (ledgerStatsWeek) {
       const selected = weeks.find((item) => item.week === ledgerStatsWeek);
       const weekEntries = livingEntries.filter((entry) => ledgerEntryInWeek(entry, selected.monday));
@@ -15954,8 +15957,9 @@ function appendLedgerStatsCompanion(detail, selection, entries, expenseGroups) {
         weekEntries,
         expenseGroups,
       );
-      appendLedgerWeekDonut(side, `${ledgerStatsWeek}주차 지출비 상세`, parts.total, parts.slices);
+      appendLedgerWeekDonut(weekBox, `${ledgerStatsWeek}주차 지출비 상세`, parts.total, parts.slices);
     }
+    side.appendChild(weekBox);
     detail.appendChild(side);
     return;
   }
@@ -16089,6 +16093,9 @@ function hideLedgerDonutTip(box) {
 function renderLedgerStats() {
   if (!ledgerStatsPanel) {
     return;
+  }
+  if (!ledgerStatsSelection?.majorId) {
+    ledgerStatsSelection = { majorId: "living", minorId: "" };
   }
   const majors = [
     ["living", "생활비"],

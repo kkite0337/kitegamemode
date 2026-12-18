@@ -7155,15 +7155,26 @@ body:has(.shared-page:not([hidden])) {
   width: 100%;
 }
 
+.ledger-donut-layout {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+
 .ledger-donut-svg {
-  width: min(200px, 100%);
+  width: 112px;
+  flex-shrink: 0;
   aspect-ratio: 1;
   display: block;
-  align-self: center;
 }
 
 .ledger-donut-legend {
-  width: 100%;
+  flex: 1;
+  width: auto;
+  min-width: 0;
 }
 
 .ledger-donut-value {
@@ -7324,14 +7335,39 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .ledger-week-box {
-  gap: 2px;
+  position: relative;
 }
 
-.ledger-week-row {
-  padding-top: 1px;
-  padding-bottom: 1px;
-  font-size: 13px;
+.ledger-week-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ledger-week-pill {
+  border: 0;
+  border-radius: 999px;
+  background: #f2f4f6;
+  color: #222;
+  padding: 8px 14px;
+  font-size: 15px;
   font-weight: 700;
+  cursor: pointer;
+}
+
+.ledger-week-pill.is-selected,
+.ledger-week-pill:hover,
+.ledger-week-pill:focus-visible {
+  background: #e7ebef;
+  outline: none;
+}
+
+.ledger-week-detail-total {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #222;
+  white-space: nowrap;
 }
 
 .ledger-stats-row.is-selected {
