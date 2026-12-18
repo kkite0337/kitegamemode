@@ -233,6 +233,12 @@ const ledgerCalendarPrev = document.getElementById("ledgerCalendarPrev");
 const ledgerCalendarNext = document.getElementById("ledgerCalendarNext");
 const ledgerLivingTitle = document.getElementById("ledgerLivingTitle");
 const ledgerLivingTotal = document.getElementById("ledgerLivingTotal");
+const ledgerLivingEditBtn = document.getElementById("ledgerLivingEditBtn");
+const ledgerFixedEditBtn = document.getElementById("ledgerFixedEditBtn");
+const ledgerFlexEditBtn = document.getElementById("ledgerFlexEditBtn");
+const ledgerLivingBox = document.getElementById("ledgerLivingBox");
+const ledgerFixedBox = document.getElementById("ledgerFixedBox");
+const ledgerFlexBox = document.getElementById("ledgerFlexBox");
 const ledgerLivingHint = document.getElementById("ledgerLivingHint");
 const ledgerLivingContent = document.getElementById("ledgerLivingContent");
 const ledgerLivingList = document.getElementById("ledgerLivingList");
@@ -613,6 +619,7 @@ let ledgerSideView = "spend";
 let ledgerStatsSelection = null;
 const ledgerStatsOpen = new Set();
 let ledgerEditingId = "";
+let ledgerPickEdit = "";
 let langMemoLoadedMonth = "";
 let langDayTodoEditMode = false;
 let langDayTodoDraft = null;
@@ -2482,6 +2489,7 @@ function setActiveSection(section) {
     closeLedgerCategorySheet();
     closeLedgerTitleSheet();
     ledgerEditingId = "";
+    ledgerPickEdit = "";
   }
 
   if (activeSection !== "workout" && workoutFormView && !workoutFormView.hidden) {
@@ -15469,39 +15477,74 @@ function ledgerShortDate(key) {
   return `${parts[1]}/${parts[2]}`;
 }
 
-function appendLedgerRecordActions(parent, entry) {
-  const actions = document.createElement("div");
-  actions.className = "day-memo__actions ledger-record-actions";
-  const editBtn = document.createElement("button");
-  editBtn.type = "button";
-  editBtn.className = "day-memo__action";
-  editBtn.textContent = "수정";
-  editBtn.addEventListener("click", () => openLedgerForm(entry.kind, entry));
-  const deleteBtn = document.createElement("button");
-  deleteBtn.type = "button";
-  deleteBtn.className = "day-memo__action is-danger";
-  deleteBtn.textContent = "삭제";
-  deleteBtn.addEventListener("click", () => deleteLedgerEntry(entry.id));
-  actions.append(editBtn, deleteBtn);
-  parent.appendChild(actions);
+function syncLedgerPickEdit() {
+  [
+    [ledgerLivingEditBtn, ledgerLivingBox, "living"],
+    [ledgerFixedEditBtn, ledgerFixedBox, "fixed"],
+    [ledgerFlexEditBtn, ledgerFlexBox, "flex"],
+  ].forEach(([button, box, id]) => {
+    const active = ledgerPickEdit === id;
+    if (button) {
+      button.textContent = active ? "취소" : "수정";
+    }
+    box?.classList.toggle("is-picking", active);
+  });
 }
 
-function deleteLedgerEntry(id) {
-  if (!window.confirm("이 내용을 삭제할까요?")) {
+function ledgerGroupHasEntries(groupId) {
+  if (groupId === "living") {
+    return ledgerLivingEntriesForDate(ensureSelectedLedgerDateKey()).length > 0;
+  }
+  const prefix = monthPrefix(ledgerViewYear, ledgerViewMonth);
+  return loadLedgerEntries().some(
+    (entry) => entry.date.startsWith(prefix) && ledgerSpendGroupId(entry) === groupId,
+  );
+}
+
+function toggleLedgerPickEdit(groupId) {
+  if (ledgerPickEdit === groupId) {
+    ledgerPickEdit = "";
+    syncLedgerPickEdit();
+    renderLedgerLivingList();
+    renderLedgerSpend();
     return;
   }
-  const next = loadLedgerEntries().filter((entry) => entry.id !== id);
-  if (!saveLedgerEntries(next)) {
+  if (!ledgerGroupHasEntries(groupId)) {
+    showToast("수정할 내용이 없습니다");
     return;
   }
-  renderLedgerCalendar();
-  showToast("삭제했습니다");
+  ledgerPickEdit = groupId;
+  syncLedgerPickEdit();
+  renderLedgerLivingList();
+  renderLedgerSpend();
+}
+
+function bindLedgerPick(item, entry, groupId) {
+  if (ledgerPickEdit !== groupId) {
+    return;
+  }
+  item.classList.add("is-pickable");
+  item.tabIndex = 0;
+  item.setAttribute("role", "button");
+  item.setAttribute("aria-label", `${entry.title || entry.minorLabel || "기록"} 수정`);
+  const open = () => openLedgerForm(entry.kind, entry);
+  item.addEventListener("click", open);
+  item.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      open();
+    }
+  });
 }
 
 function renderLedgerSpendGroup(body, groupId) {
   if (!body) {
     return;
   }
+  if (ledgerPickEdit === groupId && !ledgerGroupHasEntries(groupId)) {
+    ledgerPickEdit = "";
+  }
+  syncLedgerPickEdit();
   body.replaceChildren();
   const prefix = monthPrefix(ledgerViewYear, ledgerViewMonth);
   const entries = loadLedgerEntries().filter(
@@ -15573,7 +15616,7 @@ function renderLedgerSpendGroup(body, groupId) {
         detail.textContent = entry.memo;
         item.appendChild(detail);
       }
-      appendLedgerRecordActions(item, entry);
+      bindLedgerPick(item, entry, groupId);
       block.appendChild(item);
     });
     body.appendChild(block);
@@ -15953,12 +15996,17 @@ function renderLedgerLivingList() {
     ledgerLivingTotal.textContent = total.toLocaleString("ko-KR");
   }
   if (!entries.length) {
+    if (ledgerPickEdit === "living") {
+      ledgerPickEdit = "";
+    }
+    syncLedgerPickEdit();
     ledgerLivingHint.textContent = "이 날짜에 사용한 생활비가 없습니다.";
     ledgerLivingHint.hidden = false;
     ledgerLivingContent.hidden = true;
     ledgerLivingList.replaceChildren();
     return;
   }
+  syncLedgerPickEdit();
   ledgerLivingHint.hidden = true;
   ledgerLivingContent.hidden = false;
   ledgerLivingList.replaceChildren();
@@ -15988,7 +16036,7 @@ function renderLedgerLivingList() {
       meta.textContent = metaParts.join(" · ");
       item.appendChild(meta);
     }
-    appendLedgerRecordActions(item, entry);
+    bindLedgerPick(item, entry, "living");
     ledgerLivingList.appendChild(item);
   });
 }
@@ -16449,6 +16497,9 @@ ledgerForm?.addEventListener("submit", (event) => {
   event.preventDefault();
   saveLedgerEntryFromForm();
 });
+ledgerLivingEditBtn?.addEventListener("click", () => toggleLedgerPickEdit("living"));
+ledgerFixedEditBtn?.addEventListener("click", () => toggleLedgerPickEdit("fixed"));
+ledgerFlexEditBtn?.addEventListener("click", () => toggleLedgerPickEdit("flex"));
 ledgerCalendarPrev?.addEventListener("click", () => shiftLedgerMonth(-1));
 ledgerCalendarNext?.addEventListener("click", () => shiftLedgerMonth(1));
 ledgerMonthSpendTab?.addEventListener("click", () => {

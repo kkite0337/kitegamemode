@@ -6998,13 +6998,18 @@ body:has(.shared-page:not([hidden])) {
   font-variant-numeric: tabular-nums;
 }
 
-.ledger-record-actions {
-  margin-top: 2px;
+.ledger-living-item.is-pickable,
+.ledger-spend-item.is-pickable {
+  cursor: pointer;
+  border-radius: 8px;
 }
 
-.ledger-spend-item .ledger-record-actions {
-  grid-column: 1 / -1;
-  align-self: center;
+.ledger-living-item.is-pickable:hover,
+.ledger-living-item.is-pickable:focus-visible,
+.ledger-spend-item.is-pickable:hover,
+.ledger-spend-item.is-pickable:focus-visible {
+  background: #f7f3ea;
+  outline: none;
 }
 
 .ledger-view-nav {
