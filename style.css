@@ -4536,7 +4536,8 @@ body:has(.shared-page:not([hidden])) {
 #calendar .calendar-header,
 #langCalendar .calendar-header,
 #devCalendar .calendar-header,
-#scheduleCalendar .calendar-header {
+#scheduleCalendar .calendar-header,
+#ledgerCalendar .calendar-header {
   margin-bottom: 6px;
 }
 
@@ -4791,14 +4792,16 @@ body:has(.shared-page:not([hidden])) {
 #calendar .calendar-weekdays,
 #langCalendar .calendar-weekdays,
 #devCalendar .calendar-weekdays,
-#scheduleCalendar .calendar-weekdays {
+#scheduleCalendar .calendar-weekdays,
+#ledgerCalendar .calendar-weekdays {
   margin-bottom: 2px;
 }
 
 #calendar .calendar-weekdays span,
 #langCalendar .calendar-weekdays span,
 #devCalendar .calendar-weekdays span,
-#scheduleCalendar .calendar-weekdays span {
+#scheduleCalendar .calendar-weekdays span,
+#ledgerCalendar .calendar-weekdays span {
   padding: 0;
 }
 
@@ -4806,7 +4809,8 @@ body:has(.shared-page:not([hidden])) {
 #langCalendar .calendar-cell,
 #devCalendar .calendar-cell,
 #workoutCalendarGrid .calendar-cell,
-#scheduleCalendar .calendar-cell {
+#scheduleCalendar .calendar-cell,
+#ledgerCalendar .calendar-cell {
   aspect-ratio: auto;
   height: 32px;
   border-radius: 8px;
@@ -6852,6 +6856,147 @@ body:has(.shared-page:not([hidden])) {
 
 #ledgerMemoInput {
   min-height: 96px;
+}
+
+@media (min-width: 761px) {
+  #ledgerView.home-main {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: start;
+  }
+
+  #ledgerView .home-right {
+    flex: none;
+    width: 100%;
+    max-width: none;
+  }
+
+  #ledgerView .side-panel {
+    flex: none;
+    width: auto;
+    min-width: 0;
+  }
+
+  #ledgerView #ledgerLivingBox {
+    flex: 0 0 auto;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    align-self: stretch;
+  }
+}
+
+@media (max-width: 760px) {
+  #ledgerView #ledgerCalendar {
+    width: min(320px, 100%);
+    max-width: 320px;
+    align-self: center;
+  }
+
+  #ledgerView #ledgerCalendar .calendar-cell {
+    aspect-ratio: auto;
+    height: 32px;
+  }
+
+  #ledgerView #ledgerLivingBox {
+    flex: 0 0 auto;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+.ledger-view-nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 16px 0;
+}
+
+.ledger-view-tab {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #a39a8c;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ledger-view-tab.is-active {
+  color: #222;
+}
+
+.ledger-view-tab:hover,
+.ledger-view-tab:focus-visible {
+  color: #222;
+  outline: none;
+}
+
+#ledgerCalendar .calendar-cell.has-living {
+  background: #c4ae5a;
+  color: #fff;
+  font-weight: 800;
+}
+
+#ledgerCalendar .calendar-cell.has-living.is-selected {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.95);
+}
+
+#ledgerLivingList {
+  gap: 0;
+}
+
+.ledger-living-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
+  border-bottom: 1px solid #f0e9dc;
+}
+
+.ledger-living-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.ledger-living-item:first-child {
+  padding-top: 2px;
+}
+
+.ledger-living-item__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ledger-living-item__title,
+.ledger-living-item__amount {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #222;
+  line-height: 1.4;
+}
+
+.ledger-living-item__title {
+  min-width: 0;
+  word-break: break-word;
+}
+
+.ledger-living-item__amount {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.ledger-living-item__meta {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #8a8174;
+  line-height: 1.4;
+  word-break: break-word;
 }
 
 .draft-list {

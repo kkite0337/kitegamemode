@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-585";
+      const BUILD = "20260301-586";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-585">
+  <link rel="stylesheet" href="style.css?v=20260301-586">
 </head>
 <body>
   <main class="app">
@@ -699,9 +699,48 @@
       </div>
 
       <div class="home-section" id="sectionLedger" hidden>
+        <div class="home-main home-main--calendar-left" id="ledgerView">
+          <div class="home-right" aria-label="가계부 캘린더">
+            <div class="calendar" id="ledgerCalendar" aria-label="가계부 캘린더">
+              <div class="calendar-header">
+                <button class="calendar-nav" type="button" id="ledgerCalendarPrev" aria-label="이전 달">‹</button>
+                <h1 class="calendar-title" id="ledgerCalendarTitle"></h1>
+                <button class="calendar-nav" type="button" id="ledgerCalendarNext" aria-label="다음 달">›</button>
+              </div>
+              <div class="calendar-weekdays" aria-hidden="true">
+                <span>일</span>
+                <span>월</span>
+                <span>화</span>
+                <span>수</span>
+                <span>목</span>
+                <span>금</span>
+                <span>토</span>
+              </div>
+              <div class="calendar-grid" id="ledgerCalendarGrid"></div>
+            </div>
+            <div class="side-panel__box side-panel__box--day-schedule" id="ledgerLivingBox">
+              <div class="side-box-head">
+                <h2 class="side-box-title" id="ledgerLivingTitle">생활비</h2>
+              </div>
+              <p class="day-detail__hint" id="ledgerLivingHint">이 날짜의 생활비가 없습니다.</p>
+              <div class="day-detail__content" id="ledgerLivingContent" hidden>
+                <div class="day-detail__list" id="ledgerLivingList"></div>
+              </div>
+            </div>
+          </div>
+          <aside class="side-panel" aria-label="가계부 패널">
+            <nav class="ledger-view-nav" id="ledgerViewNav" aria-label="가계부 보기">
+              <button class="ledger-view-tab is-active" type="button" id="ledgerMonthSpendTab" role="tab" aria-selected="true">지출</button>
+              <button class="ledger-view-tab" type="button" id="ledgerStatsTab" role="tab" aria-selected="false">통계</button>
+            </nav>
+          </aside>
+        </div>
         <div class="memo-view" id="ledgerFormView" hidden>
           <header class="memo-top">
             <button class="btn-text" type="button" id="ledgerFormBackBtn">닫기</button>
+            <div class="memo-actions">
+              <button class="btn-action is-strong" type="button" id="ledgerFormSaveBtn">저장</button>
+            </div>
           </header>
           <form class="memo-form" id="ledgerForm">
             <div class="memo-field">
@@ -1383,6 +1422,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="accounts.js?v=20260301-451"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-585"></script>
+  <script src="script.js?v=20260301-586"></script>
 </body>
 </html>
