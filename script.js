@@ -15576,6 +15576,173 @@ function ledgerStatsMajorId(entry) {
   return ledgerSpendGroupId(entry);
 }
 
+const LEDGER_DONUT_COLORS = ["#d97706", "#c4ae5a", "#8a8174", "#c2410c", "#5c574e", "#2563eb", "#b45309", "#a39a8c"];
+
+function ledgerPercentLabel(amount, total) {
+  if (!total || amount <= 0) {
+    return "0%";
+  }
+  const value = (amount / total) * 100;
+  if (value < 1) {
+    return "1% 미만";
+  }
+  return `${Math.round(value)}%`;
+}
+
+function ledgerStatsDonutParts(selection, entries, expenseGroups) {
+  const majorEntries = entries.filter((entry) => ledgerStatsMajorId(entry) === selection.majorId);
+  if (selection.minorId) {
+    const grouped = new Map();
+    majorEntries
+      .filter((entry) => entry.minorId === selection.minorId)
+      .forEach((entry) => {
+        const label = entry.title || "제목 없음";
+        grouped.set(label, (grouped.get(label) || 0) + (entry.amount || 0));
+      });
+    const slices = [...grouped.entries()]
+      .map(([label, amount]) => ({ label, amount }))
+      .filter((slice) => slice.amount > 0)
+      .sort((left, right) => right.amount - left.amount || left.label.localeCompare(right.label, "ko"));
+    return {
+      total: slices.reduce((sum, slice) => sum + slice.amount, 0),
+      slices,
+    };
+  }
+  const major = expenseGroups.find((group) => group.id === selection.majorId);
+  const grouped = new Map();
+  majorEntries.forEach((entry) => {
+    const key = entry.minorId || entry.minorLabel || "none";
+    const order = major ? major.items.findIndex((item) => item.id === entry.minorId) : -1;
+    const fromBook = major?.items.find((item) => item.id === entry.minorId);
+    const current = grouped.get(key) || {
+      label: fromBook?.label || entry.minorLabel || "기타",
+      amount: 0,
+      order,
+    };
+    current.amount += entry.amount || 0;
+    grouped.set(key, current);
+  });
+  const slices = [...grouped.values()]
+    .filter((slice) => slice.amount > 0)
+    .sort((left, right) => {
+      const leftRank = left.order === -1 ? 999 : left.order;
+      const rightRank = right.order === -1 ? 999 : right.order;
+      if (leftRank !== rightRank) {
+        return leftRank - rightRank;
+      }
+      return left.label.localeCompare(right.label, "ko");
+    });
+  return {
+    total: slices.reduce((sum, slice) => sum + slice.amount, 0),
+    slices,
+  };
+}
+
+function appendLedgerStatsDonut(panel, selection, entries, expenseGroups) {
+  const { total, slices } = ledgerStatsDonutParts(selection, entries, expenseGroups);
+  const detail = document.createElement("div");
+  detail.className = "ledger-stats-detail";
+  const box = document.createElement("section");
+  box.className = "side-panel__box ledger-donut-box";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 160 160");
+  svg.setAttribute("class", "ledger-donut-svg");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `총 ${total.toLocaleString("ko-KR")}`);
+  const cx = 80;
+  const cy = 80;
+  const radius = 70;
+  if (!slices.length) {
+    const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    ring.setAttribute("cx", String(cx));
+    ring.setAttribute("cy", String(cy));
+    ring.setAttribute("r", "54");
+    ring.setAttribute("fill", "none");
+    ring.setAttribute("stroke", "#efe8da");
+    ring.setAttribute("stroke-width", "28");
+    svg.appendChild(ring);
+  } else {
+    let angle = 0;
+    slices.forEach((slice, index) => {
+      const sweep = (slice.amount / total) * 360;
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", describeSlice(cx, cy, radius, angle, angle + sweep));
+      path.setAttribute("fill", LEDGER_DONUT_COLORS[index % LEDGER_DONUT_COLORS.length]);
+      path.style.cursor = "pointer";
+      path.addEventListener("pointerenter", (event) => showLedgerDonutTip(box, event, slice, total));
+      path.addEventListener("pointermove", (event) => moveLedgerDonutTip(box, event));
+      path.addEventListener("pointerleave", () => hideLedgerDonutTip(box));
+      svg.appendChild(path);
+      angle += sweep;
+    });
+  }
+  const hole = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  hole.setAttribute("cx", String(cx));
+  hole.setAttribute("cy", String(cy));
+  hole.setAttribute("r", "42");
+  hole.setAttribute("fill", "#fff");
+  svg.appendChild(hole);
+  const centerText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  const amountLabel = total.toLocaleString("ko-KR");
+  centerText.setAttribute("x", String(cx));
+  centerText.setAttribute("y", String(cy));
+  centerText.setAttribute("text-anchor", "middle");
+  centerText.setAttribute("dominant-baseline", "middle");
+  centerText.setAttribute("class", "ledger-donut-value");
+  centerText.style.fontSize = amountLabel.length > 8 ? "13px" : amountLabel.length > 6 ? "16px" : "20px";
+  centerText.textContent = amountLabel;
+  svg.appendChild(centerText);
+  const tip = document.createElement("div");
+  tip.className = "ledger-donut-tip";
+  tip.hidden = true;
+  const tipName = document.createElement("p");
+  tipName.className = "ledger-donut-tip__name";
+  const tipMeta = document.createElement("p");
+  tipMeta.className = "ledger-donut-tip__meta";
+  tip.append(tipName, tipMeta);
+  box.append(svg, tip);
+  detail.appendChild(box);
+  panel.appendChild(detail);
+}
+
+function showLedgerDonutTip(box, event, slice, total) {
+  const tip = box.querySelector(".ledger-donut-tip");
+  if (!tip) {
+    return;
+  }
+  tip.querySelector(".ledger-donut-tip__name").textContent = slice.label;
+  tip.querySelector(".ledger-donut-tip__meta").textContent =
+    `${slice.amount.toLocaleString("ko-KR")}  ${ledgerPercentLabel(slice.amount, total)}`;
+  tip.hidden = false;
+  moveLedgerDonutTip(box, event);
+}
+
+function moveLedgerDonutTip(box, event) {
+  const tip = box.querySelector(".ledger-donut-tip");
+  if (!tip || tip.hidden) {
+    return;
+  }
+  const bounds = box.getBoundingClientRect();
+  const tipBounds = tip.getBoundingClientRect();
+  let x = event.clientX - bounds.left + 12;
+  let y = event.clientY - bounds.top + 12;
+  if (x + tipBounds.width > bounds.width - 8) {
+    x = event.clientX - bounds.left - tipBounds.width - 12;
+  }
+  if (y + tipBounds.height > bounds.height - 8) {
+    y = event.clientY - bounds.top - tipBounds.height - 12;
+  }
+  tip.style.left = `${Math.max(8, x)}px`;
+  tip.style.top = `${Math.max(8, y)}px`;
+}
+
+function hideLedgerDonutTip(box) {
+  const tip = box.querySelector(".ledger-donut-tip");
+  if (tip) {
+    tip.hidden = true;
+  }
+}
+
 function renderLedgerStats() {
   if (!ledgerStatsPanel) {
     return;
@@ -15666,6 +15833,9 @@ function renderLedgerStats() {
     grid.appendChild(box);
   });
   ledgerStatsPanel.appendChild(grid);
+  if (ledgerStatsSelection?.majorId) {
+    appendLedgerStatsDonut(ledgerStatsPanel, ledgerStatsSelection, entries, expenseGroups);
+  }
 }
 
 function syncLedgerSideNav() {
