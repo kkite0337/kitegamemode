@@ -31,6 +31,8 @@ const ECONOMY_MONTH_TODOS_KEY = "kitegamemode-economy-month-todos";
 const LEDGER_CATEGORIES_KEY = "kitegamemode-ledger-categories";
 const LEDGER_TITLES_KEY = "kitegamemode-ledger-titles";
 const LEDGER_ENTRIES_KEY = "kitegamemode-ledger-entries";
+const LEDGER_LIVING_GOALS_KEY = "kitegamemode-ledger-living-goals";
+const LEDGER_LIVING_GOAL_DEFAULT = 10000;
 const LEDGER_TITLE_LIMIT = 10;
 const ECONOMY_ACHIEVE_GOALS_KEY = "kitegamemode-economy-achieve-goals";
 const LANGUAGE_MONTH_MEMO_KEY = "kitegamemode-language-month-memos";
@@ -231,6 +233,10 @@ const ledgerCalendarTitle = document.getElementById("ledgerCalendarTitle");
 const ledgerCalendarGrid = document.getElementById("ledgerCalendarGrid");
 const ledgerCalendarPrev = document.getElementById("ledgerCalendarPrev");
 const ledgerCalendarNext = document.getElementById("ledgerCalendarNext");
+const ledgerLivingGoalEditBtn = document.getElementById("ledgerLivingGoalEditBtn");
+const ledgerLivingGoalPercent = document.getElementById("ledgerLivingGoalPercent");
+const ledgerLivingGoalCount = document.getElementById("ledgerLivingGoalCount");
+const ledgerLivingGoalBar = document.getElementById("ledgerLivingGoalBar");
 const ledgerLivingTitle = document.getElementById("ledgerLivingTitle");
 const ledgerLivingHint = document.getElementById("ledgerLivingHint");
 const ledgerLivingContent = document.getElementById("ledgerLivingContent");
@@ -609,6 +615,7 @@ let ledgerViewYear = new Date().getFullYear();
 let ledgerViewMonth = new Date().getMonth();
 let selectedLedgerDateKey = null;
 let ledgerSideView = "spend";
+let ledgerLivingGoalEdit = false;
 let langMemoLoadedMonth = "";
 let langDayTodoEditMode = false;
 let langDayTodoDraft = null;
@@ -838,6 +845,7 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   LEDGER_CATEGORIES_KEY,
   LEDGER_TITLES_KEY,
   LEDGER_ENTRIES_KEY,
+  LEDGER_LIVING_GOALS_KEY,
   ECONOMY_ACHIEVE_GOALS_KEY,
   LANGUAGE_MONTH_MEMO_KEY,
   LANGUAGE_DAY_TODOS_KEY,
@@ -2477,6 +2485,7 @@ function setActiveSection(section) {
     closeLedgerMenuSheet();
     closeLedgerCategorySheet();
     closeLedgerTitleSheet();
+    ledgerLivingGoalEdit = false;
   }
 
   if (activeSection !== "workout" && workoutFormView && !workoutFormView.hidden) {
@@ -3580,6 +3589,7 @@ function collectPersonalHomeState() {
     ledgerCategories: loadLedgerBook(),
     ledgerTitles: loadLedgerTitles(),
     ledgerEntries: loadLedgerEntries(),
+    ledgerLivingGoals: loadLedgerLivingGoals(),
     languageEntries: loadLanguageEntries(),
     languageDrafts: readJson(LANGUAGE_DRAFTS_KEY, []),
     languageMonthMemos,
@@ -3630,6 +3640,7 @@ function applyPersonalHomeState(payload) {
     writePersonalStorageKey(LEDGER_CATEGORIES_KEY, next.ledgerCategories);
     writePersonalStorageKey(LEDGER_TITLES_KEY, next.ledgerTitles);
     writePersonalStorageKey(LEDGER_ENTRIES_KEY, next.ledgerEntries);
+    writePersonalStorageKey(LEDGER_LIVING_GOALS_KEY, next.ledgerLivingGoals);
     writePersonalStorageKey(LANGUAGE_ENTRIES_KEY, next.languageEntries);
     writePersonalStorageKey(LANGUAGE_DRAFTS_KEY, next.languageDrafts);
     writePersonalStorageKey(LANGUAGE_MONTH_MEMO_KEY, next.languageMonthMemos);
@@ -3749,6 +3760,10 @@ function normalizePersonalHomePayload(raw) {
       source.ledgerEntries == null
         ? loadLedgerEntries()
         : normalizeLedgerEntries(source.ledgerEntries),
+    ledgerLivingGoals:
+      source.ledgerLivingGoals == null
+        ? loadLedgerLivingGoals()
+        : normalizeLedgerLivingGoals(source.ledgerLivingGoals),
     languageEntries: personalHomeArray(source.languageEntries).filter(
       (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
     ),
@@ -15569,6 +15584,104 @@ function syncLedgerSideNav() {
   renderLedgerSpend();
 }
 
+function normalizeLedgerLivingGoals(raw) {
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const next = {};
+  Object.keys(source).forEach((key) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) {
+      return;
+    }
+    const digits = String(source[key] ?? "")
+      .replace(/[^\d]/g, "")
+      .slice(0, 12);
+    if (!digits) {
+      return;
+    }
+    next[key] = Number(digits);
+  });
+  return next;
+}
+
+function loadLedgerLivingGoals() {
+  return normalizeLedgerLivingGoals(readJson(LEDGER_LIVING_GOALS_KEY, {}));
+}
+
+function saveLedgerLivingGoals(goals) {
+  return writeJson(LEDGER_LIVING_GOALS_KEY, normalizeLedgerLivingGoals(goals));
+}
+
+function ledgerLivingGoalForDate(key) {
+  const stored = loadLedgerLivingGoals()[key];
+  return Number.isInteger(stored) ? stored : LEDGER_LIVING_GOAL_DEFAULT;
+}
+
+function ledgerLivingSpent(key) {
+  return ledgerLivingEntriesForDate(key).reduce((sum, entry) => sum + (entry.amount || 0), 0);
+}
+
+function saveLedgerLivingGoalFromEditor() {
+  const input = ledgerLivingGoalCount?.querySelector(".ledger-goal-input");
+  const digits = String(input?.value || "")
+    .replace(/[^\d]/g, "")
+    .slice(0, 12);
+  if (!digits) {
+    showToast("목표 생활비를 입력해 주세요");
+    return;
+  }
+  const key = ensureSelectedLedgerDateKey();
+  const goals = loadLedgerLivingGoals();
+  goals[key] = Number(digits);
+  if (!saveLedgerLivingGoals(goals)) {
+    return;
+  }
+  ledgerLivingGoalEdit = false;
+  renderLedgerLivingGoal();
+  showToast("목표 생활비를 저장했습니다");
+}
+
+function renderLedgerLivingGoal() {
+  if (!ledgerLivingGoalPercent || !ledgerLivingGoalCount || !ledgerLivingGoalBar) {
+    return;
+  }
+  const key = ensureSelectedLedgerDateKey();
+  const spent = ledgerLivingSpent(key);
+  const goal = ledgerLivingGoalForDate(key);
+  const percent = goal ? Math.round((spent / goal) * 100) : 0;
+  ledgerLivingGoalPercent.textContent = String(percent);
+  ledgerLivingGoalBar.style.width = `${Math.min(percent, 100)}%`;
+  if (ledgerLivingGoalEditBtn) {
+    ledgerLivingGoalEditBtn.textContent = ledgerLivingGoalEdit ? "저장" : "수정";
+  }
+  if (!ledgerLivingGoalEdit) {
+    ledgerLivingGoalCount.textContent = `${spent.toLocaleString("ko-KR")} / ${goal.toLocaleString("ko-KR")}`;
+    return;
+  }
+  ledgerLivingGoalCount.replaceChildren();
+  ledgerLivingGoalCount.append(`${spent.toLocaleString("ko-KR")} / `);
+  const input = document.createElement("input");
+  input.type = "text";
+  input.inputMode = "numeric";
+  input.className = "workout-goal-input ledger-goal-input";
+  input.value = formatLedgerAmount(goal);
+  input.setAttribute("aria-label", "목표 생활비");
+  input.addEventListener("input", () => {
+    const next = formatLedgerAmount(input.value);
+    if (input.value !== next) {
+      input.value = next;
+    }
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      saveLedgerLivingGoalFromEditor();
+    } else if (event.key === "Escape") {
+      ledgerLivingGoalEdit = false;
+      renderLedgerLivingGoal();
+    }
+  });
+  ledgerLivingGoalCount.append(input);
+}
+
 function renderLedgerLivingList() {
   if (!ledgerLivingTitle || !ledgerLivingHint || !ledgerLivingContent || !ledgerLivingList) {
     return;
@@ -15578,6 +15691,7 @@ function renderLedgerLivingList() {
   ledgerLivingTitle.textContent = `${selectedDate.getDate()}일의 생활비`;
   const entries = ledgerLivingEntriesForDate(key);
   if (!entries.length) {
+    ledgerLivingHint.textContent = "이 날짜에 사용한 생활비가 없습니다.";
     ledgerLivingHint.hidden = false;
     ledgerLivingContent.hidden = true;
     ledgerLivingList.replaceChildren();
@@ -15668,6 +15782,7 @@ function renderLedgerCalendar() {
   }
 
   syncLedgerSideNav();
+  renderLedgerLivingGoal();
   renderLedgerLivingList();
 }
 
@@ -16045,6 +16160,17 @@ ledgerFormSaveBtn?.addEventListener("click", () => saveLedgerEntryFromForm());
 ledgerForm?.addEventListener("submit", (event) => {
   event.preventDefault();
   saveLedgerEntryFromForm();
+});
+ledgerLivingGoalEditBtn?.addEventListener("click", () => {
+  if (!ledgerLivingGoalEdit) {
+    ledgerLivingGoalEdit = true;
+    renderLedgerLivingGoal();
+    const field = ledgerLivingGoalCount?.querySelector(".ledger-goal-input");
+    field?.focus();
+    field?.select();
+    return;
+  }
+  saveLedgerLivingGoalFromEditor();
 });
 ledgerCalendarPrev?.addEventListener("click", () => shiftLedgerMonth(-1));
 ledgerCalendarNext?.addEventListener("click", () => shiftLedgerMonth(1));

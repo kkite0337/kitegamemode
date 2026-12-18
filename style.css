@@ -6915,6 +6915,7 @@ body:has(.shared-page:not([hidden])) {
     min-width: 0;
   }
 
+  #ledgerView #ledgerLivingGoalBox,
   #ledgerView #ledgerLivingBox {
     flex: 0 0 auto;
     width: 100%;
@@ -6936,11 +6937,17 @@ body:has(.shared-page:not([hidden])) {
     height: 32px;
   }
 
+  #ledgerView #ledgerLivingGoalBox,
   #ledgerView #ledgerLivingBox {
     flex: 0 0 auto;
+    width: 100%;
     max-height: none;
     overflow: visible;
   }
+}
+
+.ledger-goal-input {
+  width: 96px;
 }
 
 .ledger-view-nav {
