@@ -619,6 +619,7 @@ let ledgerViewMonth = new Date().getMonth();
 let selectedLedgerDateKey = null;
 let ledgerSideView = "spend";
 let ledgerStatsSelection = null;
+const ledgerStatsOpen = new Set();
 let ledgerLivingGoalEdit = false;
 let ledgerEntryEditScope = "";
 let langMemoLoadedMonth = "";
@@ -15787,12 +15788,31 @@ function ledgerStatsDonutParts(selection, entries, expenseGroups) {
   };
 }
 
+function ledgerDonutHeading(selection, entries, expenseGroups) {
+  const major = expenseGroups.find((group) => group.id === selection.majorId);
+  const majorLabel = major?.label || "";
+  if (!selection.minorId) {
+    return `${majorLabel} 지출`;
+  }
+  const minor = major?.items.find((item) => item.id === selection.minorId);
+  const fromEntry = entries.find((entry) => entry.minorId === selection.minorId);
+  const minorLabel = minor?.label || fromEntry?.minorLabel || "";
+  return `${majorLabel}-${minorLabel} 지출`;
+}
+
 function appendLedgerStatsDonut(panel, selection, entries, expenseGroups) {
   const { total, slices } = ledgerStatsDonutParts(selection, entries, expenseGroups);
   const detail = document.createElement("div");
   detail.className = "ledger-stats-detail";
   const box = document.createElement("section");
   box.className = "side-panel__box ledger-donut-box";
+  const head = document.createElement("div");
+  head.className = "side-box-head";
+  const heading = document.createElement("h2");
+  heading.className = "side-box-title";
+  heading.textContent = ledgerDonutHeading(selection, entries, expenseGroups);
+  head.appendChild(heading);
+  box.appendChild(head);
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 160 160");
   svg.setAttribute("class", "ledger-donut-svg");
@@ -15849,7 +15869,26 @@ function appendLedgerStatsDonut(panel, selection, entries, expenseGroups) {
   const tipMeta = document.createElement("p");
   tipMeta.className = "ledger-donut-tip__meta";
   tip.append(tipName, tipMeta);
-  box.append(svg, tip);
+  const legend = document.createElement("div");
+  legend.className = "chart-legend ledger-donut-legend";
+  slices.forEach((slice, index) => {
+    const row = document.createElement("div");
+    row.className = "chart-legend__row";
+    const left = document.createElement("span");
+    left.className = "chart-legend__name";
+    const dot = document.createElement("span");
+    dot.className = "category-dot";
+    dot.style.background = LEDGER_DONUT_COLORS[index % LEDGER_DONUT_COLORS.length];
+    const name = document.createElement("span");
+    name.textContent = slice.label;
+    left.append(dot, name);
+    const right = document.createElement("span");
+    right.className = "chart-legend__value";
+    right.textContent = `${slice.amount.toLocaleString("ko-KR")} · ${ledgerPercentLabel(slice.amount, total)}`;
+    row.append(left, right);
+    legend.appendChild(row);
+  });
+  box.append(svg, tip, legend);
   detail.appendChild(box);
   panel.appendChild(detail);
 }
@@ -15943,6 +15982,27 @@ function renderLedgerStats() {
     const total = minors.reduce((sum, item) => sum + item.amount, 0);
     const box = document.createElement("section");
     box.className = "side-panel__box ledger-stats-box";
+    box.classList.toggle("is-open", ledgerStatsOpen.has(majorId));
+    const majorLine = document.createElement("div");
+    majorLine.className = "ledger-stats-major";
+    const fold = document.createElement("button");
+    fold.type = "button";
+    fold.className = "ledger-stats-fold";
+    const opened = ledgerStatsOpen.has(majorId);
+    fold.setAttribute("aria-expanded", opened ? "true" : "false");
+    fold.setAttribute("aria-label", opened ? `${label} 접기` : `${label} 펼치기`);
+    const mark = document.createElement("span");
+    mark.className = "ledger-stats-fold__mark";
+    mark.setAttribute("aria-hidden", "true");
+    fold.appendChild(mark);
+    fold.addEventListener("click", () => {
+      if (ledgerStatsOpen.has(majorId)) {
+        ledgerStatsOpen.delete(majorId);
+      } else {
+        ledgerStatsOpen.add(majorId);
+      }
+      renderLedgerStats();
+    });
     const majorButton = document.createElement("button");
     majorButton.type = "button";
     majorButton.className = "ledger-stats-row ledger-stats-row--major";
@@ -15959,7 +16019,10 @@ function renderLedgerStats() {
       ledgerStatsSelection = { majorId, minorId: "" };
       renderLedgerStats();
     });
-    box.appendChild(majorButton);
+    majorLine.append(fold, majorButton);
+    box.appendChild(majorLine);
+    const minorList = document.createElement("div");
+    minorList.className = "ledger-stats-minors";
     minors.forEach((item) => {
       const button = document.createElement("button");
       button.type = "button";
@@ -15977,8 +16040,9 @@ function renderLedgerStats() {
         ledgerStatsSelection = { majorId, minorId: item.id };
         renderLedgerStats();
       });
-      box.appendChild(button);
+      minorList.appendChild(button);
     });
+    box.appendChild(minorList);
     grid.appendChild(box);
   });
   ledgerStatsPanel.appendChild(grid);
