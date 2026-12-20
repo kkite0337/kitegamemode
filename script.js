@@ -33,6 +33,8 @@ const LEDGER_TITLES_KEY = "kitegamemode-ledger-titles";
 const LEDGER_ENTRIES_KEY = "kitegamemode-ledger-entries";
 const HEALTH_ROUTINE_ITEMS_KEY = "kitegamemode-health-routine-items";
 const HEALTH_ROUTINE_CHECKS_KEY = "kitegamemode-health-routine-checks";
+const HEALTH_SUPPLEMENT_ITEMS_KEY = "kitegamemode-health-supplement-items";
+const HEALTH_SUPPLEMENT_CHECKS_KEY = "kitegamemode-health-supplement-checks";
 const LEDGER_TITLE_LIMIT = 10;
 const ECONOMY_ACHIEVE_GOALS_KEY = "kitegamemode-economy-achieve-goals";
 const LANGUAGE_MONTH_MEMO_KEY = "kitegamemode-language-month-memos";
@@ -627,6 +629,8 @@ let ledgerSideView = "stats";
 let healthViewMonday = null;
 let healthRoutineEditMode = false;
 let healthRoutineDraft = null;
+let healthSupplementEditMode = false;
+let healthSupplementDraft = null;
 let ledgerStatsSelection = null;
 let ledgerStatsWeek = 0;
 const ledgerStatsOpen = new Set();
@@ -863,6 +867,8 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   LEDGER_ENTRIES_KEY,
   HEALTH_ROUTINE_ITEMS_KEY,
   HEALTH_ROUTINE_CHECKS_KEY,
+  HEALTH_SUPPLEMENT_ITEMS_KEY,
+  HEALTH_SUPPLEMENT_CHECKS_KEY,
   ECONOMY_ACHIEVE_GOALS_KEY,
   LANGUAGE_MONTH_MEMO_KEY,
   LANGUAGE_DAY_TODOS_KEY,
@@ -2511,6 +2517,7 @@ function setActiveSection(section) {
 
   if (activeSection !== "health") {
     saveHealthRoutineEdit({ silent: true });
+    saveHealthSupplementEdit({ silent: true });
   }
 
   if (activeSection !== "workout" && workoutFormView && !workoutFormView.hidden) {
@@ -3623,6 +3630,8 @@ function collectPersonalHomeState() {
     ledgerEntries: loadLedgerEntries(),
     healthRoutineItems: loadHealthRoutineItems(),
     healthRoutineChecks: loadHealthRoutineChecks(),
+    healthSupplementItems: loadHealthSupplementItems(),
+    healthSupplementChecks: loadHealthSupplementChecks(),
     languageEntries: loadLanguageEntries(),
     languageDrafts: readJson(LANGUAGE_DRAFTS_KEY, []),
     languageMonthMemos,
@@ -3675,6 +3684,8 @@ function applyPersonalHomeState(payload) {
     writePersonalStorageKey(LEDGER_ENTRIES_KEY, next.ledgerEntries);
     writePersonalStorageKey(HEALTH_ROUTINE_ITEMS_KEY, next.healthRoutineItems);
     writePersonalStorageKey(HEALTH_ROUTINE_CHECKS_KEY, next.healthRoutineChecks);
+    writePersonalStorageKey(HEALTH_SUPPLEMENT_ITEMS_KEY, next.healthSupplementItems);
+    writePersonalStorageKey(HEALTH_SUPPLEMENT_CHECKS_KEY, next.healthSupplementChecks);
     writePersonalStorageKey(LANGUAGE_ENTRIES_KEY, next.languageEntries);
     writePersonalStorageKey(LANGUAGE_DRAFTS_KEY, next.languageDrafts);
     writePersonalStorageKey(LANGUAGE_MONTH_MEMO_KEY, next.languageMonthMemos);
@@ -3802,6 +3813,14 @@ function normalizePersonalHomePayload(raw) {
       source.healthRoutineChecks == null
         ? loadHealthRoutineChecks()
         : normalizeHealthRoutineChecks(source.healthRoutineChecks),
+    healthSupplementItems:
+      source.healthSupplementItems == null
+        ? loadHealthSupplementItems()
+        : normalizeHealthSupplementItems(source.healthSupplementItems),
+    healthSupplementChecks:
+      source.healthSupplementChecks == null
+        ? loadHealthSupplementChecks()
+        : normalizeHealthRoutineChecks(source.healthSupplementChecks),
     languageEntries: personalHomeArray(source.languageEntries).filter(
       (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
     ),
@@ -15113,7 +15132,7 @@ function saveHealthRoutineEdit({ silent = false } = {}) {
     renderHealthPage();
   }
   if (!silent) {
-    showToast("루틴을 저장했습니다");
+    showToast("식사를 저장했습니다");
   }
 }
 
@@ -15250,7 +15269,7 @@ function renderHealthPage() {
       input.dataset.itemId = item.id;
       input.value = item.label;
       input.maxLength = 40;
-      input.setAttribute("aria-label", "루틴 이름");
+      input.setAttribute("aria-label", "식사 이름");
       input.addEventListener("mousedown", (event) => {
         event.stopPropagation();
       });
@@ -15299,6 +15318,259 @@ function renderHealthPage() {
   });
 
   matrixEl.appendChild(matrix);
+  renderHealthSupplementMatrix();
+}
+
+function normalizeHealthSupplementItems(raw) {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return raw
+    .filter((item) => item && typeof item === "object" && typeof item.id === "string")
+    .map((item) => ({
+      id: item.id,
+      slot: scheduleMealSlot(item.slot) ? item.slot : "",
+      label: typeof item.label === "string" ? item.label : "",
+    }));
+}
+
+function loadHealthSupplementItems() {
+  return normalizeHealthSupplementItems(readJson(HEALTH_SUPPLEMENT_ITEMS_KEY, []));
+}
+
+function saveHealthSupplementItems(items) {
+  return writeJson(HEALTH_SUPPLEMENT_ITEMS_KEY, normalizeHealthSupplementItems(items));
+}
+
+function loadHealthSupplementChecks() {
+  return normalizeHealthRoutineChecks(readJson(HEALTH_SUPPLEMENT_CHECKS_KEY, {}));
+}
+
+function saveHealthSupplementChecks(checks) {
+  return writeJson(HEALTH_SUPPLEMENT_CHECKS_KEY, normalizeHealthRoutineChecks(checks));
+}
+
+function healthSupplementItemsForView() {
+  if (healthSupplementEditMode && healthSupplementDraft) {
+    return healthSupplementDraft;
+  }
+  return loadHealthSupplementItems();
+}
+
+function syncHealthSupplementDraftFromDom() {
+  if (!healthSupplementEditMode || !healthSupplementDraft) {
+    return;
+  }
+  const matrix = document.getElementById("healthSupplementMatrix");
+  if (!matrix) {
+    return;
+  }
+  const labels = new Map();
+  matrix.querySelectorAll(".routine-matrix__input").forEach((input) => {
+    if (input.dataset.itemId) {
+      labels.set(input.dataset.itemId, String(input.value || ""));
+    }
+  });
+  healthSupplementDraft = healthSupplementDraft.map((item) => ({
+    ...item,
+    label: labels.has(item.id) ? labels.get(item.id) : item.label,
+  }));
+}
+
+function setHealthSupplementButtons() {
+  const addBtn = document.getElementById("healthSupplementAddBtn");
+  const editBtn = document.getElementById("healthSupplementEditBtn");
+  const saveBtn = document.getElementById("healthSupplementSaveBtn");
+  if (addBtn) {
+    addBtn.hidden = !healthSupplementEditMode;
+  }
+  if (editBtn) {
+    editBtn.hidden = healthSupplementEditMode;
+  }
+  if (saveBtn) {
+    saveBtn.hidden = !healthSupplementEditMode;
+  }
+}
+
+function enterHealthSupplementEdit() {
+  healthSupplementDraft = loadHealthSupplementItems().map((item) => ({ ...item }));
+  healthSupplementEditMode = true;
+  setHealthSupplementButtons();
+  renderHealthSupplementMatrix();
+}
+
+function addHealthSupplementItem() {
+  if (!healthSupplementEditMode) {
+    enterHealthSupplementEdit();
+  } else {
+    syncHealthSupplementDraftFromDom();
+  }
+  healthSupplementDraft.push({
+    id: `health-supplement-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    slot: "",
+    label: "",
+  });
+  renderHealthSupplementMatrix();
+  const inputs = document.querySelectorAll("#healthSupplementMatrix .routine-matrix__input");
+  const last = inputs[inputs.length - 1];
+  last?.focus();
+}
+
+function saveHealthSupplementEdit({ silent = false } = {}) {
+  if (!healthSupplementEditMode) {
+    return;
+  }
+  syncHealthSupplementDraftFromDom();
+  const items = (healthSupplementDraft || [])
+    .map((item) => ({
+      id: item.id,
+      slot: scheduleMealSlot(item.slot) ? item.slot : "",
+      label: String(item.label || "").trim(),
+    }))
+    .filter((item) => item.label);
+  saveHealthSupplementItems(items);
+  healthSupplementDraft = null;
+  healthSupplementEditMode = false;
+  setHealthSupplementButtons();
+  if (activeSection === "health") {
+    renderHealthSupplementMatrix();
+  }
+  if (!silent) {
+    showToast("영양제를 저장했습니다");
+  }
+}
+
+function renderHealthSupplementMatrix() {
+  const matrixEl = document.getElementById("healthSupplementMatrix");
+  if (!matrixEl) {
+    return;
+  }
+  if (!healthViewMonday) {
+    healthViewMonday = startOfWeekMonday(todayDate());
+  }
+  setHealthSupplementButtons();
+  const days = weekDateList(healthViewMonday);
+  const today = todayDate();
+  const checks = loadHealthSupplementChecks();
+  const items = healthSupplementItemsForView();
+  matrixEl.replaceChildren();
+
+  const matrix = document.createElement("div");
+  matrix.className = "routine-matrix";
+  matrix.classList.toggle("is-editing", healthSupplementEditMode);
+
+  const head = document.createElement("div");
+  head.className = "routine-matrix__head";
+  const emojiSpacer = document.createElement("span");
+  emojiSpacer.setAttribute("aria-hidden", "true");
+  const nameSpacer = document.createElement("span");
+  nameSpacer.className = "routine-matrix__spacer";
+  head.append(emojiSpacer, nameSpacer);
+  days.forEach((day, index) => {
+    const label = document.createElement("span");
+    label.className = "routine-matrix__day";
+    if (sameDay(day, today)) {
+      label.classList.add("is-today");
+    }
+    const dateNum = document.createElement("span");
+    dateNum.className = "routine-matrix__date";
+    dateNum.textContent = String(day.getDate());
+    const weekday = document.createElement("span");
+    weekday.className = "routine-matrix__weekday";
+    weekday.textContent = ROUTINE_DAY_LABELS[index];
+    label.append(dateNum, weekday);
+    head.appendChild(label);
+  });
+  matrix.appendChild(head);
+
+  items.forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "routine-matrix__row";
+    row.dataset.itemId = item.id;
+    if (healthSupplementEditMode) {
+      const slots = document.createElement("div");
+      slots.className = "meal-item__slots health-supp-slots";
+      SCHEDULE_MEAL_SLOTS.forEach((slot) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "meal-slot";
+        if (item.slot === slot.id) {
+          button.classList.add("is-selected");
+        }
+        button.textContent = slot.emoji;
+        button.setAttribute("aria-label", slot.label);
+        button.addEventListener("click", () => {
+          syncHealthSupplementDraftFromDom();
+          const current = healthSupplementDraft?.find((entry) => entry.id === item.id);
+          if (current) {
+            current.slot = slot.id;
+          }
+          renderHealthSupplementMatrix();
+          const input = document.querySelector(
+            `#healthSupplementMatrix .routine-matrix__input[data-item-id="${item.id}"]`,
+          );
+          input?.focus();
+        });
+        slots.appendChild(button);
+      });
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "routine-matrix__input";
+      input.dataset.itemId = item.id;
+      input.value = item.label;
+      input.maxLength = 40;
+      input.placeholder = "항목명";
+      input.setAttribute("aria-label", "영양제 이름");
+      row.append(slots, input);
+    } else {
+      const emoji = document.createElement("span");
+      emoji.className = "meal-item__emoji";
+      emoji.textContent = scheduleMealSlot(item.slot)?.emoji || "";
+      const name = document.createElement("p");
+      name.className = "routine-matrix__label";
+      name.textContent = item.label;
+      row.append(emoji, name);
+    }
+
+    days.forEach((day) => {
+      const dayKey = dateKey(day);
+      const checked = Boolean(checks[dayKey]?.[item.id]);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "routine-check";
+      button.textContent = "✓";
+      button.setAttribute(
+        "aria-label",
+        `${item.label || "영양제"} ${day.getMonth() + 1}/${day.getDate()}`,
+      );
+      button.setAttribute("aria-pressed", checked ? "true" : "false");
+      if (checked) {
+        button.classList.add("is-done");
+      }
+      if (sameDay(day, today)) {
+        button.classList.add("is-today");
+      }
+      button.addEventListener("click", () => {
+        if (healthSupplementEditMode) {
+          syncHealthSupplementDraftFromDom();
+        }
+        const next = loadHealthSupplementChecks();
+        const dayChecks = { ...(next[dayKey] || {}) };
+        if (checked) {
+          delete dayChecks[item.id];
+        } else {
+          dayChecks[item.id] = true;
+        }
+        next[dayKey] = dayChecks;
+        saveHealthSupplementChecks(next);
+        renderHealthSupplementMatrix();
+      });
+      row.appendChild(button);
+    });
+    matrix.appendChild(row);
+  });
+
+  matrixEl.appendChild(matrix);
 }
 
 function shiftHealthWeek(delta) {
@@ -15307,6 +15579,9 @@ function shiftHealthWeek(delta) {
   }
   if (healthRoutineEditMode) {
     syncHealthRoutineDraftFromDom();
+  }
+  if (healthSupplementEditMode) {
+    syncHealthSupplementDraftFromDom();
   }
   const next = new Date(healthViewMonday);
   next.setDate(next.getDate() + delta * 7);
@@ -15324,6 +15599,9 @@ document.getElementById("healthWeekNext")?.addEventListener("click", () => shift
 document.getElementById("healthRoutineEditBtn")?.addEventListener("click", enterHealthRoutineEdit);
 document.getElementById("healthRoutineAddBtn")?.addEventListener("click", addHealthRoutineItem);
 document.getElementById("healthRoutineSaveBtn")?.addEventListener("click", () => saveHealthRoutineEdit());
+document.getElementById("healthSupplementEditBtn")?.addEventListener("click", enterHealthSupplementEdit);
+document.getElementById("healthSupplementAddBtn")?.addEventListener("click", addHealthSupplementItem);
+document.getElementById("healthSupplementSaveBtn")?.addEventListener("click", () => saveHealthSupplementEdit());
 addMemoBtn.addEventListener("click", () => openMemoForm());
 langDayAddBtn?.addEventListener("click", openLangDayAdd);
 langDayEditBtn?.addEventListener("click", () => {
