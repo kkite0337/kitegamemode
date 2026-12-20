@@ -1639,7 +1639,7 @@ body:has(.shared-page:not([hidden])) {
 
 @media (min-width: 761px) {
   .health-columns {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: calc((100% - 16px) * 1.35 / 2.07) minmax(0, 1fr);
   }
 }
 
