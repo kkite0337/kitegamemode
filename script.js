@@ -631,6 +631,7 @@ let healthRoutineEditMode = false;
 let healthRoutineDraft = null;
 let healthSupplementEditMode = false;
 let healthSupplementDraft = null;
+let healthMealDateKey = "";
 let ledgerStatsSelection = null;
 let ledgerStatsWeek = 0;
 const ledgerStatsOpen = new Set();
@@ -2498,7 +2499,6 @@ function setActiveSection(section) {
     flushScheduleTodos();
     flushScheduleDayTodos();
     flushScheduleWeekTodos();
-    flushScheduleMeals();
     closeScheduleDayTodoMove();
     closeScheduleWeekTodoMove();
     if (scheduleFormView && !scheduleFormView.hidden) {
@@ -2518,6 +2518,7 @@ function setActiveSection(section) {
   if (activeSection !== "health") {
     saveHealthRoutineEdit({ silent: true });
     saveHealthSupplementEdit({ silent: true });
+    flushScheduleMeals();
   }
 
   if (activeSection !== "workout" && workoutFormView && !workoutFormView.hidden) {
@@ -2542,7 +2543,6 @@ function setActiveSection(section) {
     renderScheduleTodoList();
     renderScheduleWeekTodoList();
     renderScheduleDayTodoList();
-    renderScheduleMealList();
   }
 
   if (activeSection === "economy") {
@@ -2579,6 +2579,7 @@ function setActiveSection(section) {
   if (activeSection === "health") {
     if (previousSection !== "health") {
       healthViewMonday = startOfWeekMonday(todayDate());
+      healthMealDateKey = dateKey(todayDate());
     }
     renderHealthPage();
   }
@@ -3871,7 +3872,6 @@ function refreshPersonalUiFromStorage() {
     renderScheduleCalendar();
     renderScheduleTodoList();
     renderScheduleDayTodoList();
-    renderScheduleMealList();
     return;
   }
   if (activeSection === "routine") {
@@ -3900,6 +3900,7 @@ function refreshPersonalUiFromStorage() {
   }
   if (activeSection === "health") {
     renderHealthPage();
+    renderScheduleMealList();
   }
 }
 
@@ -8303,6 +8304,13 @@ function viewedScheduleDayTodoKey() {
   return ensureScheduleSelectedDateKey();
 }
 
+function viewedHealthMealKey() {
+  if (!healthMealDateKey) {
+    healthMealDateKey = dateKey(todayDate());
+  }
+  return healthMealDateKey;
+}
+
 function currentScheduleDayLanes() {
   if (scheduleDayTodoEditMode && scheduleDayTodoDraft?.basic) {
     return scheduleDayTodoDraft;
@@ -8895,14 +8903,14 @@ function currentScheduleMeals() {
   if (scheduleMealEditMode && Array.isArray(scheduleMealDraft)) {
     return scheduleMealDraft;
   }
-  return mealsForDate(viewedScheduleDayTodoKey());
+  return mealsForDate(viewedHealthMealKey());
 }
 
 function renderScheduleMealList() {
   if (!scheduleMealList || !scheduleMealTitle) {
     return;
   }
-  const viewKey = viewedScheduleDayTodoKey();
+  const viewKey = viewedHealthMealKey();
   if (scheduleMealLoadedDate && scheduleMealLoadedDate !== viewKey) {
     flushScheduleMeals();
   }
@@ -8981,7 +8989,7 @@ function renderScheduleMealList() {
 }
 
 function addScheduleMealItem() {
-  const viewKey = viewedScheduleDayTodoKey();
+  const viewKey = viewedHealthMealKey();
   if (!scheduleMealEditMode || scheduleMealLoadedDate !== viewKey) {
     scheduleMealDraft = mealsForDate(viewKey).map((item) => ({ ...item }));
     scheduleMealLoadedDate = viewKey;
@@ -9003,7 +9011,7 @@ function saveScheduleMealsFromEditor() {
     return;
   }
   syncScheduleMealDraftFromDom();
-  const key = scheduleMealLoadedDate || viewedScheduleDayTodoKey();
+  const key = scheduleMealLoadedDate || viewedHealthMealKey();
   const saved = scheduleMealDraft
     .map((item) => normalizeScheduleMealItem(item))
     .filter((item) => item && item.slot && item.text);
@@ -9664,8 +9672,10 @@ function refreshScheduleDayTodoForClock() {
     }
   }
   renderScheduleDayTodoList();
-  renderScheduleMealList();
   renderScheduleWeekTodoList();
+  if (activeSection === "health") {
+    renderScheduleMealList();
+  }
 }
 
 function startScheduleDayTodoWatcher() {
@@ -10286,7 +10296,6 @@ function renderScheduleCalendar() {
   renderScheduleTodoList();
   renderScheduleWeekTodoList();
   renderScheduleDayTodoList();
-  renderScheduleMealList();
   renderScheduleWeekRoutine();
 }
 
@@ -15236,19 +15245,7 @@ function renderHealthPage() {
   headSpacer.className = "routine-matrix__spacer";
   head.appendChild(headSpacer);
   days.forEach((day, index) => {
-    const label = document.createElement("span");
-    label.className = "routine-matrix__day";
-    if (sameDay(day, today)) {
-      label.classList.add("is-today");
-    }
-    const dateNum = document.createElement("span");
-    dateNum.className = "routine-matrix__date";
-    dateNum.textContent = String(day.getDate());
-    const weekday = document.createElement("span");
-    weekday.className = "routine-matrix__weekday";
-    weekday.textContent = ROUTINE_DAY_LABELS[index];
-    label.append(dateNum, weekday);
-    head.appendChild(label);
+    head.appendChild(healthMealDayButton(day, index, today));
   });
   matrix.appendChild(head);
 
@@ -15319,6 +15316,33 @@ function renderHealthPage() {
 
   matrixEl.appendChild(matrix);
   renderHealthSupplementMatrix();
+  renderScheduleMealList();
+}
+
+function healthMealDayButton(day, index, today) {
+  const label = document.createElement("button");
+  label.type = "button";
+  label.className = "routine-matrix__day";
+  if (sameDay(day, today)) {
+    label.classList.add("is-today");
+  }
+  if (dateKey(day) === viewedHealthMealKey()) {
+    label.classList.add("is-selected");
+  }
+  label.setAttribute("aria-label", `${day.getMonth() + 1}월 ${day.getDate()}일 식사`);
+  const dateNum = document.createElement("span");
+  dateNum.className = "routine-matrix__date";
+  dateNum.textContent = String(day.getDate());
+  const weekday = document.createElement("span");
+  weekday.className = "routine-matrix__weekday";
+  weekday.textContent = ROUTINE_DAY_LABELS[index];
+  label.append(dateNum, weekday);
+  label.addEventListener("click", () => {
+    flushScheduleMeals();
+    healthMealDateKey = dateKey(day);
+    renderHealthPage();
+  });
+  return label;
 }
 
 function normalizeHealthSupplementItems(raw) {
@@ -15467,19 +15491,7 @@ function renderHealthSupplementMatrix() {
   nameSpacer.className = "routine-matrix__spacer";
   head.append(emojiSpacer, nameSpacer);
   days.forEach((day, index) => {
-    const label = document.createElement("span");
-    label.className = "routine-matrix__day";
-    if (sameDay(day, today)) {
-      label.classList.add("is-today");
-    }
-    const dateNum = document.createElement("span");
-    dateNum.className = "routine-matrix__date";
-    dateNum.textContent = String(day.getDate());
-    const weekday = document.createElement("span");
-    weekday.className = "routine-matrix__weekday";
-    weekday.textContent = ROUTINE_DAY_LABELS[index];
-    label.append(dateNum, weekday);
-    head.appendChild(label);
+    head.appendChild(healthMealDayButton(day, index, today));
   });
   matrix.appendChild(head);
 
@@ -15586,6 +15598,11 @@ function shiftHealthWeek(delta) {
   const next = new Date(healthViewMonday);
   next.setDate(next.getDate() + delta * 7);
   healthViewMonday = next;
+  const weekDays = weekDateList(next).map((day) => dateKey(day));
+  if (!weekDays.includes(viewedHealthMealKey())) {
+    const todayKey = dateKey(todayDate());
+    healthMealDateKey = weekDays.includes(todayKey) ? todayKey : weekDays[0];
+  }
   renderHealthPage();
 }
 

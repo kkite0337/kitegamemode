@@ -1637,9 +1637,25 @@ body:has(.shared-page:not([hidden])) {
   font-size: 15px;
 }
 
+#healthView .routine-matrix__day {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+#healthView .routine-matrix__day.is-selected {
+  color: #d97706;
+}
+
 @media (min-width: 761px) {
   .health-columns {
     grid-template-columns: calc((100% - 16px) * 1.35 / 2.07) minmax(0, 1fr);
+  }
+
+  #scheduleMealBox {
+    align-self: start;
   }
 }
 
@@ -3643,20 +3659,6 @@ body:has(.shared-page:not([hidden])) {
   min-width: 0;
 }
 
-@container schedule-side (min-width: 554px) {
-  #scheduleView #scheduleDayTop {
-    display: grid;
-    grid-template-columns: 410px minmax(0, 1fr);
-    column-gap: 16px;
-    align-items: stretch;
-  }
-
-  #scheduleView #scheduleDayTop > #scheduleDayTodoBox,
-  #scheduleView #scheduleDayTop > #scheduleMealBox {
-    align-self: stretch;
-    height: 100%;
-  }
-}
 
 #scheduleMealBox {
   min-width: 0;
@@ -4787,10 +4789,6 @@ body:has(.shared-page:not([hidden])) {
     order: 7;
   }
 
-  #scheduleView #scheduleMealBox {
-    order: 8;
-    width: 100%;
-  }
 
   #scheduleView .schedule-fold-toggle {
     display: flex;
