@@ -2787,6 +2787,7 @@ body:has(.shared-page:not([hidden])) {
 
 .pdf-routine-side > .pdf-card {
   width: 100%;
+  flex: 0 0 auto;
 }
 
 .pdf-card--workout-achieve {

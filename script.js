@@ -14118,7 +14118,7 @@ function buildRoutinePdfGymLog(monday) {
   card.className = "pdf-card pdf-card--gym-log";
   const title = document.createElement("h2");
   title.className = "pdf-card__title";
-  title.textContent = "헬스장";
+  title.textContent = "헬스장 기록";
   const list = document.createElement("div");
   list.className = "pdf-gym-log";
   recorded.forEach(({ day, index, groups }) => {
@@ -14223,7 +14223,7 @@ function buildRoutinePdfMealRecords(monday) {
   card.className = "pdf-card pdf-card--meal-log";
   const title = document.createElement("h2");
   title.className = "pdf-card__title";
-  title.textContent = "식사 기록";
+  title.textContent = "식사";
   const list = document.createElement("div");
   list.className = "pdf-meal-log";
   weekDateList(monday).forEach((day, index) => {
@@ -14354,6 +14354,7 @@ function buildRoutinePdfWeek(monday) {
   cleaningCard.appendChild(cleaningListEl);
 
   left.append(
+    calendarCard,
     cleaningCard,
     buildRoutinePdfHealthBox(
       monday,
@@ -14373,13 +14374,12 @@ function buildRoutinePdfWeek(monday) {
       healthItemsForWeek(loadHealthHabitItems(), weekKey),
       loadHealthHabitChecks(),
     ),
+    buildRoutinePdfWorkoutAchieve(monday),
   );
 
   right.append(
-    calendarCard,
     buildRoutinePdfMealRecords(monday),
     buildRoutinePdfBinge(monday),
-    buildRoutinePdfWorkoutAchieve(monday),
     buildRoutinePdfGymLog(monday),
   );
   layout.append(left, right);
