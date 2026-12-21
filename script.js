@@ -22,7 +22,7 @@ const SCHEDULE_MEAL_SLOTS = [
   { id: "breakfast", emoji: "⛅", label: "아침" },
   { id: "lunch", emoji: "☀️", label: "점심" },
   { id: "dinner", emoji: "🌙", label: "저녁" },
-  { id: "cookie", emoji: "🍪", label: "쿠키" },
+  { id: "water", emoji: "💧", label: "물" },
 ];
 const ROUTINE_WEEK_KEY = "kitegamemode-routine-week";
 const ROUTINE_ITEMS_KEY = "kitegamemode-routine-items";
@@ -35,6 +35,8 @@ const HEALTH_ROUTINE_ITEMS_KEY = "kitegamemode-health-routine-items";
 const HEALTH_ROUTINE_CHECKS_KEY = "kitegamemode-health-routine-checks";
 const HEALTH_SUPPLEMENT_ITEMS_KEY = "kitegamemode-health-supplement-items";
 const HEALTH_SUPPLEMENT_CHECKS_KEY = "kitegamemode-health-supplement-checks";
+const HEALTH_HABIT_ITEMS_KEY = "kitegamemode-health-habit-items";
+const HEALTH_HABIT_CHECKS_KEY = "kitegamemode-health-habit-checks";
 const LEDGER_TITLE_LIMIT = 10;
 const ECONOMY_ACHIEVE_GOALS_KEY = "kitegamemode-economy-achieve-goals";
 const LANGUAGE_MONTH_MEMO_KEY = "kitegamemode-language-month-memos";
@@ -870,6 +872,8 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   HEALTH_ROUTINE_CHECKS_KEY,
   HEALTH_SUPPLEMENT_ITEMS_KEY,
   HEALTH_SUPPLEMENT_CHECKS_KEY,
+  HEALTH_HABIT_ITEMS_KEY,
+  HEALTH_HABIT_CHECKS_KEY,
   ECONOMY_ACHIEVE_GOALS_KEY,
   LANGUAGE_MONTH_MEMO_KEY,
   LANGUAGE_DAY_TODOS_KEY,
@@ -2518,6 +2522,7 @@ function setActiveSection(section) {
   if (activeSection !== "health") {
     saveHealthRoutineEdit({ silent: true });
     saveHealthSupplementEdit({ silent: true });
+    saveHealthHabitEdit({ silent: true });
     flushScheduleMeals();
   }
 
@@ -3633,6 +3638,8 @@ function collectPersonalHomeState() {
     healthRoutineChecks: loadHealthRoutineChecks(),
     healthSupplementItems: loadHealthSupplementItems(),
     healthSupplementChecks: loadHealthSupplementChecks(),
+    healthHabitItems: loadHealthHabitItems(),
+    healthHabitChecks: loadHealthHabitChecks(),
     languageEntries: loadLanguageEntries(),
     languageDrafts: readJson(LANGUAGE_DRAFTS_KEY, []),
     languageMonthMemos,
@@ -3687,6 +3694,8 @@ function applyPersonalHomeState(payload) {
     writePersonalStorageKey(HEALTH_ROUTINE_CHECKS_KEY, next.healthRoutineChecks);
     writePersonalStorageKey(HEALTH_SUPPLEMENT_ITEMS_KEY, next.healthSupplementItems);
     writePersonalStorageKey(HEALTH_SUPPLEMENT_CHECKS_KEY, next.healthSupplementChecks);
+    writePersonalStorageKey(HEALTH_HABIT_ITEMS_KEY, next.healthHabitItems);
+    writePersonalStorageKey(HEALTH_HABIT_CHECKS_KEY, next.healthHabitChecks);
     writePersonalStorageKey(LANGUAGE_ENTRIES_KEY, next.languageEntries);
     writePersonalStorageKey(LANGUAGE_DRAFTS_KEY, next.languageDrafts);
     writePersonalStorageKey(LANGUAGE_MONTH_MEMO_KEY, next.languageMonthMemos);
@@ -3822,6 +3831,14 @@ function normalizePersonalHomePayload(raw) {
       source.healthSupplementChecks == null
         ? loadHealthSupplementChecks()
         : normalizeHealthRoutineChecks(source.healthSupplementChecks),
+    healthHabitItems:
+      source.healthHabitItems == null
+        ? loadHealthHabitItems()
+        : normalizeHealthEmojiItems(source.healthHabitItems),
+    healthHabitChecks:
+      source.healthHabitChecks == null
+        ? loadHealthHabitChecks()
+        : normalizeHealthRoutineChecks(source.healthHabitChecks),
     languageEntries: personalHomeArray(source.languageEntries).filter(
       (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
     ),
@@ -8821,14 +8838,15 @@ function renderScheduleDayTodoList() {
 }
 
 function scheduleMealSlot(slotId) {
-  return SCHEDULE_MEAL_SLOTS.find((slot) => slot.id === slotId) || null;
+  const id = slotId === "cookie" ? "water" : slotId;
+  return SCHEDULE_MEAL_SLOTS.find((slot) => slot.id === id) || null;
 }
 
 function normalizeScheduleMealItem(raw) {
   if (!raw || typeof raw !== "object" || typeof raw.id !== "string" || !raw.id) {
     return null;
   }
-  const slot = scheduleMealSlot(raw.slot) ? raw.slot : "";
+  const slot = scheduleMealSlot(raw.slot)?.id || "";
   const text = typeof raw.text === "string" ? raw.text.replace(/\s+/g, " ").trim() : "";
   return { id: raw.id, slot, text };
 }
@@ -15011,16 +15029,34 @@ document.querySelectorAll("[data-action='cheer']").forEach((button) => {
     showToast("추후 개발 예정입니다 🍽");
   });
 });
-function normalizeHealthRoutineItems(raw) {
+function normalizeHealthEmojiItems(raw) {
   if (!Array.isArray(raw)) {
     return [];
   }
   return raw
     .filter((item) => item && typeof item === "object" && typeof item.id === "string")
-    .map((item) => ({
-      id: item.id,
-      label: typeof item.label === "string" ? item.label : "",
-    }));
+    .map((item) => {
+      if (item.kind === "divider") {
+        return { id: item.id, kind: "divider" };
+      }
+      return {
+        id: item.id,
+        slot: scheduleMealSlot(item.slot)?.id || "",
+        label: typeof item.label === "string" ? item.label : "",
+      };
+    });
+}
+
+function normalizeHealthRoutineItems(raw) {
+  return normalizeHealthEmojiItems(raw);
+}
+
+function isHealthDividerItem(item) {
+  return item?.kind === "divider";
+}
+
+function healthListId(prefix) {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 function normalizeHealthRoutineChecks(raw) {
@@ -15059,113 +15095,54 @@ function saveHealthRoutineChecks(checks) {
   return writeJson(HEALTH_ROUTINE_CHECKS_KEY, normalizeHealthRoutineChecks(checks));
 }
 
-function healthRoutineItemsForView() {
-  if (healthRoutineEditMode && healthRoutineDraft) {
-    return healthRoutineDraft;
-  }
-  return loadHealthRoutineItems();
-}
-
-function syncHealthRoutineDraftFromDom() {
-  if (!healthRoutineEditMode || !healthRoutineDraft) {
+function bindHealthLongPressAdd(button, addItem, addDivider) {
+  if (!button || button.dataset.longPressBound === "1") {
     return;
   }
-  const matrix = document.getElementById("healthRoutineMatrix");
-  if (!matrix) {
-    return;
-  }
-  const labels = new Map();
-  matrix.querySelectorAll(".routine-matrix__input").forEach((input) => {
-    if (input.dataset.itemId) {
-      labels.set(input.dataset.itemId, String(input.value || ""));
+  button.dataset.longPressBound = "1";
+  let timer = 0;
+  let longPressed = false;
+  const clear = () => {
+    window.clearTimeout(timer);
+    timer = 0;
+  };
+  button.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) {
+      return;
+    }
+    longPressed = false;
+    clear();
+    timer = window.setTimeout(() => {
+      timer = 0;
+      longPressed = true;
+      addDivider();
+    }, 500);
+  });
+  button.addEventListener("pointerup", () => {
+    clear();
+    if (longPressed) {
+      window.setTimeout(() => {
+        longPressed = false;
+      }, 400);
     }
   });
-  healthRoutineDraft = healthRoutineDraft.map((item) => ({
-    ...item,
-    label: labels.has(item.id) ? labels.get(item.id) : item.label,
-  }));
-}
-
-function setHealthRoutineButtons() {
-  const addBtn = document.getElementById("healthRoutineAddBtn");
-  const editBtn = document.getElementById("healthRoutineEditBtn");
-  const saveBtn = document.getElementById("healthRoutineSaveBtn");
-  if (addBtn) {
-    addBtn.hidden = !healthRoutineEditMode;
-  }
-  if (editBtn) {
-    editBtn.hidden = healthRoutineEditMode;
-  }
-  if (saveBtn) {
-    saveBtn.hidden = !healthRoutineEditMode;
-  }
-}
-
-function enterHealthRoutineEdit() {
-  healthRoutineDraft = loadHealthRoutineItems().map((item) => ({ ...item }));
-  healthRoutineEditMode = true;
-  setHealthRoutineButtons();
-  renderHealthPage();
-}
-
-function addHealthRoutineItem() {
-  if (!healthRoutineEditMode) {
-    enterHealthRoutineEdit();
-  } else {
-    syncHealthRoutineDraftFromDom();
-  }
-  healthRoutineDraft.push({
-    id: `health-routine-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    label: "새 항목",
+  button.addEventListener("pointercancel", clear);
+  button.addEventListener("pointerleave", clear);
+  button.addEventListener("click", (event) => {
+    if (longPressed) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      longPressed = false;
+      return;
+    }
+    addItem();
   });
-  renderHealthPage();
-  const inputs = document.querySelectorAll("#healthRoutineMatrix .routine-matrix__input");
-  const last = inputs[inputs.length - 1];
-  last?.focus();
-  last?.select();
+  button.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+  });
 }
 
-function saveHealthRoutineEdit({ silent = false } = {}) {
-  if (!healthRoutineEditMode) {
-    return;
-  }
-  syncHealthRoutineDraftFromDom();
-  const items = (healthRoutineDraft || [])
-    .map((item) => ({ id: item.id, label: String(item.label || "").trim() }))
-    .filter((item) => item.label);
-  saveHealthRoutineItems(items);
-  healthRoutineDraft = null;
-  healthRoutineEditMode = false;
-  setHealthRoutineButtons();
-  if (activeSection === "health") {
-    renderHealthPage();
-  }
-  if (!silent) {
-    showToast("식사를 저장했습니다");
-  }
-}
-
-function reorderHealthRoutineDraft(fromId, toId) {
-  if (!healthRoutineEditMode || !healthRoutineDraft || !fromId || !toId || fromId === toId) {
-    return;
-  }
-  syncHealthRoutineDraftFromDom();
-  const fromIndex = healthRoutineDraft.findIndex((item) => item.id === fromId);
-  const toIndex = healthRoutineDraft.findIndex((item) => item.id === toId);
-  if (fromIndex < 0 || toIndex < 0) {
-    return;
-  }
-  const movingDown = fromIndex < toIndex;
-  const [moved] = healthRoutineDraft.splice(fromIndex, 1);
-  let insertAt = healthRoutineDraft.findIndex((item) => item.id === toId);
-  if (movingDown && insertAt >= 0) {
-    insertAt += 1;
-  }
-  healthRoutineDraft.splice(insertAt < 0 ? healthRoutineDraft.length : insertAt, 0, moved);
-  renderHealthPage();
-}
-
-function bindHealthRoutineDrag(row, itemId) {
+function bindHealthListDrag(row, itemId, matrixId, isEditing, reorder) {
   const handle = row.querySelector(".clean-item__drag");
   if (!handle) {
     return;
@@ -15174,7 +15151,7 @@ function bindHealthRoutineDrag(row, itemId) {
     row.draggable = false;
     row.classList.remove("is-dragging");
     document
-      .querySelectorAll("#healthRoutineMatrix .is-drag-over")
+      .querySelectorAll(`#${matrixId} .is-drag-over`)
       .forEach((item) => item.classList.remove("is-drag-over"));
   };
   handle.addEventListener("pointerdown", () => {
@@ -15193,7 +15170,7 @@ function bindHealthRoutineDrag(row, itemId) {
   });
   row.addEventListener("dragend", clearDragState);
   row.addEventListener("dragover", (event) => {
-    if (!healthRoutineEditMode) {
+    if (!isEditing()) {
       return;
     }
     event.preventDefault();
@@ -15206,8 +15183,402 @@ function bindHealthRoutineDrag(row, itemId) {
   row.addEventListener("drop", (event) => {
     event.preventDefault();
     row.classList.remove("is-drag-over");
-    reorderHealthRoutineDraft(event.dataTransfer.getData("text/plain"), itemId);
+    reorder(event.dataTransfer.getData("text/plain"), itemId);
   });
+}
+
+function createHealthEmojiList(config) {
+  const state = { editMode: false, draft: null };
+
+  function loadItems() {
+    return normalizeHealthEmojiItems(readJson(config.itemsKey, []));
+  }
+
+  function saveItems(items) {
+    return writeJson(config.itemsKey, normalizeHealthEmojiItems(items));
+  }
+
+  function loadChecks() {
+    return normalizeHealthRoutineChecks(readJson(config.checksKey, {}));
+  }
+
+  function saveChecks(checks) {
+    return writeJson(config.checksKey, normalizeHealthRoutineChecks(checks));
+  }
+
+  function itemsForView() {
+    if (state.editMode && state.draft) {
+      return state.draft;
+    }
+    return loadItems();
+  }
+
+  function sync() {
+    if (!state.editMode || !state.draft) {
+      return;
+    }
+    const matrix = document.getElementById(config.matrixId);
+    if (!matrix) {
+      return;
+    }
+    const labels = new Map();
+    matrix.querySelectorAll(".routine-matrix__input").forEach((input) => {
+      if (input.dataset.itemId) {
+        labels.set(input.dataset.itemId, String(input.value || ""));
+      }
+    });
+    state.draft = state.draft.map((item) => {
+      if (isHealthDividerItem(item)) {
+        return item;
+      }
+      return {
+        ...item,
+        label: labels.has(item.id) ? labels.get(item.id) : item.label,
+      };
+    });
+  }
+
+  function setButtons() {
+    const addBtn = document.getElementById(config.addBtnId);
+    const editBtn = document.getElementById(config.editBtnId);
+    const saveBtn = document.getElementById(config.saveBtnId);
+    if (addBtn) {
+      addBtn.hidden = !state.editMode;
+    }
+    if (editBtn) {
+      editBtn.hidden = state.editMode;
+    }
+    if (saveBtn) {
+      saveBtn.hidden = !state.editMode;
+    }
+  }
+
+  function render() {
+    const matrixEl = document.getElementById(config.matrixId);
+    if (!matrixEl) {
+      return;
+    }
+    if (!healthViewMonday) {
+      healthViewMonday = startOfWeekMonday(todayDate());
+    }
+    setButtons();
+    const days = weekDateList(healthViewMonday);
+    const today = todayDate();
+    const checks = loadChecks();
+    const items = itemsForView();
+    matrixEl.replaceChildren();
+
+    const matrix = document.createElement("div");
+    matrix.className = "routine-matrix";
+    matrix.classList.toggle("is-editing", state.editMode);
+
+    const head = document.createElement("div");
+    head.className = "routine-matrix__head";
+    if (state.editMode) {
+      const handleSpacer = document.createElement("span");
+      handleSpacer.setAttribute("aria-hidden", "true");
+      head.appendChild(handleSpacer);
+    }
+    const emojiSpacer = document.createElement("span");
+    emojiSpacer.setAttribute("aria-hidden", "true");
+    const nameSpacer = document.createElement("span");
+    nameSpacer.className = "routine-matrix__spacer";
+    head.append(emojiSpacer, nameSpacer);
+    days.forEach((day, index) => {
+      head.appendChild(healthMealDayButton(day, index, today));
+    });
+    matrix.appendChild(head);
+
+    items.forEach((item) => {
+      const row = document.createElement("div");
+      row.className = "routine-matrix__row";
+      row.dataset.itemId = item.id;
+      if (isHealthDividerItem(item)) {
+        row.classList.add("is-divider");
+        row.setAttribute("aria-label", "구분선");
+        if (state.editMode) {
+          const handle = document.createElement("button");
+          handle.type = "button";
+          handle.className = "clean-item__drag";
+          handle.setAttribute("aria-label", "드래그해서 순서 변경");
+          handle.title = "드래그해서 순서 변경";
+          handle.innerHTML = '<span class="clean-item__drag-dots" aria-hidden="true"></span>';
+          row.appendChild(handle);
+          bindHealthListDrag(row, item.id, config.matrixId, () => state.editMode, reorder);
+        }
+        const line = document.createElement("div");
+        line.className = "health-divider-line";
+        const bar = document.createElement("span");
+        bar.setAttribute("aria-hidden", "true");
+        line.appendChild(bar);
+        if (state.editMode) {
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "health-divider-remove";
+          remove.textContent = "삭제";
+          remove.addEventListener("click", () => {
+            removeDivider(item.id);
+          });
+          line.appendChild(remove);
+        }
+        row.appendChild(line);
+        matrix.appendChild(row);
+        return;
+      }
+
+      if (state.editMode) {
+        const handle = document.createElement("button");
+        handle.type = "button";
+        handle.className = "clean-item__drag";
+        handle.setAttribute("aria-label", "드래그해서 순서 변경");
+        handle.title = "드래그해서 순서 변경";
+        handle.innerHTML = '<span class="clean-item__drag-dots" aria-hidden="true"></span>';
+        const slots = document.createElement("div");
+        slots.className = "meal-item__slots health-supp-slots";
+        SCHEDULE_MEAL_SLOTS.forEach((slot) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "meal-slot";
+          if (item.slot === slot.id) {
+            button.classList.add("is-selected");
+          }
+          button.textContent = slot.emoji;
+          button.setAttribute("aria-label", slot.label);
+          button.addEventListener("click", () => {
+            sync();
+            const current = state.draft?.find((entry) => entry.id === item.id);
+            if (current) {
+              current.slot = slot.id;
+            }
+            render();
+            const input = document.querySelector(
+              `#${config.matrixId} .routine-matrix__input[data-item-id="${item.id}"]`,
+            );
+            input?.focus();
+          });
+          slots.appendChild(button);
+        });
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "routine-matrix__input";
+        input.dataset.itemId = item.id;
+        input.value = item.label;
+        input.maxLength = 40;
+        input.setAttribute("aria-label", config.nameAria);
+        input.addEventListener("mousedown", (event) => {
+          event.stopPropagation();
+        });
+        row.append(handle, slots, input);
+        bindHealthListDrag(row, item.id, config.matrixId, () => state.editMode, reorder);
+      } else {
+        const emoji = document.createElement("span");
+        emoji.className = "meal-item__emoji";
+        emoji.textContent = scheduleMealSlot(item.slot)?.emoji || "";
+        const name = document.createElement("p");
+        name.className = "routine-matrix__label";
+        name.textContent = item.label;
+        row.append(emoji, name);
+      }
+
+      days.forEach((day) => {
+        const dayKey = dateKey(day);
+        const checked = Boolean(checks[dayKey]?.[item.id]);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "routine-check";
+        button.textContent = "✓";
+        button.setAttribute(
+          "aria-label",
+          `${item.label || config.emptyName} ${day.getMonth() + 1}/${day.getDate()}`,
+        );
+        button.setAttribute("aria-pressed", checked ? "true" : "false");
+        if (checked) {
+          button.classList.add("is-done");
+        }
+        if (sameDay(day, today)) {
+          button.classList.add("is-today");
+        }
+        button.addEventListener("click", () => {
+          if (state.editMode) {
+            sync();
+          }
+          const next = loadChecks();
+          const dayChecks = { ...(next[dayKey] || {}) };
+          if (checked) {
+            delete dayChecks[item.id];
+          } else {
+            dayChecks[item.id] = true;
+          }
+          next[dayKey] = dayChecks;
+          saveChecks(next);
+          render();
+        });
+        row.appendChild(button);
+      });
+      matrix.appendChild(row);
+    });
+
+    matrixEl.appendChild(matrix);
+  }
+
+  function enter() {
+    state.draft = loadItems().map((item) => ({ ...item }));
+    state.editMode = true;
+    setButtons();
+    render();
+  }
+
+  function addItem() {
+    if (!state.editMode) {
+      enter();
+    } else {
+      sync();
+    }
+    state.draft.push({
+      id: healthListId(config.prefix),
+      slot: "",
+      label: "새 항목",
+    });
+    render();
+    const inputs = document.querySelectorAll(`#${config.matrixId} .routine-matrix__input`);
+    const last = inputs[inputs.length - 1];
+    last?.focus();
+    last?.select();
+  }
+
+  function addDivider() {
+    if (!state.editMode) {
+      enter();
+    } else {
+      sync();
+    }
+    state.draft.push({
+      id: healthListId(config.prefix),
+      kind: "divider",
+    });
+    render();
+  }
+
+  function removeDivider(id) {
+    if (!state.editMode || !state.draft) {
+      return;
+    }
+    sync();
+    state.draft = state.draft.filter((item) => item.id !== id);
+    render();
+  }
+
+  function save({ silent = false } = {}) {
+    if (!state.editMode) {
+      return;
+    }
+    sync();
+    const items = (state.draft || [])
+      .map((item) => {
+        if (isHealthDividerItem(item)) {
+          return { id: item.id, kind: "divider" };
+        }
+        return {
+          id: item.id,
+          slot: scheduleMealSlot(item.slot)?.id || "",
+          label: String(item.label || "").trim(),
+        };
+      })
+      .filter((item) => isHealthDividerItem(item) || item.label);
+    saveItems(items);
+    state.draft = null;
+    state.editMode = false;
+    setButtons();
+    if (activeSection === "health") {
+      renderHealthPage();
+    }
+    if (!silent) {
+      showToast(config.toast);
+    }
+  }
+
+  function reorder(fromId, toId) {
+    if (!state.editMode || !state.draft || !fromId || !toId || fromId === toId) {
+      return;
+    }
+    sync();
+    const fromIndex = state.draft.findIndex((item) => item.id === fromId);
+    const toIndex = state.draft.findIndex((item) => item.id === toId);
+    if (fromIndex < 0 || toIndex < 0) {
+      return;
+    }
+    const movingDown = fromIndex < toIndex;
+    const [moved] = state.draft.splice(fromIndex, 1);
+    let insertAt = state.draft.findIndex((item) => item.id === toId);
+    if (movingDown && insertAt >= 0) {
+      insertAt += 1;
+    }
+    state.draft.splice(insertAt < 0 ? state.draft.length : insertAt, 0, moved);
+    render();
+  }
+
+  return {
+    sync,
+    render,
+    enter,
+    addItem,
+    addDivider,
+    save,
+  };
+}
+
+const healthMealList = createHealthEmojiList({
+  prefix: "health-routine",
+  itemsKey: HEALTH_ROUTINE_ITEMS_KEY,
+  checksKey: HEALTH_ROUTINE_CHECKS_KEY,
+  matrixId: "healthRoutineMatrix",
+  addBtnId: "healthRoutineAddBtn",
+  editBtnId: "healthRoutineEditBtn",
+  saveBtnId: "healthRoutineSaveBtn",
+  nameAria: "식사 이름",
+  emptyName: "식사",
+  toast: "식사를 저장했습니다",
+});
+
+const healthHabitList = createHealthEmojiList({
+  prefix: "health-habit",
+  itemsKey: HEALTH_HABIT_ITEMS_KEY,
+  checksKey: HEALTH_HABIT_CHECKS_KEY,
+  matrixId: "healthHabitMatrix",
+  addBtnId: "healthHabitAddBtn",
+  editBtnId: "healthHabitEditBtn",
+  saveBtnId: "healthHabitSaveBtn",
+  nameAria: "습관 이름",
+  emptyName: "습관",
+  toast: "습관을 저장했습니다",
+});
+
+function loadHealthHabitItems() {
+  return normalizeHealthEmojiItems(readJson(HEALTH_HABIT_ITEMS_KEY, []));
+}
+
+function loadHealthHabitChecks() {
+  return normalizeHealthRoutineChecks(readJson(HEALTH_HABIT_CHECKS_KEY, {}));
+}
+
+function syncHealthRoutineDraftFromDom() {
+  healthMealList.sync();
+}
+
+function syncHealthHabitDraftFromDom() {
+  healthHabitList.sync();
+}
+
+function enterHealthRoutineEdit() {
+  healthMealList.enter();
+}
+
+function saveHealthRoutineEdit(options) {
+  healthMealList.save(options);
+}
+
+function saveHealthHabitEdit(options) {
+  healthHabitList.save(options);
 }
 
 function renderHealthPage() {
@@ -15224,106 +15595,20 @@ function renderHealthPage() {
   title.textContent = `${monthIndex + 1}월 ${week}주차`;
   const mealTitle = document.getElementById("healthRoutineTitle");
   const supplementTitle = document.getElementById("healthSupplementTitle");
+  const habitTitle = document.getElementById("healthHabitTitle");
   if (mealTitle) {
     mealTitle.textContent = `${week}주차 식사`;
   }
   if (supplementTitle) {
     supplementTitle.textContent = `${week}주차 영양제`;
   }
-  setHealthRoutineButtons();
-
-  const days = weekDateList(monday);
-  const today = todayDate();
-  const checks = loadHealthRoutineChecks();
-  const items = healthRoutineItemsForView();
-  matrixEl.replaceChildren();
-
-  const matrix = document.createElement("div");
-  matrix.className = "routine-matrix";
-  matrix.classList.toggle("is-editing", healthRoutineEditMode);
-
-  const head = document.createElement("div");
-  head.className = "routine-matrix__head";
-  if (healthRoutineEditMode) {
-    const handleSpacer = document.createElement("span");
-    handleSpacer.setAttribute("aria-hidden", "true");
-    head.appendChild(handleSpacer);
+  if (habitTitle) {
+    habitTitle.textContent = `${week}주차 습관`;
   }
-  const headSpacer = document.createElement("span");
-  headSpacer.className = "routine-matrix__spacer";
-  head.appendChild(headSpacer);
-  days.forEach((day, index) => {
-    head.appendChild(healthMealDayButton(day, index, today));
-  });
-  matrix.appendChild(head);
 
-  items.forEach((item) => {
-    const row = document.createElement("div");
-    row.className = "routine-matrix__row";
-    row.dataset.itemId = item.id;
-    if (healthRoutineEditMode) {
-      const handle = document.createElement("button");
-      handle.type = "button";
-      handle.className = "clean-item__drag";
-      handle.setAttribute("aria-label", "드래그해서 순서 변경");
-      handle.title = "드래그해서 순서 변경";
-      handle.innerHTML = '<span class="clean-item__drag-dots" aria-hidden="true"></span>';
-      const input = document.createElement("input");
-      input.type = "text";
-      input.className = "routine-matrix__input";
-      input.dataset.itemId = item.id;
-      input.value = item.label;
-      input.maxLength = 40;
-      input.setAttribute("aria-label", "식사 이름");
-      input.addEventListener("mousedown", (event) => {
-        event.stopPropagation();
-      });
-      row.append(handle, input);
-      bindHealthRoutineDrag(row, item.id);
-    } else {
-      const name = document.createElement("p");
-      name.className = "routine-matrix__label";
-      name.textContent = item.label;
-      row.appendChild(name);
-    }
-
-    days.forEach((day) => {
-      const dayKey = dateKey(day);
-      const checked = Boolean(checks[dayKey]?.[item.id]);
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "routine-check";
-      button.textContent = "✓";
-      button.setAttribute("aria-label", `${item.label} ${day.getMonth() + 1}/${day.getDate()}`);
-      button.setAttribute("aria-pressed", checked ? "true" : "false");
-      if (checked) {
-        button.classList.add("is-done");
-      }
-      if (sameDay(day, today)) {
-        button.classList.add("is-today");
-      }
-      button.addEventListener("click", () => {
-        if (healthRoutineEditMode) {
-          syncHealthRoutineDraftFromDom();
-        }
-        const next = loadHealthRoutineChecks();
-        const dayChecks = { ...(next[dayKey] || {}) };
-        if (checked) {
-          delete dayChecks[item.id];
-        } else {
-          dayChecks[item.id] = true;
-        }
-        next[dayKey] = dayChecks;
-        saveHealthRoutineChecks(next);
-        renderHealthPage();
-      });
-      row.appendChild(button);
-    });
-    matrix.appendChild(row);
-  });
-
-  matrixEl.appendChild(matrix);
+  healthMealList.render();
   renderHealthSupplementMatrix();
+  healthHabitList.render();
   renderScheduleMealList();
 }
 
@@ -15361,7 +15646,7 @@ function normalizeHealthSupplementItems(raw) {
     .filter((item) => item && typeof item === "object" && typeof item.id === "string")
     .map((item) => ({
       id: item.id,
-      slot: scheduleMealSlot(item.slot) ? item.slot : "",
+      slot: scheduleMealSlot(item.slot)?.id || "",
       label: typeof item.label === "string" ? item.label : "",
     }));
 }
@@ -15456,7 +15741,7 @@ function saveHealthSupplementEdit({ silent = false } = {}) {
   const items = (healthSupplementDraft || [])
     .map((item) => ({
       id: item.id,
-      slot: scheduleMealSlot(item.slot) ? item.slot : "",
+      slot: scheduleMealSlot(item.slot)?.id || "",
       label: String(item.label || "").trim(),
     }))
     .filter((item) => item.label);
@@ -15597,12 +15882,11 @@ function shiftHealthWeek(delta) {
   if (!healthViewMonday) {
     healthViewMonday = startOfWeekMonday(todayDate());
   }
-  if (healthRoutineEditMode) {
-    syncHealthRoutineDraftFromDom();
-  }
+  syncHealthRoutineDraftFromDom();
   if (healthSupplementEditMode) {
     syncHealthSupplementDraftFromDom();
   }
+  syncHealthHabitDraftFromDom();
   const next = new Date(healthViewMonday);
   next.setDate(next.getDate() + delta * 7);
   healthViewMonday = next;
@@ -15622,11 +15906,22 @@ pageTabs.forEach((tab) => {
 document.getElementById("healthWeekPrev")?.addEventListener("click", () => shiftHealthWeek(-1));
 document.getElementById("healthWeekNext")?.addEventListener("click", () => shiftHealthWeek(1));
 document.getElementById("healthRoutineEditBtn")?.addEventListener("click", enterHealthRoutineEdit);
-document.getElementById("healthRoutineAddBtn")?.addEventListener("click", addHealthRoutineItem);
+bindHealthLongPressAdd(
+  document.getElementById("healthRoutineAddBtn"),
+  () => healthMealList.addItem(),
+  () => healthMealList.addDivider(),
+);
 document.getElementById("healthRoutineSaveBtn")?.addEventListener("click", () => saveHealthRoutineEdit());
 document.getElementById("healthSupplementEditBtn")?.addEventListener("click", enterHealthSupplementEdit);
 document.getElementById("healthSupplementAddBtn")?.addEventListener("click", addHealthSupplementItem);
 document.getElementById("healthSupplementSaveBtn")?.addEventListener("click", () => saveHealthSupplementEdit());
+document.getElementById("healthHabitEditBtn")?.addEventListener("click", () => healthHabitList.enter());
+bindHealthLongPressAdd(
+  document.getElementById("healthHabitAddBtn"),
+  () => healthHabitList.addItem(),
+  () => healthHabitList.addDivider(),
+);
+document.getElementById("healthHabitSaveBtn")?.addEventListener("click", () => saveHealthHabitEdit());
 addMemoBtn.addEventListener("click", () => openMemoForm());
 langDayAddBtn?.addEventListener("click", openLangDayAdd);
 langDayEditBtn?.addEventListener("click", () => {
