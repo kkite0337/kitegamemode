@@ -18,12 +18,16 @@ const SCHEDULE_TODOS_KEY = "kitegamemode-schedule-todos";
 const SCHEDULE_DAY_TODOS_KEY = "kitegamemode-schedule-day-todos";
 const SCHEDULE_WEEK_TODOS_KEY = "kitegamemode-schedule-week-todos";
 const SCHEDULE_MEALS_KEY = "kitegamemode-schedule-meals";
-const SCHEDULE_MEAL_SLOTS = [
+const MEAL_TIME_SLOTS = [
   { id: "breakfast", emoji: "⛅", label: "아침" },
   { id: "lunch", emoji: "☀️", label: "점심" },
   { id: "dinner", emoji: "🌙", label: "저녁" },
-  { id: "water", emoji: "💧", label: "물" },
 ];
+const WATER_MEAL_SLOT = { id: "water", emoji: "💧", label: "물" };
+const COOKIE_MEAL_SLOT = { id: "cookie", emoji: "🍪", label: "쿠키" };
+const SCHEDULE_MEAL_SLOTS = [...MEAL_TIME_SLOTS, WATER_MEAL_SLOT, COOKIE_MEAL_SLOT];
+const HEALTH_MEAL_SLOTS = [...MEAL_TIME_SLOTS, COOKIE_MEAL_SLOT, WATER_MEAL_SLOT];
+const HEALTH_COOKIE_SLOTS = [...MEAL_TIME_SLOTS, COOKIE_MEAL_SLOT];
 const ROUTINE_WEEK_KEY = "kitegamemode-routine-week";
 const ROUTINE_ITEMS_KEY = "kitegamemode-routine-items";
 const ECONOMY_MONTH_MEMO_KEY = "kitegamemode-economy-month-memos";
@@ -8839,8 +8843,7 @@ function renderScheduleDayTodoList() {
 }
 
 function scheduleMealSlot(slotId) {
-  const id = slotId === "cookie" ? "water" : slotId;
-  return SCHEDULE_MEAL_SLOTS.find((slot) => slot.id === id) || null;
+  return SCHEDULE_MEAL_SLOTS.find((slot) => slot.id === slotId) || null;
 }
 
 function normalizeScheduleMealItem(raw) {
@@ -15343,7 +15346,7 @@ function createHealthEmojiList(config) {
         const handle = actionHandle(item.id);
         const slots = document.createElement("div");
         slots.className = "meal-item__slots health-supp-slots";
-        SCHEDULE_MEAL_SLOTS.forEach((slot) => {
+        config.slots.forEach((slot) => {
           const button = document.createElement("button");
           button.type = "button";
           button.className = "meal-slot";
@@ -15561,6 +15564,7 @@ const healthMealList = createHealthEmojiList({
   nameAria: "식사 이름",
   emptyName: "식사",
   toast: "식사를 저장했습니다",
+  slots: HEALTH_MEAL_SLOTS,
 });
 
 const healthHabitList = createHealthEmojiList({
@@ -15575,6 +15579,7 @@ const healthHabitList = createHealthEmojiList({
   nameAria: "습관 이름",
   emptyName: "습관",
   toast: "습관을 저장했습니다",
+  slots: HEALTH_COOKIE_SLOTS,
 });
 
 function loadHealthHabitItems() {
@@ -15890,7 +15895,7 @@ function renderHealthSupplementMatrix() {
       const handle = healthSupplementActionHandle(item.id);
       const slots = document.createElement("div");
       slots.className = "meal-item__slots health-supp-slots";
-      SCHEDULE_MEAL_SLOTS.forEach((slot) => {
+      HEALTH_COOKIE_SLOTS.forEach((slot) => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "meal-slot";
