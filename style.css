@@ -3309,6 +3309,19 @@ body:has(.shared-page:not([hidden])) {
   color: #5c574e;
 }
 
+.pdf-root--routine .pdf-card__title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #222;
+}
+
+.pdf-root--routine .pdf-meal-log__head,
+.pdf-root--routine .pdf-gym-log__head {
+  font-size: 12px;
+  font-weight: 800;
+  color: #5c574e;
+}
+
 .pdf-achieve-value {
   margin: 0;
   font-size: 28px;
