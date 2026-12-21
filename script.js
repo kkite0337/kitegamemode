@@ -378,7 +378,6 @@ const scheduleDayTodoSaveBtn = document.getElementById("scheduleDayTodoSaveBtn")
 const scheduleMealTitle = document.getElementById("scheduleMealTitle");
 const scheduleMealList = document.getElementById("scheduleMealList");
 const scheduleMealAddBtn = document.getElementById("scheduleMealAddBtn");
-const scheduleMealSaveBtn = document.getElementById("scheduleMealSaveBtn");
 const scheduleDayTodoMove = document.getElementById("scheduleDayTodoMove");
 const scheduleDayTodoMoveLabel = document.getElementById("scheduleDayTodoMoveLabel");
 const scheduleDayTodoMoveGrid = document.getElementById("scheduleDayTodoMoveGrid");
@@ -2535,8 +2534,7 @@ function setActiveSection(section) {
 
   if (activeSection !== "health") {
     saveHealthListsEdit({ silent: true });
-    flushScheduleMeals();
-    saveHealthBingeEdit({ silent: true });
+    saveHealthSideEdit({ silent: true });
   }
 
   if (activeSection !== "workout" && workoutFormView && !workoutFormView.hidden) {
@@ -8921,16 +8919,23 @@ function syncScheduleMealDraftFromDom() {
   });
 }
 
-function flushScheduleMeals() {
+function persistScheduleMealDraft() {
   if (!scheduleMealEditMode || !scheduleMealLoadedDate || !Array.isArray(scheduleMealDraft)) {
-    return;
+    return true;
   }
   syncScheduleMealDraftFromDom();
   const map = { ...loadScheduleMealMap() };
   map[scheduleMealLoadedDate] = normalizeScheduleMealList(scheduleMealDraft).filter(
     (item) => item.slot && item.text,
   );
-  saveScheduleMealMap(map);
+  return saveScheduleMealMap(map);
+}
+
+function flushScheduleMeals() {
+  if (!scheduleMealEditMode || !scheduleMealLoadedDate || !Array.isArray(scheduleMealDraft)) {
+    return;
+  }
+  persistScheduleMealDraft();
   scheduleMealEditMode = false;
   scheduleMealDraft = null;
 }
@@ -8946,8 +8951,17 @@ function selectHealthMealDate(nextKey) {
   if (!nextKey) {
     return;
   }
-  flushScheduleMeals();
-  healthMealDateKey = nextKey;
+  if (scheduleMealEditMode) {
+    if (!persistScheduleMealDraft()) {
+      showToast("식사 저장에 실패했습니다");
+      return;
+    }
+    healthMealDateKey = nextKey;
+    scheduleMealDraft = mealsForDate(nextKey).map((item) => ({ ...item }));
+    scheduleMealLoadedDate = nextKey;
+  } else {
+    healthMealDateKey = nextKey;
+  }
   renderScheduleMealWeek();
   renderScheduleMealList();
   document.querySelectorAll("#healthView .routine-matrix__day[data-date]").forEach((button) => {
@@ -9010,6 +9024,10 @@ function renderScheduleMealList() {
   scheduleMealTitle.textContent = sameDay(viewed, todayDate())
     ? "오늘 식사"
     : `${viewed.getDate()}일 식사`;
+  if (scheduleMealAddBtn) {
+    scheduleMealAddBtn.hidden = !scheduleMealEditMode;
+  }
+  setHealthSideEditButton();
   const items = currentScheduleMeals();
   scheduleMealList.replaceChildren();
   items.forEach((item) => {
@@ -9075,15 +9093,19 @@ function renderScheduleMealList() {
   });
 }
 
-function addScheduleMealItem() {
+function enterScheduleMealEdit() {
   const viewKey = viewedHealthMealKey();
-  if (!scheduleMealEditMode || scheduleMealLoadedDate !== viewKey) {
-    scheduleMealDraft = mealsForDate(viewKey).map((item) => ({ ...item }));
-    scheduleMealLoadedDate = viewKey;
-    scheduleMealEditMode = true;
-  } else {
-    syncScheduleMealDraftFromDom();
+  scheduleMealDraft = mealsForDate(viewKey).map((item) => ({ ...item }));
+  scheduleMealLoadedDate = viewKey;
+  scheduleMealEditMode = true;
+  renderScheduleMealList();
+}
+
+function addScheduleMealItem() {
+  if (!scheduleMealEditMode) {
+    return;
   }
+  syncScheduleMealDraftFromDom();
   scheduleMealDraft.push({
     id: createScheduleTodoId(),
     slot: "",
@@ -9092,27 +9114,22 @@ function addScheduleMealItem() {
   renderScheduleMealList();
 }
 
-function saveScheduleMealsFromEditor() {
+function saveScheduleMealsFromEditor({ silent = false } = {}) {
   if (!scheduleMealEditMode || !Array.isArray(scheduleMealDraft)) {
-    showToast("추가를 누른 뒤 저장해 주세요");
-    return;
+    return true;
   }
-  syncScheduleMealDraftFromDom();
+  if (!persistScheduleMealDraft()) {
+    if (!silent) {
+      showToast("식사 저장에 실패했습니다");
+    }
+    return false;
+  }
   const key = scheduleMealLoadedDate || viewedHealthMealKey();
-  const saved = scheduleMealDraft
-    .map((item) => normalizeScheduleMealItem(item))
-    .filter((item) => item && item.slot && item.text);
-  const map = { ...loadScheduleMealMap() };
-  map[key] = saved;
-  if (!saveScheduleMealMap(map)) {
-    showToast("식사 저장에 실패했습니다");
-    return;
-  }
   scheduleMealDraft = null;
   scheduleMealEditMode = false;
   scheduleMealLoadedDate = key;
   renderScheduleMealList();
-  showToast(`${parseDateKey(key).getDate()}일 식사를 저장했습니다`);
+  return true;
 }
 
 function bingeFoodSlot(slotId) {
@@ -9191,13 +9208,26 @@ function syncHealthBingeDraftFromDom() {
   }));
 }
 
-function setHealthBingeButtons() {
-  const editBtn = document.getElementById("healthBingeEditBtn");
-  if (!editBtn) {
+function healthSideEditing() {
+  return scheduleMealEditMode || healthBingeEditMode;
+}
+
+function setHealthSideEditButton() {
+  const button = document.getElementById("healthSideEditBtn");
+  if (!button) {
     return;
   }
-  editBtn.textContent = healthBingeEditMode ? "저장" : "수정";
-  editBtn.classList.toggle("is-strong", healthBingeEditMode);
+  const editing = healthSideEditing();
+  button.textContent = editing ? "저장" : "수정";
+  button.classList.toggle("is-strong", editing);
+}
+
+function setHealthBingeButtons() {
+  const addBtn = document.getElementById("healthBingeAddBtn");
+  if (addBtn) {
+    addBtn.hidden = !healthBingeEditMode;
+  }
+  setHealthSideEditButton();
 }
 
 function enterHealthBingeEdit() {
@@ -9209,10 +9239,9 @@ function enterHealthBingeEdit() {
 
 function addHealthBingeItem() {
   if (!healthBingeEditMode) {
-    enterHealthBingeEdit();
-  } else {
-    syncHealthBingeDraftFromDom();
+    return;
   }
+  syncHealthBingeDraftFromDom();
   healthBingeDraft.push({
     id: `health-binge-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     date: defaultHealthBingeDate(),
@@ -9265,12 +9294,32 @@ function saveHealthBingeEdit({ silent = false } = {}) {
   }
 }
 
-function toggleHealthBingeEdit() {
-  if (healthBingeEditMode) {
-    saveHealthBingeEdit();
+function enterHealthSideEdit() {
+  enterScheduleMealEdit();
+  enterHealthBingeEdit();
+  setHealthSideEditButton();
+}
+
+function saveHealthSideEdit({ silent = false } = {}) {
+  if (!healthSideEditing()) {
     return;
   }
-  enterHealthBingeEdit();
+  if (scheduleMealEditMode && !saveScheduleMealsFromEditor({ silent: true })) {
+    return;
+  }
+  saveHealthBingeEdit({ silent: true });
+  setHealthSideEditButton();
+  if (!silent) {
+    showToast("저장했습니다");
+  }
+}
+
+function toggleHealthSideEdit() {
+  if (healthSideEditing()) {
+    saveHealthSideEdit();
+    return;
+  }
+  enterHealthSideEdit();
 }
 
 function healthBingeLine(item) {
@@ -16391,6 +16440,10 @@ function shiftHealthWeek(delta) {
     syncHealthSupplementDraftFromDom();
   }
   syncHealthHabitDraftFromDom();
+  if (scheduleMealEditMode && !persistScheduleMealDraft()) {
+    showToast("식사 저장에 실패했습니다");
+    return;
+  }
   if (healthBingeEditMode) {
     persistHealthBingeWeekDraft();
   }
@@ -16401,6 +16454,11 @@ function shiftHealthWeek(delta) {
   if (!weekDays.includes(viewedHealthMealKey())) {
     const todayKey = dateKey(todayDate());
     healthMealDateKey = weekDays.includes(todayKey) ? todayKey : weekDays[0];
+  }
+  if (scheduleMealEditMode) {
+    const viewKey = viewedHealthMealKey();
+    scheduleMealDraft = mealsForDate(viewKey).map((item) => ({ ...item }));
+    scheduleMealLoadedDate = viewKey;
   }
   if (healthBingeEditMode) {
     loadHealthBingeDraftForView();
@@ -18701,11 +18759,8 @@ scheduleDayTodoSaveBtn?.addEventListener("click", () => {
 scheduleMealAddBtn?.addEventListener("click", () => {
   addScheduleMealItem();
 });
-scheduleMealSaveBtn?.addEventListener("click", () => {
-  saveScheduleMealsFromEditor();
-});
 document.getElementById("healthBingeAddBtn")?.addEventListener("click", addHealthBingeItem);
-document.getElementById("healthBingeEditBtn")?.addEventListener("click", toggleHealthBingeEdit);
+document.getElementById("healthSideEditBtn")?.addEventListener("click", toggleHealthSideEdit);
 scheduleDayTodoMovePrev?.addEventListener("click", () => shiftScheduleDayTodoMoveMonth(-1));
 scheduleDayTodoMoveNext?.addEventListener("click", () => shiftScheduleDayTodoMoveMonth(1));
 scheduleDayTodoMoveCancel?.addEventListener("click", () => closeScheduleDayTodoMove());

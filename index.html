@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-618";
+      const BUILD = "20260301-619";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-618">
+  <link rel="stylesheet" href="style.css?v=20260301-619">
 </head>
 <body>
   <main class="app">
@@ -863,8 +863,7 @@
                   <div class="side-box-head">
                     <h2 class="side-box-title" id="scheduleMealTitle">오늘 식사</h2>
                     <div class="side-box-actions">
-                      <button class="btn-text" type="button" id="scheduleMealAddBtn">추가</button>
-                      <button class="btn-text is-strong" type="button" id="scheduleMealSaveBtn">저장</button>
+                      <button class="btn-text" type="button" id="scheduleMealAddBtn" hidden>추가</button>
                     </div>
                   </div>
                   <div class="meal-list" id="scheduleMealList"></div>
@@ -874,12 +873,14 @@
                 <div class="side-box-head">
                   <h2 class="side-box-title">허용 폭식</h2>
                   <div class="side-box-actions">
-                    <button class="btn-text" type="button" id="healthBingeAddBtn">추가</button>
-                    <button class="btn-text" type="button" id="healthBingeEditBtn">수정</button>
+                    <button class="btn-text" type="button" id="healthBingeAddBtn" hidden>추가</button>
                   </div>
                 </div>
                 <div class="meal-list" id="healthBingeList"></div>
               </section>
+              <div class="health-list-actions">
+                <button class="btn-text" type="button" id="healthSideEditBtn">수정</button>
+              </div>
             </div>
           </div>
         </div>
@@ -1515,8 +1516,8 @@
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="accounts.js?v=20260301-618"></script>
+  <script src="accounts.js?v=20260301-619"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-618"></script>
+  <script src="script.js?v=20260301-619"></script>
 </body>
 </html>
