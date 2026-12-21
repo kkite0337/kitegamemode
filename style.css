@@ -3906,14 +3906,16 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .health-binge-days,
-.health-binge-slots {
+.health-binge-slots,
+.health-binge-picks {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 4px;
 }
 
 .health-binge-day {
-  min-width: 28px;
+  min-width: 22px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -3924,6 +3926,15 @@ body:has(.shared-page:not([hidden])) {
   font-weight: 800;
   line-height: 1.15;
   cursor: pointer;
+}
+
+.health-binge-divider {
+  flex: 0 0 auto;
+  padding: 0 2px;
+  color: #8a8174;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .health-binge-day.is-selected {

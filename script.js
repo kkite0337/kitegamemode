@@ -9278,7 +9278,7 @@ function healthBingeLine(item) {
   const weekday = ROUTINE_DAY_LABELS[(date.getDay() + 6) % 7];
   const time = bingeTimeSlot(item.time)?.emoji || "";
   const food = bingeFoodSlot(item.food)?.emoji || "";
-  return `${date.getMonth() + 1}/${date.getDate()}(${weekday}) ${time} - ${food} ${item.text}`;
+  return `${weekday}(${date.getDate()}) ${time} - ${food} ${item.text}`;
 }
 
 function renderHealthBingeList() {
@@ -9312,7 +9312,7 @@ function renderHealthBingeList() {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "health-binge-day";
-      button.textContent = `${day.getDate()}${ROUTINE_DAY_LABELS[index]}`;
+      button.textContent = ROUTINE_DAY_LABELS[index];
       button.setAttribute("aria-label", `${day.getMonth() + 1}월 ${day.getDate()}일`);
       if (dateKey(day) === item.date) {
         button.classList.add("is-selected");
@@ -9395,11 +9395,20 @@ function renderHealthBingeList() {
       renderHealthBingeList();
     });
 
+    const divider = document.createElement("span");
+    divider.className = "health-binge-divider";
+    divider.textContent = "|";
+    divider.setAttribute("aria-hidden", "true");
+
+    const picks = document.createElement("div");
+    picks.className = "health-binge-picks";
+    picks.append(foods, divider, times);
+
     const nameRow = document.createElement("div");
     nameRow.className = "health-binge-name";
     nameRow.append(input, remove);
 
-    row.append(days, foods, times, nameRow);
+    row.append(days, picks, nameRow);
     list.appendChild(row);
   });
 }
