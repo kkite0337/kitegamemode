@@ -3912,9 +3912,45 @@ body:has(.shared-page:not([hidden])) {
   min-height: 0;
 }
 
-#scheduleDayTodoBox {
+#scheduleDayTodoBox,
+#scheduleDayRecordBox {
   flex: 0 0 auto;
   min-height: 0;
+}
+
+.schedule-day-record__text {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.5;
+  font-size: 14px;
+  font-weight: 600;
+  color: #222;
+}
+
+.schedule-day-record__input {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  box-sizing: border-box;
+  border: 1px solid #ddd4c4;
+  border-radius: 12px;
+  padding: 10px 12px;
+  resize: vertical;
+  background: #fff;
+  color: #222;
+  line-height: 1.5;
+  font-family: inherit;
+}
+
+.schedule-day-record__input:focus {
+  border-color: #d97706;
+  outline: 2px solid rgba(217, 119, 6, 0.2);
+}
+
+.schedule-day-record__input[hidden],
+.schedule-day-record__text[hidden] {
+  display: none !important;
 }
 
 #scheduleTodoList,
@@ -4251,6 +4287,39 @@ body:has(.shared-page:not([hidden])) {
   white-space: nowrap;
 }
 
+.pdf-root--day-record .pdf-title {
+  margin-bottom: 12px;
+  font-size: 18px;
+}
+
+.pdf-table.pdf-table--day-record {
+  --record-pad: 4px 6px;
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+.pdf-table.pdf-table--day-record th,
+.pdf-table.pdf-table--day-record td {
+  width: auto;
+  padding: var(--record-pad);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.pdf-table.pdf-table--day-record th {
+  font-size: inherit;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.pdf-table.pdf-table--day-record th:nth-child(1),
+.pdf-table.pdf-table--day-record td:nth-child(1) {
+  width: 2.4em;
+  text-align: center;
+  white-space: nowrap;
+}
+
 #scheduleCleaningBox {
   flex: 0 0 auto;
   width: 100%;
@@ -4298,7 +4367,8 @@ body:has(.shared-page:not([hidden])) {
     container-name: schedule-side;
   }
 
-  #scheduleView #scheduleCleaningBox {
+  #scheduleView #scheduleCleaningBox,
+  #scheduleView #scheduleDayRecordBox {
     width: 100%;
     min-width: 0;
     overflow: visible;
@@ -5129,13 +5199,14 @@ body:has(.shared-page:not([hidden])) {
 
   #scheduleView .side-panel__box--day-schedule,
   #scheduleView .side-panel__box--solo,
-  #scheduleView #scheduleDayTodoBox {
+  #scheduleView #scheduleDayTodoBox,
+  #scheduleView #scheduleDayRecordBox {
     flex: 0 0 auto;
     max-height: none;
     min-height: auto;
   }
 
-  /* 일정: 달력 → 월별 일정 → 오늘 일정 → 월별 할 일 → 주간 할 일 → 오늘 할 일 → 청소 */
+  /* 일정: 달력 → 월별 일정 → 오늘 일정 → 월별 할 일 → 주간 할 일 → 오늘 할 일 → 기록 → 청소 */
   #scheduleView .home-right,
   #scheduleView .side-panel,
   #scheduleView #scheduleTodoPair,
@@ -5232,6 +5303,7 @@ body:has(.shared-page:not([hidden])) {
   }
 
   #scheduleView #scheduleDayTodoBox,
+  #scheduleView #scheduleDayRecordBox,
   #scheduleView #scheduleWeekTodoBox {
     flex: 0 0 auto;
     max-height: none;
@@ -5242,8 +5314,14 @@ body:has(.shared-page:not([hidden])) {
     order: 6;
   }
 
-  #scheduleView #scheduleCleaningBox {
+  #scheduleView #scheduleDayRecordBox {
     order: 7;
+    width: 100%;
+    min-height: 0;
+  }
+
+  #scheduleView #scheduleCleaningBox {
+    order: 8;
     width: 100%;
     min-height: 0;
   }

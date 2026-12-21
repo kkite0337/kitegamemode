@@ -17,6 +17,7 @@ const SCHEDULE_ENTRIES_KEY = "kitegamemode-schedule-entries";
 const SCHEDULE_TODOS_KEY = "kitegamemode-schedule-todos";
 const SCHEDULE_DAY_TODOS_KEY = "kitegamemode-schedule-day-todos";
 const SCHEDULE_WEEK_TODOS_KEY = "kitegamemode-schedule-week-todos";
+const SCHEDULE_DAY_RECORDS_KEY = "kitegamemode-schedule-day-records";
 const SCHEDULE_MEALS_KEY = "kitegamemode-schedule-meals";
 const MEAL_TIME_SLOTS = [
   { id: "breakfast", emoji: "⛅", label: "아침" },
@@ -374,6 +375,12 @@ const scheduleDayTodoList = document.getElementById("scheduleDayTodoList");
 const scheduleDayTodoAddBtn = document.getElementById("scheduleDayTodoAddBtn");
 const scheduleDayTodoEditBtn = document.getElementById("scheduleDayTodoEditBtn");
 const scheduleDayTodoSaveBtn = document.getElementById("scheduleDayTodoSaveBtn");
+const scheduleDayRecordTitle = document.getElementById("scheduleDayRecordTitle");
+const scheduleDayRecordText = document.getElementById("scheduleDayRecordText");
+const scheduleDayRecordEmpty = document.getElementById("scheduleDayRecordEmpty");
+const scheduleDayRecordInput = document.getElementById("scheduleDayRecordInput");
+const scheduleDayRecordEditBtn = document.getElementById("scheduleDayRecordEditBtn");
+const scheduleDayRecordSaveBtn = document.getElementById("scheduleDayRecordSaveBtn");
 const scheduleMealTitle = document.getElementById("scheduleMealTitle");
 const scheduleMealList = document.getElementById("scheduleMealList");
 const scheduleMealAddBtn = document.getElementById("scheduleMealAddBtn");
@@ -581,6 +588,9 @@ let scheduleTodoLoadedMonth = "";
 let scheduleDayTodoEditMode = false;
 let scheduleDayTodoDraft = null;
 let scheduleDayTodoLoadedDate = "";
+let scheduleDayRecordEditMode = false;
+let scheduleDayRecordDraft = "";
+let scheduleDayRecordLoadedDate = "";
 let scheduleDayTodoMoveItemId = "";
 let scheduleDayTodoMoveYear = 0;
 let scheduleDayTodoMoveMonth = 0;
@@ -871,6 +881,7 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   SCHEDULE_TODOS_KEY,
   SCHEDULE_DAY_TODOS_KEY,
   SCHEDULE_WEEK_TODOS_KEY,
+  SCHEDULE_DAY_RECORDS_KEY,
   SCHEDULE_MEALS_KEY,
   ROUTINE_WEEK_KEY,
   ROUTINE_ITEMS_KEY,
@@ -2546,6 +2557,10 @@ function setActiveSection(section) {
     closeDevGoalPopup();
   }
 
+  if (activeSection !== "schedule") {
+    flushScheduleDayRecordDraft();
+  }
+
   if (activeSection === "schedule") {
     if (previousSection !== "schedule") {
       const today = todayDate();
@@ -2553,11 +2568,13 @@ function setActiveSection(section) {
       scheduleViewMonth = today.getMonth();
       selectedScheduleDateKey = dateKey(today);
       scheduleDayTodoLoadedDate = "";
+      scheduleDayRecordLoadedDate = "";
     }
     renderScheduleCalendar();
     renderScheduleTodoList();
     renderScheduleWeekTodoList();
     renderScheduleDayTodoList();
+    renderScheduleDayRecord();
   }
 
   if (activeSection === "economy") {
@@ -3644,6 +3661,8 @@ function collectPersonalHomeState() {
     languageDayTodos[editedDate] = normalizeScheduleTodoBucket(scheduleDayTodoDraft.language);
   }
 
+  const scheduleDayRecords = collectScheduleDayRecordsForSync();
+
   const scheduleWeekTodos = { ...loadScheduleWeekTodoMap() };
   captureWeekTodoDraft(scheduleWeekTodos, scheduleWeekTodoView);
   captureWeekTodoDraft(scheduleWeekTodos, routineWeekTodoView);
@@ -3653,6 +3672,7 @@ function collectPersonalHomeState() {
     scheduleTodos,
     scheduleDayTodos,
     scheduleWeekTodos,
+    scheduleDayRecords,
     scheduleMeals: collectScheduleMealsForSync(),
     routineWeek,
     routineItems: readStoredObject(ROUTINE_ITEMS_KEY),
@@ -3710,6 +3730,7 @@ function applyPersonalHomeState(payload) {
     writePersonalStorageKey(SCHEDULE_TODOS_KEY, next.scheduleTodos);
     writePersonalStorageKey(SCHEDULE_DAY_TODOS_KEY, next.scheduleDayTodos);
     writePersonalStorageKey(SCHEDULE_WEEK_TODOS_KEY, next.scheduleWeekTodos);
+    writePersonalStorageKey(SCHEDULE_DAY_RECORDS_KEY, next.scheduleDayRecords);
     writePersonalStorageKey(SCHEDULE_MEALS_KEY, next.scheduleMeals);
     writePersonalStorageKey(ROUTINE_WEEK_KEY, next.routineWeek);
     writePersonalStorageKey(ROUTINE_ITEMS_KEY, next.routineItems);
@@ -3765,6 +3786,9 @@ function applyPersonalHomeState(payload) {
     scheduleDayTodoEditMode = false;
     scheduleDayTodoDraft = null;
     closeScheduleDayTodoMove();
+    scheduleDayRecordLoadedDate = "";
+    scheduleDayRecordEditMode = false;
+    scheduleDayRecordDraft = "";
     scheduleWeekTodoLoadedKey = "";
     scheduleWeekTodoEditMode = false;
     scheduleWeekTodoDraft = null;
@@ -3813,6 +3837,10 @@ function normalizePersonalHomePayload(raw) {
       source.scheduleWeekTodos == null
         ? normalizeScheduleDayTodoMap(readStoredObject(SCHEDULE_WEEK_TODOS_KEY))
         : normalizeScheduleDayTodoMap(source.scheduleWeekTodos),
+    scheduleDayRecords:
+      source.scheduleDayRecords == null
+        ? normalizeScheduleDayRecordMap(readStoredObject(SCHEDULE_DAY_RECORDS_KEY))
+        : normalizeScheduleDayRecordMap(source.scheduleDayRecords),
     scheduleMeals:
       source.scheduleMeals == null
         ? normalizeScheduleMealMap(readStoredObject(SCHEDULE_MEALS_KEY))
@@ -3924,6 +3952,7 @@ function refreshPersonalUiFromStorage() {
     renderScheduleCalendar();
     renderScheduleTodoList();
     renderScheduleDayTodoList();
+    renderScheduleDayRecord();
     return;
   }
   if (activeSection === "routine") {
@@ -8231,6 +8260,142 @@ function saveScheduleDayTodoMap(map) {
   return writeJson(SCHEDULE_DAY_TODOS_KEY, normalizeScheduleDayTodoMap(map));
 }
 
+function normalizeScheduleDayRecordMap(source) {
+  const next = {};
+  if (!source || typeof source !== "object" || Array.isArray(source)) {
+    return next;
+  }
+  Object.keys(source).forEach((key) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) {
+      return;
+    }
+    const text = String(source[key] ?? "").replace(/\r\n/g, "\n");
+    if (text.trim()) {
+      next[key] = text;
+    }
+  });
+  return next;
+}
+
+function loadScheduleDayRecordMap() {
+  return normalizeScheduleDayRecordMap(readStoredObject(SCHEDULE_DAY_RECORDS_KEY));
+}
+
+function saveScheduleDayRecordMap(map) {
+  return writeJson(SCHEDULE_DAY_RECORDS_KEY, normalizeScheduleDayRecordMap(map));
+}
+
+function scheduleDayRecordForDate(dateKeyValue) {
+  return loadScheduleDayRecordMap()[dateKeyValue] || "";
+}
+
+function collectScheduleDayRecordsForSync() {
+  const map = { ...loadScheduleDayRecordMap() };
+  if (scheduleDayRecordEditMode && scheduleDayRecordLoadedDate) {
+    const text = String(scheduleDayRecordInput?.value ?? scheduleDayRecordDraft ?? "");
+    if (text.trim()) {
+      map[scheduleDayRecordLoadedDate] = text.replace(/\r\n/g, "\n");
+    } else {
+      delete map[scheduleDayRecordLoadedDate];
+    }
+  }
+  return normalizeScheduleDayRecordMap(map);
+}
+
+function flushScheduleDayRecordDraft() {
+  if (!scheduleDayRecordEditMode || !scheduleDayRecordLoadedDate) {
+    return;
+  }
+  const key = scheduleDayRecordLoadedDate;
+  const text = String(scheduleDayRecordInput?.value ?? scheduleDayRecordDraft ?? "");
+  const map = { ...loadScheduleDayRecordMap() };
+  if (text.trim()) {
+    map[key] = text.replace(/\r\n/g, "\n");
+  } else {
+    delete map[key];
+  }
+  saveScheduleDayRecordMap(map);
+  scheduleDayRecordDraft = "";
+  scheduleDayRecordEditMode = false;
+}
+
+function updateScheduleDayRecordEditButtons() {
+  scheduleDayRecordEditBtn?.classList.toggle("is-active", scheduleDayRecordEditMode);
+}
+
+function renderScheduleDayRecord() {
+  if (!scheduleDayRecordTitle || !scheduleDayRecordText || !scheduleDayRecordInput) {
+    return;
+  }
+  const viewKey = viewedScheduleDayTodoKey();
+  if (scheduleDayRecordLoadedDate && scheduleDayRecordLoadedDate !== viewKey) {
+    flushScheduleDayRecordDraft();
+  }
+  if (!scheduleDayRecordEditMode) {
+    scheduleDayRecordLoadedDate = viewKey;
+  } else if (!scheduleDayRecordLoadedDate) {
+    scheduleDayRecordLoadedDate = viewKey;
+  }
+  const viewed = parseDateKey(viewKey);
+  scheduleDayRecordTitle.textContent = sameDay(viewed, todayDate())
+    ? "오늘 기록"
+    : `${viewed.getDate()}일 기록`;
+  const text = scheduleDayRecordEditMode
+    ? String(scheduleDayRecordDraft || "")
+    : scheduleDayRecordForDate(viewKey);
+  if (scheduleDayRecordEditMode) {
+    scheduleDayRecordText.hidden = true;
+    scheduleDayRecordEmpty.hidden = true;
+    if (scheduleDayRecordInput.hidden) {
+      scheduleDayRecordInput.value = text;
+    }
+    scheduleDayRecordInput.hidden = false;
+  } else {
+    scheduleDayRecordInput.hidden = true;
+    scheduleDayRecordInput.value = text;
+    scheduleDayRecordText.textContent = text;
+    scheduleDayRecordText.hidden = !text;
+    scheduleDayRecordEmpty.hidden = Boolean(text);
+  }
+  updateScheduleDayRecordEditButtons();
+}
+
+function enterScheduleDayRecordEditMode() {
+  if (scheduleDayRecordEditMode) {
+    scheduleDayRecordInput?.focus();
+    return;
+  }
+  const key = scheduleDayRecordLoadedDate || viewedScheduleDayTodoKey();
+  scheduleDayRecordLoadedDate = key;
+  scheduleDayRecordDraft = scheduleDayRecordForDate(key);
+  scheduleDayRecordEditMode = true;
+  renderScheduleDayRecord();
+  scheduleDayRecordInput?.focus();
+}
+
+function saveScheduleDayRecordFromEditor(options = {}) {
+  const key = scheduleDayRecordLoadedDate || viewedScheduleDayTodoKey();
+  const text = scheduleDayRecordEditMode
+    ? String(scheduleDayRecordInput?.value ?? scheduleDayRecordDraft ?? "")
+    : scheduleDayRecordForDate(key);
+  const map = { ...loadScheduleDayRecordMap() };
+  if (text.trim()) {
+    map[key] = text.replace(/\r\n/g, "\n");
+  } else {
+    delete map[key];
+  }
+  if (!saveScheduleDayRecordMap(map)) {
+    return;
+  }
+  scheduleDayRecordDraft = "";
+  scheduleDayRecordEditMode = false;
+  scheduleDayRecordLoadedDate = key;
+  renderScheduleDayRecord();
+  if (!options.silent) {
+    showToast(`${parseDateKey(key).getDate()}일 기록을 저장했습니다`);
+  }
+}
+
 function getScheduleDayTodoBucket(dateKeyValue) {
   return normalizeScheduleTodoBucket(loadScheduleDayTodoMap()[dateKeyValue]);
 }
@@ -10114,6 +10279,7 @@ function refreshScheduleDayTodoForClock() {
     }
   }
   renderScheduleDayTodoList();
+  renderScheduleDayRecord();
   renderScheduleWeekTodoList();
   if (activeSection === "health") {
     renderScheduleMealList();
@@ -10738,6 +10904,7 @@ function renderScheduleCalendar() {
   renderScheduleTodoList();
   renderScheduleWeekTodoList();
   renderScheduleDayTodoList();
+  renderScheduleDayRecord();
   renderScheduleWeekRoutine();
 }
 
@@ -14554,6 +14721,12 @@ async function downloadCombinedPlanPdf() {
     );
     buffers.push(
       await renderSectionPdf(
+        () => buildScheduleDayRecordPdfSheet(scheduleViewYear, scheduleViewMonth),
+        layoutScheduleDayRecordPdf,
+      ),
+    );
+    buffers.push(
+      await renderSectionPdf(
         () => buildRoutinePdfSheet(monday),
         fitRoutinePdfSides,
       ),
@@ -15213,6 +15386,77 @@ function buildScheduleMealPdfSheet(year, monthIndex) {
   root.append(title, wrap);
   host.appendChild(root);
   return { host, root };
+}
+
+function buildScheduleDayRecordPdfSheet(year, monthIndex) {
+  const host = document.createElement("div");
+  host.className = "pdf-host";
+  host.setAttribute("aria-hidden", "true");
+  const root = document.createElement("div");
+  root.className = "pdf-root pdf-root--day-record";
+  const title = document.createElement("h1");
+  title.className = "pdf-title";
+  title.textContent = `${monthIndex + 1}월 기록`;
+  const wrap = document.createElement("div");
+  wrap.className = "pdf-table-wrap";
+  const table = document.createElement("table");
+  table.className = "pdf-table pdf-table--day-record";
+  const head = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  ["날짜", "기록"].forEach((label) => {
+    const cell = document.createElement("th");
+    cell.textContent = label;
+    headRow.appendChild(cell);
+  });
+  head.appendChild(headRow);
+  const body = document.createElement("tbody");
+  const records = collectScheduleDayRecordsForSync();
+  const days = daysInMonth(year, monthIndex);
+  for (let day = 1; day <= days; day += 1) {
+    const key = `${year}-${pad2(monthIndex + 1)}-${pad2(day)}`;
+    const row = document.createElement("tr");
+    row.className = "pdf-record";
+    const dateCell = document.createElement("td");
+    dateCell.className = "pdf-date-span";
+    dateCell.textContent = String(day);
+    const textCell = document.createElement("td");
+    textCell.textContent = records[key] || "";
+    row.append(dateCell, textCell);
+    body.appendChild(row);
+  }
+  table.append(head, body);
+  wrap.appendChild(table);
+  root.append(title, wrap);
+  host.appendChild(root);
+  return { host, root };
+}
+
+function fitScheduleDayRecordPdf(root) {
+  const table = root.querySelector(".pdf-table--day-record");
+  if (!table) {
+    return;
+  }
+  const limit = PDF_PAGE_PX - PDF_PAGE_SLACK;
+  let size = 11;
+  const apply = (px) => {
+    const padY = Math.max(1, px * 0.22);
+    const padX = Math.max(2, px * 0.35);
+    table.style.fontSize = `${px}px`;
+    table.style.lineHeight = "1.15";
+    table.style.setProperty("--record-pad", `${padY}px ${padX}px`);
+  };
+  apply(size);
+  let guard = 0;
+  while (root.scrollHeight > limit && size > 6.5 && guard < 20) {
+    size -= 0.5;
+    apply(size);
+    guard += 1;
+  }
+}
+
+function layoutScheduleDayRecordPdf(root) {
+  fitScheduleDayRecordPdf(root);
+  splitWrappedTable(root, ".pdf-table-wrap", "tr.pdf-record");
 }
 
 function fitScheduleMealPdf(root) {
@@ -18932,6 +19176,12 @@ scheduleDayTodoEditBtn?.addEventListener("click", () => {
 });
 scheduleDayTodoSaveBtn?.addEventListener("click", () => {
   saveScheduleDayTodosFromEditor();
+});
+scheduleDayRecordEditBtn?.addEventListener("click", () => {
+  enterScheduleDayRecordEditMode();
+});
+scheduleDayRecordSaveBtn?.addEventListener("click", () => {
+  saveScheduleDayRecordFromEditor();
 });
 scheduleMealAddBtn?.addEventListener("click", () => {
   addScheduleMealItem();
