@@ -3425,17 +3425,36 @@ function fitRoutinePdfSides(root) {
     const labels = side.querySelectorAll(
       ".pdf-clean-item span, .pdf-health-matrix__label, .pdf-gym-log__line, .pdf-meal-log__line, .pdf-binge-log__line",
     );
+    const emojis = side.querySelectorAll(".pdf-health-matrix__emoji");
+    const checks = [...side.querySelectorAll(".pdf-check")].map((check) => ({
+      check,
+      size: check.closest(".pdf-health-matrix") ? 16 : 14,
+    }));
+    const matrices = side.querySelectorAll(".pdf-health-matrix");
     let size = 11;
     const apply = (px) => {
+      const scale = px / 11;
       labels.forEach((label) => {
         label.style.fontSize = `${px}px`;
         label.style.lineHeight = "1.15";
+      });
+      emojis.forEach((emoji) => {
+        emoji.style.fontSize = `${Math.max(8, 12 * scale)}px`;
+      });
+      checks.forEach(({ check, size: base }) => {
+        const box = Math.max(9, Math.round(base * scale));
+        check.style.width = `${box}px`;
+        check.style.height = `${box}px`;
+        check.style.fontSize = `${Math.max(8, box - 4)}px`;
+      });
+      matrices.forEach((matrix) => {
+        matrix.style.rowGap = `${Math.max(1, 4 * scale)}px`;
       });
       side.style.gap = px < 9 ? "4px" : "10px";
     };
     apply(size);
     let guard = 0;
-    while (side.scrollHeight > side.clientHeight + 1 && size > 7 && guard < 16) {
+    while (side.scrollHeight > side.clientHeight + 1 && size > 6 && guard < 20) {
       size -= 0.5;
       apply(size);
       guard += 1;
