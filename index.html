@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-639";
+      const BUILD = "20260301-640";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-639">
+  <link rel="stylesheet" href="style.css?v=20260301-640">
 </head>
 <body>
   <main class="app">
@@ -818,6 +818,7 @@
             <div class="health-side-stack">
               <div class="health-meal-block">
                 <div class="health-meal-week" id="scheduleMealWeek" aria-label="식사 주간 달력"></div>
+                <div class="health-meal-divider" aria-hidden="true"></div>
                 <div class="side-panel__box" id="scheduleMealBox">
                   <div class="side-box-head">
                     <h2 class="side-box-title" id="scheduleMealTitle">오늘 식사</h2>
@@ -836,6 +837,14 @@
                   </div>
                 </div>
                 <div class="meal-list" id="healthBingeList"></div>
+              </section>
+              <section class="side-panel__box" id="healthMemoBox" aria-label="메모">
+                <div class="side-box-head">
+                  <h2 class="side-box-title">메모</h2>
+                </div>
+                <p class="health-memo__text" id="healthMemoText" hidden></p>
+                <p class="schedule-todo-empty" id="healthMemoEmpty">메모를 남겨 보세요</p>
+                <textarea class="health-memo__input" id="healthMemoInput" hidden></textarea>
               </section>
               <div class="health-list-actions">
                 <span class="health-list-actions__line" aria-hidden="true"></span>
@@ -1512,8 +1521,8 @@
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="accounts.js?v=20260301-639"></script>
+  <script src="accounts.js?v=20260301-640"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-639"></script>
+  <script src="script.js?v=20260301-640"></script>
 </body>
 </html>

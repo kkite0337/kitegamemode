@@ -35,6 +35,7 @@ const BINGE_FOOD_SLOTS = [
   { id: "drink", emoji: "🥤", label: "음료" },
 ];
 const HEALTH_BINGE_KEY = "kitegamemode-health-binge-items";
+const HEALTH_MEMOS_KEY = "kitegamemode-health-memos";
 const ROUTINE_WEEK_KEY = "kitegamemode-routine-week";
 const ROUTINE_ITEMS_KEY = "kitegamemode-routine-items";
 const ECONOMY_MONTH_MEMO_KEY = "kitegamemode-economy-month-memos";
@@ -608,6 +609,9 @@ let scheduleWeekTodoMoveKey = "";
 let scheduleMealEditMode = false;
 let healthBingeEditMode = false;
 let healthBingeDraft = null;
+let healthMemoEditMode = false;
+let healthMemoDraft = "";
+let healthMemoLoadedWeek = "";
 let scheduleMealDraft = null;
 let scheduleMealLoadedDate = "";
 let selectedDateKey = null;
@@ -900,6 +904,7 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   HEALTH_HABIT_ITEMS_KEY,
   HEALTH_HABIT_CHECKS_KEY,
   HEALTH_BINGE_KEY,
+  HEALTH_MEMOS_KEY,
   ECONOMY_ACHIEVE_GOALS_KEY,
   LANGUAGE_MONTH_MEMO_KEY,
   LANGUAGE_DAY_TODOS_KEY,
@@ -3693,6 +3698,7 @@ function collectPersonalHomeState() {
     healthHabitItems: loadHealthHabitItems(),
     healthHabitChecks: loadHealthHabitChecks(),
     healthBingeItems: loadHealthBingeItems(),
+    healthMemos: collectHealthMemosForSync(),
     languageEntries: loadLanguageEntries(),
     languageDrafts: readJson(LANGUAGE_DRAFTS_KEY, []),
     languageMonthMemos,
@@ -3751,6 +3757,7 @@ function applyPersonalHomeState(payload) {
     writePersonalStorageKey(HEALTH_HABIT_ITEMS_KEY, next.healthHabitItems);
     writePersonalStorageKey(HEALTH_HABIT_CHECKS_KEY, next.healthHabitChecks);
     writePersonalStorageKey(HEALTH_BINGE_KEY, next.healthBingeItems);
+    writePersonalStorageKey(HEALTH_MEMOS_KEY, next.healthMemos);
     writePersonalStorageKey(LANGUAGE_ENTRIES_KEY, next.languageEntries);
     writePersonalStorageKey(LANGUAGE_DRAFTS_KEY, next.languageDrafts);
     writePersonalStorageKey(LANGUAGE_MONTH_MEMO_KEY, next.languageMonthMemos);
@@ -3799,6 +3806,9 @@ function applyPersonalHomeState(payload) {
     scheduleMealLoadedDate = "";
     scheduleMealEditMode = false;
     scheduleMealDraft = null;
+    healthMemoEditMode = false;
+    healthMemoDraft = "";
+    healthMemoLoadedWeek = "";
     resetRoutineWeekTodoEditor();
     routineItemsConfig = null;
     loadRoutineItemsConfig();
@@ -3905,6 +3915,10 @@ function normalizePersonalHomePayload(raw) {
       source.healthBingeItems == null
         ? loadHealthBingeItems()
         : normalizeHealthBingeItems(source.healthBingeItems),
+    healthMemos:
+      source.healthMemos == null
+        ? loadHealthMemoMap()
+        : normalizeHealthMemoMap(source.healthMemos),
     languageEntries: personalHomeArray(source.languageEntries).filter(
       (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
     ),
@@ -9514,8 +9528,113 @@ function syncHealthBingeDraftFromDom() {
   }));
 }
 
+function normalizeHealthMemoMap(source) {
+  const next = {};
+  if (!source || typeof source !== "object" || Array.isArray(source)) {
+    return next;
+  }
+  Object.keys(source).forEach((key) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) {
+      return;
+    }
+    const text = String(source[key] ?? "").replace(/\r\n/g, "\n");
+    if (text.trim()) {
+      next[key] = text;
+    }
+  });
+  return next;
+}
+
+function loadHealthMemoMap() {
+  return normalizeHealthMemoMap(readStoredObject(HEALTH_MEMOS_KEY));
+}
+
+function saveHealthMemoMap(map) {
+  return writeJson(HEALTH_MEMOS_KEY, normalizeHealthMemoMap(map));
+}
+
+function collectHealthMemosForSync() {
+  const map = { ...loadHealthMemoMap() };
+  if (healthMemoEditMode && healthMemoLoadedWeek) {
+    const input = document.getElementById("healthMemoInput");
+    const text = input ? input.value : healthMemoDraft;
+    if (String(text || "").trim()) {
+      map[healthMemoLoadedWeek] = String(text || "").replace(/\r\n/g, "\n");
+    } else {
+      delete map[healthMemoLoadedWeek];
+    }
+  }
+  return normalizeHealthMemoMap(map);
+}
+
+function persistHealthMemoDraft() {
+  if (!healthMemoEditMode || !healthMemoLoadedWeek) {
+    return true;
+  }
+  const input = document.getElementById("healthMemoInput");
+  healthMemoDraft = input ? input.value : healthMemoDraft;
+  const map = { ...loadHealthMemoMap() };
+  const text = String(healthMemoDraft || "").replace(/\r\n/g, "\n");
+  if (text.trim()) {
+    map[healthMemoLoadedWeek] = text;
+  } else {
+    delete map[healthMemoLoadedWeek];
+  }
+  return saveHealthMemoMap(map);
+}
+
+function renderHealthMemo() {
+  const textEl = document.getElementById("healthMemoText");
+  const emptyEl = document.getElementById("healthMemoEmpty");
+  const input = document.getElementById("healthMemoInput");
+  if (!textEl || !emptyEl || !input) {
+    return;
+  }
+  const weekKey = viewedHealthWeekKey();
+  const stored = loadHealthMemoMap()[weekKey] || "";
+  const text = healthMemoEditMode && healthMemoLoadedWeek === weekKey ? healthMemoDraft : stored;
+  if (healthMemoEditMode) {
+    if (healthMemoLoadedWeek !== weekKey) {
+      healthMemoDraft = stored;
+      healthMemoLoadedWeek = weekKey;
+    }
+    input.hidden = false;
+    input.value = healthMemoDraft;
+    textEl.hidden = true;
+    emptyEl.hidden = true;
+    return;
+  }
+  input.hidden = true;
+  const hasText = Boolean(String(text || "").trim());
+  textEl.hidden = !hasText;
+  textEl.textContent = text;
+  emptyEl.hidden = hasText;
+}
+
+function enterHealthMemoEdit() {
+  const weekKey = viewedHealthWeekKey();
+  healthMemoDraft = loadHealthMemoMap()[weekKey] || "";
+  healthMemoLoadedWeek = weekKey;
+  healthMemoEditMode = true;
+  renderHealthMemo();
+}
+
+function saveHealthMemoEdit() {
+  if (!healthMemoEditMode) {
+    return true;
+  }
+  if (!persistHealthMemoDraft()) {
+    return false;
+  }
+  healthMemoEditMode = false;
+  healthMemoDraft = "";
+  healthMemoLoadedWeek = "";
+  renderHealthMemo();
+  return true;
+}
+
 function healthSideEditing() {
-  return scheduleMealEditMode || healthBingeEditMode;
+  return scheduleMealEditMode || healthBingeEditMode || healthMemoEditMode;
 }
 
 function setHealthSideEditButton() {
@@ -9603,6 +9722,7 @@ function saveHealthBingeEdit({ silent = false } = {}) {
 function enterHealthSideEdit() {
   enterScheduleMealEdit();
   enterHealthBingeEdit();
+  enterHealthMemoEdit();
   setHealthSideEditButton();
 }
 
@@ -9614,6 +9734,10 @@ function saveHealthSideEdit({ silent = false } = {}) {
     return;
   }
   saveHealthBingeEdit({ silent: true });
+  if (!saveHealthMemoEdit()) {
+    showToast("메모 저장에 실패했습니다");
+    return;
+  }
   setHealthSideEditButton();
   if (!silent) {
     showToast("저장했습니다");
@@ -16620,6 +16744,7 @@ function renderHealthPage() {
   renderScheduleMealWeek();
   renderScheduleMealList();
   renderHealthBingeList();
+  renderHealthMemo();
 }
 
 function healthMealDayButton(day, index, today) {
@@ -16999,6 +17124,10 @@ function shiftHealthWeek(delta) {
   if (healthBingeEditMode) {
     persistHealthBingeWeekDraft();
   }
+  if (healthMemoEditMode && !persistHealthMemoDraft()) {
+    showToast("메모 저장에 실패했습니다");
+    return;
+  }
   const next = new Date(healthViewMonday);
   next.setDate(next.getDate() + delta * 7);
   healthViewMonday = next;
@@ -17014,6 +17143,11 @@ function shiftHealthWeek(delta) {
   }
   if (healthBingeEditMode) {
     loadHealthBingeDraftForView();
+  }
+  if (healthMemoEditMode) {
+    const weekKey = viewedHealthWeekKey();
+    healthMemoDraft = loadHealthMemoMap()[weekKey] || "";
+    healthMemoLoadedWeek = weekKey;
   }
   if (healthListsEditing()) {
     healthMealList.reloadDraft();

@@ -4158,6 +4158,50 @@ body:has(.shared-page:not([hidden])) {
   min-width: 0;
 }
 
+.health-meal-divider {
+  height: 1px;
+  background: #e7dfd0;
+}
+
+#healthMemoBox {
+  gap: 8px;
+}
+
+.health-memo__text {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.5;
+  font-size: 14px;
+  font-weight: 600;
+  color: #222;
+}
+
+.health-memo__input {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  box-sizing: border-box;
+  border: 1px solid #ddd4c4;
+  border-radius: 12px;
+  padding: 10px 12px;
+  resize: vertical;
+  background: #fff;
+  color: #222;
+  line-height: 1.5;
+  font-family: inherit;
+}
+
+.health-memo__input:focus {
+  border-color: #d97706;
+  outline: 2px solid rgba(217, 119, 6, 0.2);
+}
+
+.health-memo__input[hidden],
+.health-memo__text[hidden] {
+  display: none !important;
+}
+
 .health-meal-week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -4202,6 +4246,26 @@ body:has(.shared-page:not([hidden])) {
 .health-meal-week__weekday {
   font-size: 12px;
   font-weight: 800;
+}
+
+@media (min-width: 761px) {
+  .health-meal-week {
+    gap: 6px;
+  }
+
+  .health-meal-week__day {
+    gap: 3px;
+    height: 52px;
+    border-radius: 12px;
+  }
+
+  .health-meal-week__date {
+    font-size: 18px;
+  }
+
+  .health-meal-week__weekday {
+    font-size: 14px;
+  }
 }
 
 .health-meal-week__day:hover,
