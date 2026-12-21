@@ -8942,6 +8942,57 @@ function currentScheduleMeals() {
   return mealsForDate(viewedHealthMealKey());
 }
 
+function selectHealthMealDate(nextKey) {
+  if (!nextKey) {
+    return;
+  }
+  flushScheduleMeals();
+  healthMealDateKey = nextKey;
+  renderScheduleMealWeek();
+  renderScheduleMealList();
+  document.querySelectorAll("#healthView .routine-matrix__day[data-date]").forEach((button) => {
+    button.classList.toggle("is-selected", button.dataset.date === nextKey);
+  });
+}
+
+function renderScheduleMealWeek() {
+  const weekEl = document.getElementById("scheduleMealWeek");
+  if (!weekEl) {
+    return;
+  }
+  if (!healthViewMonday) {
+    healthViewMonday = startOfWeekMonday(todayDate());
+  }
+  const today = todayDate();
+  const selected = viewedHealthMealKey();
+  weekEl.replaceChildren();
+  weekDateList(healthViewMonday).forEach((day, index) => {
+    const key = dateKey(day);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "health-meal-week__day";
+    button.dataset.date = key;
+    button.setAttribute("aria-label", `${day.getMonth() + 1}월 ${day.getDate()}일 식사`);
+    if (sameDay(day, today)) {
+      button.classList.add("is-today");
+    }
+    if (key === selected) {
+      button.classList.add("is-selected");
+    }
+    const dateNum = document.createElement("span");
+    dateNum.className = "health-meal-week__date";
+    dateNum.textContent = String(day.getDate());
+    const weekday = document.createElement("span");
+    weekday.className = "health-meal-week__weekday";
+    weekday.textContent = ROUTINE_DAY_LABELS[index];
+    button.append(dateNum, weekday);
+    button.addEventListener("click", () => {
+      selectHealthMealDate(key);
+    });
+    weekEl.appendChild(button);
+  });
+}
+
 function renderScheduleMealList() {
   if (!scheduleMealList || !scheduleMealTitle) {
     return;
@@ -15979,6 +16030,7 @@ function renderHealthPage() {
   healthMealList.render();
   renderHealthSupplementMatrix();
   healthHabitList.render();
+  renderScheduleMealWeek();
   renderScheduleMealList();
   renderHealthBingeList();
 }
@@ -15987,6 +16039,7 @@ function healthMealDayButton(day, index, today) {
   const label = document.createElement("button");
   label.type = "button";
   label.className = "routine-matrix__day";
+  label.dataset.date = dateKey(day);
   if (sameDay(day, today)) {
     label.classList.add("is-today");
   }
@@ -16002,9 +16055,7 @@ function healthMealDayButton(day, index, today) {
   weekday.textContent = ROUTINE_DAY_LABELS[index];
   label.append(dateNum, weekday);
   label.addEventListener("click", () => {
-    flushScheduleMeals();
-    healthMealDateKey = dateKey(day);
-    renderHealthPage();
+    selectHealthMealDate(dateKey(day));
   });
   return label;
 }

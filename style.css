@@ -3975,6 +3975,53 @@ body:has(.shared-page:not([hidden])) {
   gap: 8px;
 }
 
+.health-meal-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  margin: 8px 0 10px;
+}
+
+.health-meal-week__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 4px 0;
+  color: #8a8174;
+  font: inherit;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.health-meal-week__date {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.health-meal-week__weekday {
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.health-meal-week__day.is-today {
+  color: #d97706;
+}
+
+.health-meal-week__day.is-selected {
+  background: #efe8da;
+  color: #222;
+}
+
+.health-meal-week__day.is-today.is-selected {
+  color: #d97706;
+}
+
 .meal-list {
   display: flex;
   flex-direction: column;
