@@ -4389,7 +4389,7 @@ body:has(.shared-page:not([hidden])) {
 
   #scheduleView #scheduleDayTop {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
     gap: 12px;
     width: 100%;
     min-width: 0;
@@ -5235,7 +5235,7 @@ body:has(.shared-page:not([hidden])) {
     min-height: auto;
   }
 
-  /* 일정: 달력 → 오늘 일정 → 오늘 할 일·오늘 기록 → 주간 할 일 → 청소 → 월별 할 일 → 월별 일정 */
+  /* 일정: 달력 → 오늘 일정 → 오늘 할 일 → 오늘 기록 → 주간 할 일 → 청소 → 월별 할 일 → 월별 일정 */
   #scheduleView .home-right,
   #scheduleView .side-panel,
   #scheduleView #scheduleTodoPair {
@@ -5243,8 +5243,8 @@ body:has(.shared-page:not([hidden])) {
   }
 
   #scheduleView #scheduleDayTop {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     gap: 12px;
     order: 3;
     width: 100%;
@@ -5273,61 +5273,12 @@ body:has(.shared-page:not([hidden])) {
     min-height: 0;
   }
 
-  #scheduleView #scheduleDayDetail .schedule-month-list__head {
-    display: none;
-  }
-
   #scheduleView #scheduleDayDetail .schedule-month-toggle {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    border: 0;
-    background: transparent;
-    padding: 0;
-    color: #222;
-    font: inherit;
-    font-size: 15px;
-    font-weight: 800;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  #scheduleView #scheduleDayDetail .schedule-month-toggle__mark,
-  #scheduleView .schedule-fold-toggle__mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    flex: 0 0 22px;
-    border-radius: 8px;
-    background: #efe8da;
-    transition: transform 0.15s ease;
-  }
-
-  #scheduleView #scheduleDayDetail .schedule-month-toggle__mark::before,
-  #scheduleView .schedule-fold-toggle__mark::before {
-    content: "";
-    width: 7px;
-    height: 7px;
-    margin-top: -3px;
-    border-right: 1.5px solid #8a8174;
-    border-bottom: 1.5px solid #8a8174;
-    border-radius: 1px;
-    transform: rotate(45deg);
-  }
-
-  #scheduleView #scheduleDayDetail.is-open .schedule-month-toggle__mark {
-    transform: rotate(180deg);
-  }
-
-  #scheduleView #scheduleDayDetail:not(.is-open) {
-    gap: 0;
-  }
-
-  #scheduleView #scheduleDayDetail:not(.is-open) .schedule-month-list__body {
     display: none;
+  }
+
+  #scheduleView #scheduleDayDetail .schedule-month-list__body {
+    display: block;
   }
 
   #scheduleView #scheduleTodoBox {
