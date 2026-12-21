@@ -14131,7 +14131,7 @@ function buildRoutinePdfGymLog(monday) {
     } else if (index === 6) {
       head.style.color = "#c2410c";
     }
-    head.textContent = `${day.getDate()}일 (${ROUTINE_DAY_LABELS[index]})`;
+    head.textContent = `${ROUTINE_DAY_LABELS[index]}요일`;
     block.appendChild(head);
     groups.forEach((lines) => {
       lines.forEach((item) => {
@@ -14175,25 +14175,6 @@ function buildRoutinePdfHealthBox(monday, titleText, items, checks) {
 
   const matrix = document.createElement("div");
   matrix.className = "pdf-health-matrix";
-  matrix.appendChild(document.createElement("span"));
-  matrix.appendChild(document.createElement("span"));
-  days.forEach((day, index) => {
-    const cell = document.createElement("span");
-    cell.className = "pdf-routine-matrix__day";
-    if (index === 5) {
-      cell.style.color = "#2563eb";
-    } else if (index === 6) {
-      cell.style.color = "#c2410c";
-    }
-    const dateNum = document.createElement("span");
-    dateNum.className = "pdf-routine-matrix__date";
-    dateNum.textContent = String(day.getDate());
-    const weekday = document.createElement("span");
-    weekday.className = "pdf-routine-matrix__weekday";
-    weekday.textContent = ROUTINE_DAY_LABELS[index];
-    cell.append(dateNum, weekday);
-    matrix.appendChild(cell);
-  });
 
   items.forEach((item) => {
     if (isHealthDividerItem(item)) {
@@ -14240,7 +14221,7 @@ function buildRoutinePdfMealRecords(monday) {
     } else if (index === 6) {
       head.style.color = "#c2410c";
     }
-    head.textContent = `${day.getDate()}일 (${ROUTINE_DAY_LABELS[index]})`;
+    head.textContent = `${ROUTINE_DAY_LABELS[index]}요일`;
     block.appendChild(head);
     items.forEach((item) => {
       const line = document.createElement("p");
@@ -14296,7 +14277,6 @@ function buildRoutinePdfBinge(monday) {
 function buildRoutinePdfWeek(monday) {
   const weekKey = dateKey(monday);
   const days = weekDateList(monday);
-  const { week: weekNumber } = weekNumberInMajorityMonth(monday);
   const week = document.createElement("section");
   week.className = "pdf-week";
 
@@ -14370,19 +14350,19 @@ function buildRoutinePdfWeek(monday) {
     cleaningCard,
     buildRoutinePdfHealthBox(
       monday,
-      `${weekNumber}주차 식사`,
+      "식사",
       healthItemsForWeek(loadHealthRoutineItems(), weekKey),
       loadHealthRoutineChecks(),
     ),
     buildRoutinePdfHealthBox(
       monday,
-      `${weekNumber}주차 영양제`,
+      "영양제",
       healthItemsForWeek(loadHealthSupplementItems(), weekKey),
       loadHealthSupplementChecks(),
     ),
     buildRoutinePdfHealthBox(
       monday,
-      `${weekNumber}주차 습관`,
+      "습관",
       healthItemsForWeek(loadHealthHabitItems(), weekKey),
       loadHealthHabitChecks(),
     ),
@@ -16226,13 +16206,13 @@ function renderHealthPage() {
   const supplementTitle = document.getElementById("healthSupplementTitle");
   const habitTitle = document.getElementById("healthHabitTitle");
   if (mealTitle) {
-    mealTitle.textContent = `${week}주차 식사`;
+    mealTitle.textContent = "식사";
   }
   if (supplementTitle) {
-    supplementTitle.textContent = `${week}주차 영양제`;
+    supplementTitle.textContent = "영양제";
   }
   if (habitTitle) {
-    habitTitle.textContent = `${week}주차 습관`;
+    habitTitle.textContent = "습관";
   }
 
   healthMealList.render();
