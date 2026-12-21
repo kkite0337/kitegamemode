@@ -5194,6 +5194,10 @@ function renderScheduleWeekRoutine() {
   const selected = parseDateKey(ensureScheduleSelectedDateKey());
   const monday = startOfWeekMonday(selected);
   fillCleaningList(cleaningEl, cleaningCountEl, dateKey(monday));
+  const toggleCountEl = document.getElementById("scheduleCleaningToggleCount");
+  if (toggleCountEl && cleaningCountEl) {
+    toggleCountEl.textContent = cleaningCountEl.textContent;
+  }
 }
 
 function startRoutineWeekWatcher() {
@@ -7938,8 +7942,27 @@ function currentScheduleTodoBucket() {
   return getScheduleTodoBucket();
 }
 
+function syncScheduleTodoActionButtons(addBtn, editBtn, saveBtn, editMode) {
+  if (addBtn) {
+    addBtn.hidden = !editMode;
+  }
+  if (saveBtn) {
+    saveBtn.hidden = true;
+  }
+  if (editBtn) {
+    editBtn.textContent = editMode ? "저장" : "수정";
+    editBtn.classList.toggle("is-strong", editMode);
+    editBtn.classList.toggle("is-active", false);
+  }
+}
+
 function updateScheduleTodoEditButtons() {
-  scheduleTodoEditBtn?.classList.toggle("is-active", scheduleTodoEditMode);
+  syncScheduleTodoActionButtons(
+    scheduleTodoAddBtn,
+    scheduleTodoEditBtn,
+    scheduleTodoSaveBtn,
+    scheduleTodoEditMode,
+  );
 }
 
 function exitScheduleTodoEditMode({ discard = true } = {}) {
@@ -8526,7 +8549,12 @@ function currentScheduleDayLanes() {
 }
 
 function updateScheduleDayTodoEditButtons() {
-  scheduleDayTodoEditBtn?.classList.toggle("is-active", scheduleDayTodoEditMode);
+  syncScheduleTodoActionButtons(
+    scheduleDayTodoAddBtn,
+    scheduleDayTodoEditBtn,
+    scheduleDayTodoSaveBtn,
+    scheduleDayTodoEditMode,
+  );
 }
 
 function closeScheduleDayTodoMove() {
@@ -9712,7 +9740,9 @@ const scheduleWeekTodoView = {
   titleEl: scheduleWeekTodoTitle,
   countEl: scheduleWeekTodoCount,
   listEl: scheduleWeekTodoList,
+  addBtn: scheduleWeekTodoAddBtn,
   editBtn: scheduleWeekTodoEditBtn,
+  saveBtn: scheduleWeekTodoSaveBtn,
   moveEl: scheduleWeekTodoMove,
   moveLabelEl: scheduleWeekTodoMoveLabel,
   moveGridEl: scheduleWeekTodoMoveGrid,
@@ -9777,6 +9807,10 @@ function captureWeekTodoDraft(map, view) {
 }
 
 function updateWeekTodoEditButtons(view) {
+  if (view.addBtn || view.saveBtn) {
+    syncScheduleTodoActionButtons(view.addBtn, view.editBtn, view.saveBtn, view.editMode);
+    return;
+  }
   view.editBtn?.classList.toggle("is-active", view.editMode);
 }
 
@@ -19085,6 +19119,7 @@ function bindScheduleFold(buttonId, boxId) {
   });
 }
 bindScheduleFold("scheduleMonthToggle", "scheduleDayDetail");
+bindScheduleFold("scheduleCleaningToggle", "scheduleCleaningBox");
 bindScheduleFold("devCategoryToggle", "devCategoryBox");
 bindScheduleFold("devDayTodoToggle", "devDayTodoBox");
 bindScheduleFold("langCategoryToggle", "langStudyByCategoryBox");
@@ -19163,6 +19198,10 @@ scheduleTodoAddBtn?.addEventListener("click", () => {
   addScheduleTodoItem();
 });
 scheduleTodoEditBtn?.addEventListener("click", () => {
+  if (scheduleTodoEditMode) {
+    saveScheduleTodosFromEditor();
+    return;
+  }
   enterScheduleTodoEditMode();
 });
 scheduleTodoSaveBtn?.addEventListener("click", () => {
@@ -19172,6 +19211,10 @@ scheduleDayTodoAddBtn?.addEventListener("click", () => {
   addScheduleDayTodoItem();
 });
 scheduleDayTodoEditBtn?.addEventListener("click", () => {
+  if (scheduleDayTodoEditMode) {
+    saveScheduleDayTodosFromEditor();
+    return;
+  }
   enterScheduleDayTodoEditMode();
 });
 scheduleDayTodoSaveBtn?.addEventListener("click", () => {
@@ -19196,6 +19239,10 @@ scheduleWeekTodoAddBtn?.addEventListener("click", () => {
   addScheduleWeekTodoItem();
 });
 scheduleWeekTodoEditBtn?.addEventListener("click", () => {
+  if (scheduleWeekTodoView.editMode) {
+    saveScheduleWeekTodosFromEditor();
+    return;
+  }
   enterScheduleWeekTodoEditMode();
 });
 scheduleWeekTodoSaveBtn?.addEventListener("click", () => {

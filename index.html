@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-631";
+      const BUILD = "20260301-632";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-631">
+  <link rel="stylesheet" href="style.css?v=20260301-632">
 </head>
 <body>
   <main class="app">
@@ -535,9 +535,9 @@
                   월별 할 일 <span class="side-box-count" id="scheduleTodoCount">0/0</span>
                 </h2>
                 <div class="side-box-actions">
-                  <button class="btn-text" type="button" id="scheduleTodoAddBtn">추가</button>
+                  <button class="btn-text" type="button" id="scheduleTodoAddBtn" hidden>추가</button>
                   <button class="btn-text" type="button" id="scheduleTodoEditBtn">수정</button>
-                  <button class="btn-text is-strong" type="button" id="scheduleTodoSaveBtn">저장</button>
+                  <button class="btn-text is-strong" type="button" id="scheduleTodoSaveBtn" hidden>저장</button>
                 </div>
               </div>
               <div class="clean-list" id="scheduleTodoList"></div>
@@ -550,9 +550,9 @@
                   <span class="side-box-count" id="scheduleWeekTodoCount">0/0</span>
                 </h2>
                 <div class="side-box-actions">
-                  <button class="btn-text" type="button" id="scheduleWeekTodoAddBtn">추가</button>
+                  <button class="btn-text" type="button" id="scheduleWeekTodoAddBtn" hidden>추가</button>
                   <button class="btn-text" type="button" id="scheduleWeekTodoEditBtn">수정</button>
-                  <button class="btn-text is-strong" type="button" id="scheduleWeekTodoSaveBtn">저장</button>
+                  <button class="btn-text is-strong" type="button" id="scheduleWeekTodoSaveBtn" hidden>저장</button>
                 </div>
               </div>
               <div class="clean-list" id="scheduleWeekTodoList"></div>
@@ -582,9 +582,9 @@
                   <span class="side-box-count" id="scheduleDayTodoCount">0/0</span>
                 </h2>
                 <div class="side-box-actions">
-                  <button class="btn-text" type="button" id="scheduleDayTodoAddBtn">추가</button>
+                  <button class="btn-text" type="button" id="scheduleDayTodoAddBtn" hidden>추가</button>
                   <button class="btn-text" type="button" id="scheduleDayTodoEditBtn">수정</button>
-                  <button class="btn-text is-strong" type="button" id="scheduleDayTodoSaveBtn">저장</button>
+                  <button class="btn-text is-strong" type="button" id="scheduleDayTodoSaveBtn" hidden>저장</button>
                 </div>
               </div>
               <div class="clean-list" id="scheduleDayTodoList"></div>
@@ -619,10 +619,15 @@
               </div>
             </div>
           <div class="side-panel__box" id="scheduleCleaningBox">
-            <div class="side-box-head">
+            <button class="schedule-fold-toggle" type="button" id="scheduleCleaningToggle" aria-expanded="false">
+              <span class="schedule-fold-toggle__mark" aria-hidden="true"></span>
+              <span>청소</span>
+              <span class="side-box-count" id="scheduleCleaningToggleCount">0/10</span>
+            </button>
+            <div class="side-box-head schedule-cleaning-head">
               <h2 class="side-box-title">청소 <span class="side-box-count" id="scheduleWeekRoutineCleaningCount">0/10</span></h2>
             </div>
-            <div class="clean-list schedule-week-routine__clean" id="scheduleWeekRoutineCleaning"></div>
+            <div class="clean-list schedule-week-routine__clean schedule-cleaning-body" id="scheduleWeekRoutineCleaning"></div>
           </div>
           </aside>
         </div>
@@ -1508,8 +1513,8 @@
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="accounts.js?v=20260301-631"></script>
+  <script src="accounts.js?v=20260301-632"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-631"></script>
+  <script src="script.js?v=20260301-632"></script>
 </body>
 </html>

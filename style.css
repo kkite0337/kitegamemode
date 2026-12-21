@@ -5206,7 +5206,7 @@ body:has(.shared-page:not([hidden])) {
     min-height: auto;
   }
 
-  /* 일정: 달력 → 월별 일정 → 오늘 일정 → 월별 할 일 → 주간 할 일 → 오늘 할 일 → 기록 → 청소 */
+  /* 일정: 달력 → 오늘 일정 → 오늘 할 일 → 오늘 기록 → 주간 할 일 → 청소 → 월별 할 일 → 월별 일정 */
   #scheduleView .home-right,
   #scheduleView .side-panel,
   #scheduleView #scheduleTodoPair,
@@ -5227,11 +5227,11 @@ body:has(.shared-page:not([hidden])) {
   }
 
   #scheduleView #scheduleSelectedDayBox {
-    order: 3;
+    order: 2;
   }
 
   #scheduleView #scheduleDayDetail {
-    order: 2;
+    order: 10;
     width: 100%;
     min-height: 0;
   }
@@ -5294,12 +5294,12 @@ body:has(.shared-page:not([hidden])) {
   }
 
   #scheduleView #scheduleTodoBox {
-    order: 4;
+    order: 9;
     min-height: 0;
   }
 
   #scheduleView #scheduleWeekTodoBox {
-    order: 5;
+    order: 6;
   }
 
   #scheduleView #scheduleDayTodoBox,
@@ -5311,19 +5311,45 @@ body:has(.shared-page:not([hidden])) {
   }
 
   #scheduleView #scheduleDayTodoBox {
-    order: 6;
+    order: 3;
+  }
+
+  #scheduleView #scheduleDayTodoMove {
+    order: 4;
+    width: 100%;
   }
 
   #scheduleView #scheduleDayRecordBox {
-    order: 7;
+    order: 5;
     width: 100%;
     min-height: 0;
+  }
+
+  #scheduleView #scheduleWeekTodoMove {
+    order: 7;
+    width: 100%;
   }
 
   #scheduleView #scheduleCleaningBox {
     order: 8;
     width: 100%;
     min-height: 0;
+  }
+
+  #scheduleView #scheduleCleaningBox .schedule-cleaning-head {
+    display: none;
+  }
+
+  #scheduleView #scheduleCleaningBox:not(.is-open) {
+    gap: 0;
+  }
+
+  #scheduleView #scheduleCleaningBox:not(.is-open) .schedule-cleaning-body {
+    display: none;
+  }
+
+  #scheduleView #scheduleCleaningBox.is-open .schedule-fold-toggle__mark {
+    transform: rotate(180deg);
   }
 
   #scheduleCleaningBox .schedule-week-routine__clean {
