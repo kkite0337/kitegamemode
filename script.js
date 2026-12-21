@@ -3831,7 +3831,7 @@ function normalizePersonalHomePayload(raw) {
     healthRoutineItems:
       source.healthRoutineItems == null
         ? loadHealthRoutineItems()
-        : normalizeHealthRoutineItems(source.healthRoutineItems),
+        : normalizeHealthRoutineItemStore(source.healthRoutineItems),
     healthRoutineChecks:
       source.healthRoutineChecks == null
         ? loadHealthRoutineChecks()
@@ -3839,7 +3839,7 @@ function normalizePersonalHomePayload(raw) {
     healthSupplementItems:
       source.healthSupplementItems == null
         ? loadHealthSupplementItems()
-        : normalizeHealthSupplementItems(source.healthSupplementItems),
+        : normalizeHealthSupplementItemStore(source.healthSupplementItems),
     healthSupplementChecks:
       source.healthSupplementChecks == null
         ? loadHealthSupplementChecks()
@@ -3847,7 +3847,7 @@ function normalizePersonalHomePayload(raw) {
     healthHabitItems:
       source.healthHabitItems == null
         ? loadHealthHabitItems()
-        : normalizeHealthEmojiItems(source.healthHabitItems),
+        : normalizeHealthEmojiItemStore(source.healthHabitItems),
     healthHabitChecks:
       source.healthHabitChecks == null
         ? loadHealthHabitChecks()
@@ -15467,6 +15467,61 @@ function normalizeHealthRoutineItems(raw) {
   return normalizeHealthEmojiItems(raw);
 }
 
+function viewedHealthWeekKey() {
+  if (!healthViewMonday) {
+    healthViewMonday = startOfWeekMonday(todayDate());
+  }
+  return dateKey(healthViewMonday);
+}
+
+function normalizeHealthItemStore(raw, normalizeItems) {
+  if (Array.isArray(raw)) {
+    return { baseline: normalizeItems(raw), weeks: {} };
+  }
+  const source = raw && typeof raw === "object" ? raw : {};
+  const weeks = {};
+  const weekSource =
+    source.weeks && typeof source.weeks === "object" && !Array.isArray(source.weeks)
+      ? source.weeks
+      : {};
+  Object.keys(weekSource).forEach((key) => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
+      weeks[key] = normalizeItems(weekSource[key]);
+    }
+  });
+  return {
+    baseline: normalizeItems(source.baseline),
+    weeks,
+  };
+}
+
+function normalizeHealthEmojiItemStore(raw) {
+  return normalizeHealthItemStore(raw, normalizeHealthEmojiItems);
+}
+
+function normalizeHealthRoutineItemStore(raw) {
+  return normalizeHealthItemStore(raw, normalizeHealthRoutineItems);
+}
+
+function healthItemsForWeek(store, weekKey) {
+  const weeks = store?.weeks && typeof store.weeks === "object" ? store.weeks : {};
+  const keys = Object.keys(weeks)
+    .filter((key) => key <= weekKey)
+    .sort();
+  const items = keys.length ? weeks[keys[keys.length - 1]] : store?.baseline;
+  return (Array.isArray(items) ? items : []).map((item) => ({ ...item }));
+}
+
+function loadHealthItemStore(key, normalizeStore) {
+  return normalizeStore(readJson(key, []));
+}
+
+function saveHealthItemsForViewedWeek(key, items, normalizeStore, normalizeItems) {
+  const store = loadHealthItemStore(key, normalizeStore);
+  store.weeks[viewedHealthWeekKey()] = normalizeItems(items);
+  return writeJson(key, normalizeStore(store));
+}
+
 function isHealthDividerItem(item) {
   return item?.kind === "divider";
 }
@@ -15496,11 +15551,16 @@ function normalizeHealthRoutineChecks(raw) {
 }
 
 function loadHealthRoutineItems() {
-  return normalizeHealthRoutineItems(readJson(HEALTH_ROUTINE_ITEMS_KEY, []));
+  return normalizeHealthRoutineItemStore(readJson(HEALTH_ROUTINE_ITEMS_KEY, []));
 }
 
 function saveHealthRoutineItems(items) {
-  return writeJson(HEALTH_ROUTINE_ITEMS_KEY, normalizeHealthRoutineItems(items));
+  return saveHealthItemsForViewedWeek(
+    HEALTH_ROUTINE_ITEMS_KEY,
+    items,
+    normalizeHealthRoutineItemStore,
+    normalizeHealthRoutineItems,
+  );
 }
 
 function loadHealthRoutineChecks() {
@@ -15607,11 +15667,19 @@ function createHealthEmojiList(config) {
   const state = { editMode: false, deleteMode: false, draft: null };
 
   function loadItems() {
-    return normalizeHealthEmojiItems(readJson(config.itemsKey, []));
+    return healthItemsForWeek(
+      loadHealthItemStore(config.itemsKey, config.normalizeStore),
+      viewedHealthWeekKey(),
+    );
   }
 
   function saveItems(items) {
-    return writeJson(config.itemsKey, normalizeHealthEmojiItems(items));
+    return saveHealthItemsForViewedWeek(
+      config.itemsKey,
+      items,
+      config.normalizeStore,
+      config.normalizeItems,
+    );
   }
 
   function loadChecks() {
@@ -15896,12 +15964,8 @@ function createHealthEmojiList(config) {
     render();
   }
 
-  function save({ silent = false } = {}) {
-    if (!state.editMode) {
-      return;
-    }
-    sync();
-    const items = (state.draft || [])
+  function draftItems() {
+    return (state.draft || [])
       .map((item) => {
         if (isHealthDividerItem(item)) {
           return { id: item.id, kind: "divider" };
@@ -15913,7 +15977,28 @@ function createHealthEmojiList(config) {
         };
       })
       .filter((item) => isHealthDividerItem(item) || item.label);
-    saveItems(items);
+  }
+
+  function persistDraft() {
+    if (!state.editMode) {
+      return;
+    }
+    sync();
+    saveItems(draftItems());
+  }
+
+  function reloadDraft() {
+    if (!state.editMode) {
+      return;
+    }
+    state.draft = loadItems().map((item) => ({ ...item }));
+  }
+
+  function save({ silent = false } = {}) {
+    if (!state.editMode) {
+      return;
+    }
+    persistDraft();
     state.draft = null;
     state.editMode = false;
     state.deleteMode = false;
@@ -15954,6 +16039,8 @@ function createHealthEmojiList(config) {
     addDivider,
     toggleDelete,
     save,
+    persistDraft,
+    reloadDraft,
     editing: () => state.editMode,
   };
 }
@@ -15961,6 +16048,8 @@ function createHealthEmojiList(config) {
 const healthMealList = createHealthEmojiList({
   prefix: "health-routine",
   itemsKey: HEALTH_ROUTINE_ITEMS_KEY,
+  normalizeStore: normalizeHealthRoutineItemStore,
+  normalizeItems: normalizeHealthRoutineItems,
   checksKey: HEALTH_ROUTINE_CHECKS_KEY,
   matrixId: "healthRoutineMatrix",
   addBtnId: "healthRoutineAddBtn",
@@ -15974,6 +16063,8 @@ const healthMealList = createHealthEmojiList({
 const healthHabitList = createHealthEmojiList({
   prefix: "health-habit",
   itemsKey: HEALTH_HABIT_ITEMS_KEY,
+  normalizeStore: normalizeHealthEmojiItemStore,
+  normalizeItems: normalizeHealthEmojiItems,
   checksKey: HEALTH_HABIT_CHECKS_KEY,
   matrixId: "healthHabitMatrix",
   addBtnId: "healthHabitAddBtn",
@@ -15985,7 +16076,7 @@ const healthHabitList = createHealthEmojiList({
 });
 
 function loadHealthHabitItems() {
-  return normalizeHealthEmojiItems(readJson(HEALTH_HABIT_ITEMS_KEY, []));
+  return normalizeHealthEmojiItemStore(readJson(HEALTH_HABIT_ITEMS_KEY, []));
 }
 
 function loadHealthHabitChecks() {
@@ -16131,12 +16222,21 @@ function normalizeHealthSupplementItems(raw) {
     }));
 }
 
+function normalizeHealthSupplementItemStore(raw) {
+  return normalizeHealthItemStore(raw, normalizeHealthSupplementItems);
+}
+
 function loadHealthSupplementItems() {
-  return normalizeHealthSupplementItems(readJson(HEALTH_SUPPLEMENT_ITEMS_KEY, []));
+  return normalizeHealthSupplementItemStore(readJson(HEALTH_SUPPLEMENT_ITEMS_KEY, []));
 }
 
 function saveHealthSupplementItems(items) {
-  return writeJson(HEALTH_SUPPLEMENT_ITEMS_KEY, normalizeHealthSupplementItems(items));
+  return saveHealthItemsForViewedWeek(
+    HEALTH_SUPPLEMENT_ITEMS_KEY,
+    items,
+    normalizeHealthSupplementItemStore,
+    normalizeHealthSupplementItems,
+  );
 }
 
 function loadHealthSupplementChecks() {
@@ -16151,7 +16251,7 @@ function healthSupplementItemsForView() {
   if (healthSupplementEditMode && healthSupplementDraft) {
     return healthSupplementDraft;
   }
-  return loadHealthSupplementItems();
+  return healthItemsForWeek(loadHealthSupplementItems(), viewedHealthWeekKey());
 }
 
 function syncHealthSupplementDraftFromDom() {
@@ -16188,7 +16288,7 @@ function setHealthSupplementButtons() {
 }
 
 function enterHealthSupplementEdit() {
-  healthSupplementDraft = loadHealthSupplementItems().map((item) => ({ ...item }));
+  healthSupplementDraft = healthSupplementItemsForView().map((item) => ({ ...item }));
   healthSupplementEditMode = true;
   healthSupplementDeleteMode = false;
   setHealthSupplementButtons();
@@ -16440,6 +16540,20 @@ function shiftHealthWeek(delta) {
     syncHealthSupplementDraftFromDom();
   }
   syncHealthHabitDraftFromDom();
+  if (healthListsEditing()) {
+    healthMealList.persistDraft();
+    if (healthSupplementEditMode) {
+      const items = (healthSupplementDraft || [])
+        .map((item) => ({
+          id: item.id,
+          slot: scheduleMealSlot(item.slot)?.id || "",
+          label: String(item.label || "").trim(),
+        }))
+        .filter((item) => item.label);
+      saveHealthSupplementItems(items);
+    }
+    healthHabitList.persistDraft();
+  }
   if (scheduleMealEditMode && !persistScheduleMealDraft()) {
     showToast("식사 저장에 실패했습니다");
     return;
@@ -16462,6 +16576,16 @@ function shiftHealthWeek(delta) {
   }
   if (healthBingeEditMode) {
     loadHealthBingeDraftForView();
+  }
+  if (healthListsEditing()) {
+    healthMealList.reloadDraft();
+    if (healthSupplementEditMode) {
+      healthSupplementDraft = healthItemsForWeek(
+        loadHealthSupplementItems(),
+        viewedHealthWeekKey(),
+      ).map((item) => ({ ...item }));
+    }
+    healthHabitList.reloadDraft();
   }
   renderHealthPage();
 }
