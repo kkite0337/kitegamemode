@@ -5139,24 +5139,14 @@ function fillRoutineMatrix(matrixEl, monday) {
 }
 
 function renderScheduleWeekRoutine() {
-  const titleEl = document.getElementById("scheduleWeekRoutineTitle");
-  const matrixEl = document.getElementById("scheduleWeekRoutineMatrix");
   const cleaningEl = document.getElementById("scheduleWeekRoutineCleaning");
   const cleaningCountEl = document.getElementById("scheduleWeekRoutineCleaningCount");
-  if (!titleEl || !matrixEl || !cleaningEl) {
+  if (!cleaningEl) {
     return;
   }
   const selected = parseDateKey(ensureScheduleSelectedDateKey());
   const monday = startOfWeekMonday(selected);
-  const weekKey = dateKey(monday);
-  const { week } = weekNumberInMajorityMonth(monday);
-  titleEl.textContent = `${week}주차 루틴`;
-  const toggleLabel = document.getElementById("scheduleWeekRoutineToggleLabel");
-  if (toggleLabel) {
-    toggleLabel.textContent = `${week}주차 루틴`;
-  }
-  fillRoutineMatrix(matrixEl, monday);
-  fillCleaningList(cleaningEl, cleaningCountEl, weekKey);
+  fillCleaningList(cleaningEl, cleaningCountEl, dateKey(monday));
 }
 
 function startRoutineWeekWatcher() {
@@ -18786,8 +18776,6 @@ function bindScheduleFold(buttonId, boxId) {
   });
 }
 bindScheduleFold("scheduleMonthToggle", "scheduleDayDetail");
-bindScheduleFold("scheduleTodoToggle", "scheduleTodoBox");
-bindScheduleFold("scheduleWeekRoutineToggle", "scheduleWeekRoutineBox");
 bindScheduleFold("devCategoryToggle", "devCategoryBox");
 bindScheduleFold("devDayTodoToggle", "devDayTodoBox");
 bindScheduleFold("langCategoryToggle", "langStudyByCategoryBox");
