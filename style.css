@@ -1654,7 +1654,7 @@ body:has(.shared-page:not([hidden])) {
 
 #healthSupplementMatrix .routine-matrix.is-editing .routine-matrix__head,
 #healthSupplementMatrix .routine-matrix.is-editing .routine-matrix__row {
-  grid-template-columns: max-content minmax(0, 1fr) repeat(7, 30px);
+  grid-template-columns: 18px max-content minmax(0, 1fr) repeat(7, 30px);
 }
 
 #healthSupplementMatrix .routine-matrix__input {
@@ -1673,9 +1673,31 @@ body:has(.shared-page:not([hidden])) {
 #healthRoutineMatrix .meal-slot,
 #healthSupplementMatrix .meal-slot,
 #healthHabitMatrix .meal-slot {
-  width: 24px;
-  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  padding: 3px;
   font-size: 15px;
+  line-height: 1;
+}
+
+#healthView .clean-item__drag.is-delete {
+  border-style: solid;
+  color: #8a8174;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#healthView .routine-matrix__label {
+  justify-self: stretch;
+  width: 100%;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 .health-divider-line {
@@ -1739,14 +1761,14 @@ body:has(.shared-page:not([hidden])) {
   #healthRoutineMatrix .routine-matrix__row,
   #healthHabitMatrix .routine-matrix__head,
   #healthHabitMatrix .routine-matrix__row {
-    grid-template-columns: 28px minmax(0, 1fr) repeat(7, minmax(22px, 1fr));
+    grid-template-columns: 28px minmax(0, 1fr) repeat(7, 26px);
   }
 
   #healthRoutineMatrix .routine-matrix.is-editing .routine-matrix__head,
   #healthRoutineMatrix .routine-matrix.is-editing .routine-matrix__row,
   #healthHabitMatrix .routine-matrix.is-editing .routine-matrix__head,
   #healthHabitMatrix .routine-matrix.is-editing .routine-matrix__row {
-    grid-template-columns: 18px max-content minmax(64px, 1fr) repeat(7, minmax(18px, 1fr));
+    grid-template-columns: 18px max-content minmax(48px, 1fr) repeat(7, 22px);
   }
 
   #healthRoutineMatrix .routine-matrix__row.is-divider,
@@ -1761,19 +1783,20 @@ body:has(.shared-page:not([hidden])) {
 
   #healthSupplementMatrix .routine-matrix__head,
   #healthSupplementMatrix .routine-matrix__row {
-    grid-template-columns: 28px minmax(0, 1fr) repeat(7, minmax(22px, 1fr));
+    grid-template-columns: 28px minmax(0, 1fr) repeat(7, 26px);
   }
 
   #healthSupplementMatrix .routine-matrix.is-editing .routine-matrix__head,
   #healthSupplementMatrix .routine-matrix.is-editing .routine-matrix__row {
-    grid-template-columns: max-content minmax(64px, 1fr) repeat(7, minmax(18px, 1fr));
+    grid-template-columns: 18px max-content minmax(48px, 1fr) repeat(7, 22px);
   }
 
   #healthRoutineMatrix .meal-slot,
   #healthSupplementMatrix .meal-slot,
   #healthHabitMatrix .meal-slot {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
+    padding: 2px;
     font-size: 12px;
   }
 }
@@ -1791,7 +1814,7 @@ body:has(.shared-page:not([hidden])) {
   #healthSupplementMatrix .routine-matrix,
   #healthHabitMatrix .routine-matrix {
     display: grid;
-    width: max-content;
+    width: 100%;
     max-width: 100%;
     column-gap: 8px;
     row-gap: 6px;
@@ -1802,7 +1825,7 @@ body:has(.shared-page:not([hidden])) {
   #healthRoutineMatrix .routine-matrix,
   #healthHabitMatrix .routine-matrix,
   #healthSupplementMatrix .routine-matrix {
-    grid-template-columns: 28px minmax(0, max-content) repeat(7, 30px);
+    grid-template-columns: 28px minmax(0, 1fr) repeat(7, 30px);
   }
 
   #healthRoutineMatrix .routine-matrix.is-editing,
@@ -1811,7 +1834,7 @@ body:has(.shared-page:not([hidden])) {
   }
 
   #healthSupplementMatrix .routine-matrix.is-editing {
-    grid-template-columns: max-content minmax(0, 1fr) repeat(7, 30px);
+    grid-template-columns: 18px max-content minmax(0, 1fr) repeat(7, 30px);
   }
 
   #healthRoutineMatrix .routine-matrix.is-editing,

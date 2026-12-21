@@ -632,6 +632,7 @@ let healthViewMonday = null;
 let healthRoutineEditMode = false;
 let healthRoutineDraft = null;
 let healthSupplementEditMode = false;
+let healthSupplementDeleteMode = false;
 let healthSupplementDraft = null;
 let healthMealDateKey = "";
 let ledgerStatsSelection = null;
@@ -15188,7 +15189,7 @@ function bindHealthListDrag(row, itemId, matrixId, isEditing, reorder) {
 }
 
 function createHealthEmojiList(config) {
-  const state = { editMode: false, draft: null };
+  const state = { editMode: false, deleteMode: false, draft: null };
 
   function loadItems() {
     return normalizeHealthEmojiItems(readJson(config.itemsKey, []));
@@ -15240,10 +15241,15 @@ function createHealthEmojiList(config) {
 
   function setButtons() {
     const addBtn = document.getElementById(config.addBtnId);
+    const deleteBtn = document.getElementById(config.deleteBtnId);
     const editBtn = document.getElementById(config.editBtnId);
     const saveBtn = document.getElementById(config.saveBtnId);
     if (addBtn) {
       addBtn.hidden = !state.editMode;
+    }
+    if (deleteBtn) {
+      deleteBtn.hidden = !state.editMode;
+      deleteBtn.classList.toggle("is-strong", state.deleteMode);
     }
     if (editBtn) {
       editBtn.hidden = state.editMode;
@@ -15251,6 +15257,26 @@ function createHealthEmojiList(config) {
     if (saveBtn) {
       saveBtn.hidden = !state.editMode;
     }
+  }
+
+  function actionHandle(itemId) {
+    const handle = document.createElement("button");
+    handle.type = "button";
+    if (state.deleteMode) {
+      handle.className = "clean-item__drag is-delete";
+      handle.textContent = "×";
+      handle.setAttribute("aria-label", "삭제");
+      handle.title = "삭제";
+      handle.addEventListener("click", () => {
+        removeItem(itemId);
+      });
+      return handle;
+    }
+    handle.className = "clean-item__drag";
+    handle.setAttribute("aria-label", "드래그해서 순서 변경");
+    handle.title = "드래그해서 순서 변경";
+    handle.innerHTML = '<span class="clean-item__drag-dots" aria-hidden="true"></span>';
+    return handle;
   }
 
   function render() {
@@ -15297,42 +15323,24 @@ function createHealthEmojiList(config) {
         row.classList.add("is-divider");
         row.setAttribute("aria-label", "구분선");
         if (state.editMode) {
-          const handle = document.createElement("button");
-          handle.type = "button";
-          handle.className = "clean-item__drag";
-          handle.setAttribute("aria-label", "드래그해서 순서 변경");
-          handle.title = "드래그해서 순서 변경";
-          handle.innerHTML = '<span class="clean-item__drag-dots" aria-hidden="true"></span>';
+          const handle = actionHandle(item.id);
           row.appendChild(handle);
-          bindHealthListDrag(row, item.id, config.matrixId, () => state.editMode, reorder);
+          if (!state.deleteMode) {
+            bindHealthListDrag(row, item.id, config.matrixId, () => state.editMode && !state.deleteMode, reorder);
+          }
         }
         const line = document.createElement("div");
         line.className = "health-divider-line";
         const bar = document.createElement("span");
         bar.setAttribute("aria-hidden", "true");
         line.appendChild(bar);
-        if (state.editMode) {
-          const remove = document.createElement("button");
-          remove.type = "button";
-          remove.className = "health-divider-remove";
-          remove.textContent = "삭제";
-          remove.addEventListener("click", () => {
-            removeDivider(item.id);
-          });
-          line.appendChild(remove);
-        }
         row.appendChild(line);
         matrix.appendChild(row);
         return;
       }
 
       if (state.editMode) {
-        const handle = document.createElement("button");
-        handle.type = "button";
-        handle.className = "clean-item__drag";
-        handle.setAttribute("aria-label", "드래그해서 순서 변경");
-        handle.title = "드래그해서 순서 변경";
-        handle.innerHTML = '<span class="clean-item__drag-dots" aria-hidden="true"></span>';
+        const handle = actionHandle(item.id);
         const slots = document.createElement("div");
         slots.className = "meal-item__slots health-supp-slots";
         SCHEDULE_MEAL_SLOTS.forEach((slot) => {
@@ -15369,7 +15377,9 @@ function createHealthEmojiList(config) {
           event.stopPropagation();
         });
         row.append(handle, slots, input);
-        bindHealthListDrag(row, item.id, config.matrixId, () => state.editMode, reorder);
+        if (!state.deleteMode) {
+          bindHealthListDrag(row, item.id, config.matrixId, () => state.editMode && !state.deleteMode, reorder);
+        }
       } else {
         const emoji = document.createElement("span");
         emoji.className = "meal-item__emoji";
@@ -15424,7 +15434,26 @@ function createHealthEmojiList(config) {
   function enter() {
     state.draft = loadItems().map((item) => ({ ...item }));
     state.editMode = true;
+    state.deleteMode = false;
     setButtons();
+    render();
+  }
+
+  function toggleDelete() {
+    if (!state.editMode) {
+      return;
+    }
+    sync();
+    state.deleteMode = !state.deleteMode;
+    render();
+  }
+
+  function removeItem(id) {
+    if (!state.editMode || !state.deleteMode || !state.draft) {
+      return;
+    }
+    sync();
+    state.draft = state.draft.filter((item) => item.id !== id);
     render();
   }
 
@@ -15459,15 +15488,6 @@ function createHealthEmojiList(config) {
     render();
   }
 
-  function removeDivider(id) {
-    if (!state.editMode || !state.draft) {
-      return;
-    }
-    sync();
-    state.draft = state.draft.filter((item) => item.id !== id);
-    render();
-  }
-
   function save({ silent = false } = {}) {
     if (!state.editMode) {
       return;
@@ -15488,6 +15508,7 @@ function createHealthEmojiList(config) {
     saveItems(items);
     state.draft = null;
     state.editMode = false;
+    state.deleteMode = false;
     setButtons();
     if (activeSection === "health") {
       renderHealthPage();
@@ -15523,6 +15544,7 @@ function createHealthEmojiList(config) {
     enter,
     addItem,
     addDivider,
+    toggleDelete,
     save,
   };
 }
@@ -15533,6 +15555,7 @@ const healthMealList = createHealthEmojiList({
   checksKey: HEALTH_ROUTINE_CHECKS_KEY,
   matrixId: "healthRoutineMatrix",
   addBtnId: "healthRoutineAddBtn",
+  deleteBtnId: "healthRoutineDeleteBtn",
   editBtnId: "healthRoutineEditBtn",
   saveBtnId: "healthRoutineSaveBtn",
   nameAria: "식사 이름",
@@ -15546,6 +15569,7 @@ const healthHabitList = createHealthEmojiList({
   checksKey: HEALTH_HABIT_CHECKS_KEY,
   matrixId: "healthHabitMatrix",
   addBtnId: "healthHabitAddBtn",
+  deleteBtnId: "healthHabitDeleteBtn",
   editBtnId: "healthHabitEditBtn",
   saveBtnId: "healthHabitSaveBtn",
   nameAria: "습관 이름",
@@ -15696,10 +15720,15 @@ function syncHealthSupplementDraftFromDom() {
 
 function setHealthSupplementButtons() {
   const addBtn = document.getElementById("healthSupplementAddBtn");
+  const deleteBtn = document.getElementById("healthSupplementDeleteBtn");
   const editBtn = document.getElementById("healthSupplementEditBtn");
   const saveBtn = document.getElementById("healthSupplementSaveBtn");
   if (addBtn) {
     addBtn.hidden = !healthSupplementEditMode;
+  }
+  if (deleteBtn) {
+    deleteBtn.hidden = !healthSupplementEditMode;
+    deleteBtn.classList.toggle("is-strong", healthSupplementDeleteMode);
   }
   if (editBtn) {
     editBtn.hidden = healthSupplementEditMode;
@@ -15712,8 +15741,67 @@ function setHealthSupplementButtons() {
 function enterHealthSupplementEdit() {
   healthSupplementDraft = loadHealthSupplementItems().map((item) => ({ ...item }));
   healthSupplementEditMode = true;
+  healthSupplementDeleteMode = false;
   setHealthSupplementButtons();
   renderHealthSupplementMatrix();
+}
+
+function toggleHealthSupplementDelete() {
+  if (!healthSupplementEditMode) {
+    return;
+  }
+  syncHealthSupplementDraftFromDom();
+  healthSupplementDeleteMode = !healthSupplementDeleteMode;
+  renderHealthSupplementMatrix();
+}
+
+function removeHealthSupplementItem(id) {
+  if (!healthSupplementEditMode || !healthSupplementDeleteMode || !healthSupplementDraft) {
+    return;
+  }
+  syncHealthSupplementDraftFromDom();
+  healthSupplementDraft = healthSupplementDraft.filter((item) => item.id !== id);
+  renderHealthSupplementMatrix();
+}
+
+function reorderHealthSupplementDraft(fromId, toId) {
+  if (!healthSupplementEditMode || healthSupplementDeleteMode || !healthSupplementDraft || !fromId || !toId || fromId === toId) {
+    return;
+  }
+  syncHealthSupplementDraftFromDom();
+  const fromIndex = healthSupplementDraft.findIndex((item) => item.id === fromId);
+  const toIndex = healthSupplementDraft.findIndex((item) => item.id === toId);
+  if (fromIndex < 0 || toIndex < 0) {
+    return;
+  }
+  const movingDown = fromIndex < toIndex;
+  const [moved] = healthSupplementDraft.splice(fromIndex, 1);
+  let insertAt = healthSupplementDraft.findIndex((item) => item.id === toId);
+  if (movingDown && insertAt >= 0) {
+    insertAt += 1;
+  }
+  healthSupplementDraft.splice(insertAt < 0 ? healthSupplementDraft.length : insertAt, 0, moved);
+  renderHealthSupplementMatrix();
+}
+
+function healthSupplementActionHandle(itemId) {
+  const handle = document.createElement("button");
+  handle.type = "button";
+  if (healthSupplementDeleteMode) {
+    handle.className = "clean-item__drag is-delete";
+    handle.textContent = "×";
+    handle.setAttribute("aria-label", "삭제");
+    handle.title = "삭제";
+    handle.addEventListener("click", () => {
+      removeHealthSupplementItem(itemId);
+    });
+    return handle;
+  }
+  handle.className = "clean-item__drag";
+  handle.setAttribute("aria-label", "드래그해서 순서 변경");
+  handle.title = "드래그해서 순서 변경";
+  handle.innerHTML = '<span class="clean-item__drag-dots" aria-hidden="true"></span>';
+  return handle;
 }
 
 function addHealthSupplementItem() {
@@ -15748,6 +15836,7 @@ function saveHealthSupplementEdit({ silent = false } = {}) {
   saveHealthSupplementItems(items);
   healthSupplementDraft = null;
   healthSupplementEditMode = false;
+  healthSupplementDeleteMode = false;
   setHealthSupplementButtons();
   if (activeSection === "health") {
     renderHealthSupplementMatrix();
@@ -15778,6 +15867,11 @@ function renderHealthSupplementMatrix() {
 
   const head = document.createElement("div");
   head.className = "routine-matrix__head";
+  if (healthSupplementEditMode) {
+    const handleSpacer = document.createElement("span");
+    handleSpacer.setAttribute("aria-hidden", "true");
+    head.appendChild(handleSpacer);
+  }
   const emojiSpacer = document.createElement("span");
   emojiSpacer.setAttribute("aria-hidden", "true");
   const nameSpacer = document.createElement("span");
@@ -15793,6 +15887,7 @@ function renderHealthSupplementMatrix() {
     row.className = "routine-matrix__row";
     row.dataset.itemId = item.id;
     if (healthSupplementEditMode) {
+      const handle = healthSupplementActionHandle(item.id);
       const slots = document.createElement("div");
       slots.className = "meal-item__slots health-supp-slots";
       SCHEDULE_MEAL_SLOTS.forEach((slot) => {
@@ -15826,7 +15921,16 @@ function renderHealthSupplementMatrix() {
       input.maxLength = 40;
       input.placeholder = "항목명";
       input.setAttribute("aria-label", "영양제 이름");
-      row.append(slots, input);
+      row.append(handle, slots, input);
+      if (!healthSupplementDeleteMode) {
+        bindHealthListDrag(
+          row,
+          item.id,
+          "healthSupplementMatrix",
+          () => healthSupplementEditMode && !healthSupplementDeleteMode,
+          reorderHealthSupplementDraft,
+        );
+      }
     } else {
       const emoji = document.createElement("span");
       emoji.className = "meal-item__emoji";
@@ -15911,9 +16015,11 @@ bindHealthLongPressAdd(
   () => healthMealList.addItem(),
   () => healthMealList.addDivider(),
 );
+document.getElementById("healthRoutineDeleteBtn")?.addEventListener("click", () => healthMealList.toggleDelete());
 document.getElementById("healthRoutineSaveBtn")?.addEventListener("click", () => saveHealthRoutineEdit());
 document.getElementById("healthSupplementEditBtn")?.addEventListener("click", enterHealthSupplementEdit);
 document.getElementById("healthSupplementAddBtn")?.addEventListener("click", addHealthSupplementItem);
+document.getElementById("healthSupplementDeleteBtn")?.addEventListener("click", toggleHealthSupplementDelete);
 document.getElementById("healthSupplementSaveBtn")?.addEventListener("click", () => saveHealthSupplementEdit());
 document.getElementById("healthHabitEditBtn")?.addEventListener("click", () => healthHabitList.enter());
 bindHealthLongPressAdd(
@@ -15921,6 +16027,7 @@ bindHealthLongPressAdd(
   () => healthHabitList.addItem(),
   () => healthHabitList.addDivider(),
 );
+document.getElementById("healthHabitDeleteBtn")?.addEventListener("click", () => healthHabitList.toggleDelete());
 document.getElementById("healthHabitSaveBtn")?.addEventListener("click", () => saveHealthHabitEdit());
 addMemoBtn.addEventListener("click", () => openMemoForm());
 langDayAddBtn?.addEventListener("click", openLangDayAdd);
