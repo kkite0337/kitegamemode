@@ -5248,12 +5248,6 @@ function enterScheduleCleaningEditMode() {
     label: item.label,
   }));
   scheduleCleaningEditMode = true;
-  const box = document.getElementById("scheduleCleaningBox");
-  const toggle = document.getElementById("scheduleCleaningToggle");
-  if (box && window.matchMedia("(max-width: 760px)").matches) {
-    box.classList.add("is-open");
-    toggle?.setAttribute("aria-expanded", "true");
-  }
   updateScheduleCleaningEditButton();
   renderScheduleWeekRoutine();
   document.querySelector("#scheduleWeekRoutineCleaning .clean-item__input")?.focus();
@@ -5301,10 +5295,6 @@ function renderScheduleWeekRoutine() {
     editing: scheduleCleaningEditMode,
     items: scheduleCleaningEditMode ? scheduleCleaningDraft : null,
   });
-  const toggleCountEl = document.getElementById("scheduleCleaningToggleCount");
-  if (toggleCountEl && cleaningCountEl) {
-    toggleCountEl.textContent = cleaningCountEl.textContent;
-  }
   updateScheduleCleaningEditButton();
 }
 
@@ -8451,7 +8441,14 @@ function flushScheduleDayRecordDraft() {
 }
 
 function updateScheduleDayRecordEditButtons() {
-  scheduleDayRecordEditBtn?.classList.toggle("is-active", scheduleDayRecordEditMode);
+  if (scheduleDayRecordSaveBtn) {
+    scheduleDayRecordSaveBtn.hidden = true;
+  }
+  if (scheduleDayRecordEditBtn) {
+    scheduleDayRecordEditBtn.textContent = scheduleDayRecordEditMode ? "저장" : "수정";
+    scheduleDayRecordEditBtn.classList.toggle("is-strong", scheduleDayRecordEditMode);
+    scheduleDayRecordEditBtn.classList.toggle("is-active", false);
+  }
 }
 
 function renderScheduleDayRecord() {
@@ -19228,7 +19225,6 @@ function bindScheduleFold(buttonId, boxId) {
   });
 }
 bindScheduleFold("scheduleMonthToggle", "scheduleDayDetail");
-bindScheduleFold("scheduleCleaningToggle", "scheduleCleaningBox");
 bindScheduleFold("devCategoryToggle", "devCategoryBox");
 bindScheduleFold("devDayTodoToggle", "devDayTodoBox");
 bindScheduleFold("langCategoryToggle", "langStudyByCategoryBox");
@@ -19330,6 +19326,10 @@ scheduleDayTodoSaveBtn?.addEventListener("click", () => {
   saveScheduleDayTodosFromEditor();
 });
 scheduleDayRecordEditBtn?.addEventListener("click", () => {
+  if (scheduleDayRecordEditMode) {
+    saveScheduleDayRecordFromEditor();
+    return;
+  }
   enterScheduleDayRecordEditMode();
 });
 scheduleDayRecordSaveBtn?.addEventListener("click", () => {
