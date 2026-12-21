@@ -15222,6 +15222,14 @@ function renderHealthPage() {
   const monday = healthViewMonday;
   const { monthIndex, week } = weekNumberInMajorityMonth(monday);
   title.textContent = `${monthIndex + 1}월 ${week}주차`;
+  const mealTitle = document.getElementById("healthRoutineTitle");
+  const supplementTitle = document.getElementById("healthSupplementTitle");
+  if (mealTitle) {
+    mealTitle.textContent = `${week}주차 식사`;
+  }
+  if (supplementTitle) {
+    supplementTitle.textContent = `${week}주차 영양제`;
+  }
   setHealthRoutineButtons();
 
   const days = weekDateList(monday);

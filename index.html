@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-609";
+      const BUILD = "20260301-610";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-609">
+  <link rel="stylesheet" href="style.css?v=20260301-610">
 </head>
 <body>
   <main class="app">
@@ -824,7 +824,7 @@
             <div class="health-stack">
               <section class="side-panel__box" id="healthRoutineBox" aria-label="식사">
                 <div class="side-box-head">
-                  <h2 class="side-box-title">식사</h2>
+                  <h2 class="side-box-title" id="healthRoutineTitle">1주차 식사</h2>
                   <div class="side-box-actions">
                     <button class="btn-text" type="button" id="healthRoutineAddBtn" hidden>추가</button>
                     <button class="btn-text" type="button" id="healthRoutineEditBtn">수정</button>
@@ -835,7 +835,7 @@
               </section>
               <section class="side-panel__box" id="healthSupplementBox" aria-label="영양제">
                 <div class="side-box-head">
-                  <h2 class="side-box-title">영양제</h2>
+                  <h2 class="side-box-title" id="healthSupplementTitle">1주차 영양제</h2>
                   <div class="side-box-actions">
                     <button class="btn-text" type="button" id="healthSupplementAddBtn" hidden>추가</button>
                     <button class="btn-text" type="button" id="healthSupplementEditBtn">수정</button>
@@ -1489,8 +1489,8 @@
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="accounts.js?v=20260301-609"></script>
+  <script src="accounts.js?v=20260301-610"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-609"></script>
+  <script src="script.js?v=20260301-610"></script>
 </body>
 </html>

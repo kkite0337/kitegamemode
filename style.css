@@ -1560,6 +1560,25 @@ body:has(.shared-page:not([hidden])) {
   min-width: 0;
 }
 
+#healthRoutineBox,
+#healthSupplementBox {
+  gap: 0;
+}
+
+#healthRoutineBox .side-box-head,
+#healthSupplementBox .side-box-head {
+  align-items: center;
+  min-height: 18px;
+  margin-bottom: 0;
+}
+
+#healthRoutineBox .side-box-actions .btn-text,
+#healthSupplementBox .side-box-actions .btn-text {
+  padding: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
 #healthRoutineMatrix .routine-matrix {
   display: flex;
   flex-direction: column;
@@ -1649,6 +1668,46 @@ body:has(.shared-page:not([hidden])) {
   color: #d97706;
 }
 
+@media (max-width: 760px) {
+  #healthRoutineMatrix .routine-matrix,
+  #healthSupplementMatrix .routine-matrix {
+    gap: 4px;
+  }
+
+  #healthRoutineMatrix .routine-matrix__head,
+  #healthRoutineMatrix .routine-matrix__row,
+  #healthSupplementMatrix .routine-matrix__head,
+  #healthSupplementMatrix .routine-matrix__row {
+    column-gap: 3px;
+  }
+
+  #healthRoutineMatrix .routine-matrix__head,
+  #healthRoutineMatrix .routine-matrix__row {
+    grid-template-columns: minmax(0, 1fr) repeat(7, minmax(22px, 1fr));
+  }
+
+  #healthRoutineMatrix .routine-matrix.is-editing .routine-matrix__head,
+  #healthRoutineMatrix .routine-matrix.is-editing .routine-matrix__row {
+    grid-template-columns: 18px minmax(64px, 1fr) repeat(7, minmax(18px, 1fr));
+  }
+
+  #healthSupplementMatrix .routine-matrix__head,
+  #healthSupplementMatrix .routine-matrix__row {
+    grid-template-columns: 28px minmax(0, 1fr) repeat(7, minmax(22px, 1fr));
+  }
+
+  #healthSupplementMatrix .routine-matrix.is-editing .routine-matrix__head,
+  #healthSupplementMatrix .routine-matrix.is-editing .routine-matrix__row {
+    grid-template-columns: max-content minmax(64px, 1fr) repeat(7, minmax(18px, 1fr));
+  }
+
+  #healthSupplementMatrix .meal-slot {
+    width: 18px;
+    height: 18px;
+    font-size: 12px;
+  }
+}
+
 @media (min-width: 761px) {
   .health-columns {
     grid-template-columns: calc((100% - 16px) * 1.35 / 2.07) minmax(0, 1fr);
@@ -1656,6 +1715,60 @@ body:has(.shared-page:not([hidden])) {
 
   #scheduleMealBox {
     align-self: start;
+  }
+
+  #healthRoutineMatrix .routine-matrix,
+  #healthSupplementMatrix .routine-matrix {
+    display: grid;
+    width: max-content;
+    max-width: 100%;
+    column-gap: 8px;
+    row-gap: 6px;
+    align-items: center;
+    justify-items: center;
+  }
+
+  #healthRoutineMatrix .routine-matrix {
+    grid-template-columns: minmax(0, max-content) repeat(7, 30px);
+  }
+
+  #healthRoutineMatrix .routine-matrix.is-editing {
+    grid-template-columns: 18px minmax(0, max-content) repeat(7, 30px);
+  }
+
+  #healthSupplementMatrix .routine-matrix {
+    grid-template-columns: 28px minmax(0, max-content) repeat(7, 30px);
+  }
+
+  #healthSupplementMatrix .routine-matrix.is-editing {
+    grid-template-columns: max-content minmax(0, 1fr) repeat(7, 30px);
+  }
+
+  #healthRoutineMatrix .routine-matrix.is-editing,
+  #healthSupplementMatrix .routine-matrix.is-editing {
+    width: 100%;
+  }
+
+  #healthRoutineMatrix .routine-matrix__head,
+  #healthRoutineMatrix .routine-matrix__row,
+  #healthRoutineMatrix .routine-matrix.is-editing .routine-matrix__head,
+  #healthRoutineMatrix .routine-matrix.is-editing .routine-matrix__row,
+  #healthSupplementMatrix .routine-matrix__head,
+  #healthSupplementMatrix .routine-matrix__row,
+  #healthSupplementMatrix .routine-matrix.is-editing .routine-matrix__head,
+  #healthSupplementMatrix .routine-matrix.is-editing .routine-matrix__row {
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    width: auto;
+  }
+
+  #healthRoutineMatrix .routine-matrix__label,
+  #healthRoutineMatrix .routine-matrix__spacer,
+  #healthRoutineMatrix .routine-matrix__input,
+  #healthSupplementMatrix .routine-matrix__label,
+  #healthSupplementMatrix .routine-matrix__spacer,
+  #healthSupplementMatrix .routine-matrix__input {
+    justify-self: start;
   }
 }
 
