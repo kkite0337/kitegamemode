@@ -1583,6 +1583,24 @@ body:has(.shared-page:not([hidden])) {
   line-height: 18px;
 }
 
+.health-list-actions__line {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .health-list-actions {
+    gap: 8px;
+  }
+
+  .health-list-actions__line {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 1px;
+    background: #e7dfd0;
+  }
+}
+
 #healthRoutineBox,
 #healthSupplementBox,
 #healthHabitBox {
