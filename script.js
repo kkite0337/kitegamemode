@@ -14374,12 +14374,12 @@ function buildRoutinePdfWeek(monday) {
       healthItemsForWeek(loadHealthHabitItems(), weekKey),
       loadHealthHabitChecks(),
     ),
+    buildRoutinePdfBinge(monday),
     buildRoutinePdfWorkoutAchieve(monday),
   );
 
   right.append(
     buildRoutinePdfMealRecords(monday),
-    buildRoutinePdfBinge(monday),
     buildRoutinePdfGymLog(monday),
   );
   layout.append(left, right);
