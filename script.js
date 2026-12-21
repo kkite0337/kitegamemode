@@ -3423,7 +3423,7 @@ function routineMemoLineCount(input) {
 function fitRoutinePdfSides(root) {
   root.querySelectorAll(".pdf-routine-side").forEach((side) => {
     const labels = side.querySelectorAll(
-      ".pdf-clean-item span, .pdf-health-matrix__label, .pdf-gym-log__line",
+      ".pdf-clean-item span, .pdf-health-matrix__label, .pdf-gym-log__line, .pdf-meal-log__line, .pdf-binge-log__line",
     );
     let size = 11;
     const apply = (px) => {
@@ -14218,6 +14218,69 @@ function buildRoutinePdfHealthBox(monday, titleText, items, checks) {
   return card;
 }
 
+function buildRoutinePdfMealRecords(monday) {
+  const card = document.createElement("section");
+  card.className = "pdf-card pdf-card--meal-log";
+  const title = document.createElement("h2");
+  title.className = "pdf-card__title";
+  title.textContent = "식사 기록";
+  const list = document.createElement("div");
+  list.className = "pdf-meal-log";
+  weekDateList(monday).forEach((day, index) => {
+    const items = mealsForDate(dateKey(day)).filter((item) => item.slot && item.text);
+    if (!items.length) {
+      return;
+    }
+    const block = document.createElement("div");
+    block.className = "pdf-meal-log__day";
+    const head = document.createElement("p");
+    head.className = "pdf-meal-log__head";
+    if (index === 5) {
+      head.style.color = "#2563eb";
+    } else if (index === 6) {
+      head.style.color = "#c2410c";
+    }
+    head.textContent = `${day.getDate()}일 (${ROUTINE_DAY_LABELS[index]})`;
+    block.appendChild(head);
+    items.forEach((item) => {
+      const line = document.createElement("p");
+      line.className = "pdf-meal-log__line";
+      const emoji = document.createElement("span");
+      emoji.className = "pdf-meal-log__emoji";
+      emoji.textContent = scheduleMealSlot(item.slot)?.emoji || "";
+      const text = document.createElement("span");
+      text.textContent = item.text;
+      line.append(emoji, text);
+      block.appendChild(line);
+    });
+    list.appendChild(block);
+  });
+  card.append(title, list);
+  return card;
+}
+
+function buildRoutinePdfBinge(monday) {
+  const weekKeys = new Set(weekDateList(monday).map((day) => dateKey(day)));
+  const items = loadHealthBingeItems()
+    .filter((item) => weekKeys.has(item.date) && item.food && item.time && item.text)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const card = document.createElement("section");
+  card.className = "pdf-card pdf-card--binge-log";
+  const title = document.createElement("h2");
+  title.className = "pdf-card__title";
+  title.textContent = "허용 폭식";
+  const list = document.createElement("div");
+  list.className = "pdf-binge-log";
+  items.forEach((item) => {
+    const line = document.createElement("p");
+    line.className = "pdf-binge-log__line";
+    line.textContent = healthBingeLine(item);
+    list.appendChild(line);
+  });
+  card.append(title, list);
+  return card;
+}
+
 function buildRoutinePdfWeek(monday) {
   const weekKey = dateKey(monday);
   const days = weekDateList(monday);
@@ -14257,7 +14320,6 @@ function buildRoutinePdfWeek(monday) {
     calendar.appendChild(cell);
   });
   calendarCard.append(calendarTitle, calendar);
-  week.appendChild(calendarCard);
 
   const layout = document.createElement("div");
   layout.className = "pdf-routine-layout";
@@ -14313,7 +14375,13 @@ function buildRoutinePdfWeek(monday) {
     ),
   );
 
-  right.append(buildRoutinePdfWorkoutAchieve(monday), buildRoutinePdfGymLog(monday));
+  right.append(
+    calendarCard,
+    buildRoutinePdfMealRecords(monday),
+    buildRoutinePdfBinge(monday),
+    buildRoutinePdfWorkoutAchieve(monday),
+    buildRoutinePdfGymLog(monday),
+  );
   layout.append(left, right);
   week.appendChild(layout);
   return week;
