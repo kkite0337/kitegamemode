@@ -187,7 +187,6 @@ const sharedMeetDateInput = document.getElementById("sharedMeetDateInput");
 const addMemoBtn = document.getElementById("addMemoBtn");
 const pdfBtn = document.getElementById("pdfBtn");
 const langPdfBtn = document.getElementById("langPdfBtn");
-const routinePdfBtn = document.getElementById("routinePdfBtn");
 const workoutPdfBtn = document.getElementById("workoutPdfBtn");
 const schedulePdfBtn = document.getElementById("schedulePdfBtn");
 const homeHeader = document.getElementById("homeHeader");
@@ -3424,7 +3423,7 @@ function routineMemoLineCount(input) {
 function fitRoutinePdfSides(root) {
   root.querySelectorAll(".pdf-routine-side").forEach((side) => {
     const labels = side.querySelectorAll(
-      ".pdf-clean-item span, .pdf-routine-matrix__label, .pdf-gym-log__line",
+      ".pdf-clean-item span, .pdf-health-matrix__label, .pdf-gym-log__line",
     );
     let size = 11;
     const apply = (px) => {
@@ -14115,9 +14114,6 @@ function buildRoutinePdfGymLog(monday) {
     }
     recorded.push({ day, index, groups });
   });
-  if (!recorded.length) {
-    return null;
-  }
   const card = document.createElement("section");
   card.className = "pdf-card pdf-card--gym-log";
   const title = document.createElement("h2");
@@ -14168,9 +14164,64 @@ function buildRoutinePdfGymLog(monday) {
   return card;
 }
 
+function buildRoutinePdfHealthBox(monday, titleText, items, checks) {
+  const days = weekDateList(monday);
+  const card = document.createElement("section");
+  card.className = "pdf-card";
+  const title = document.createElement("h2");
+  title.className = "pdf-card__title";
+  title.textContent = titleText;
+  card.appendChild(title);
+
+  const matrix = document.createElement("div");
+  matrix.className = "pdf-health-matrix";
+  matrix.appendChild(document.createElement("span"));
+  matrix.appendChild(document.createElement("span"));
+  days.forEach((day, index) => {
+    const cell = document.createElement("span");
+    cell.className = "pdf-routine-matrix__day";
+    if (index === 5) {
+      cell.style.color = "#2563eb";
+    } else if (index === 6) {
+      cell.style.color = "#c2410c";
+    }
+    const dateNum = document.createElement("span");
+    dateNum.className = "pdf-routine-matrix__date";
+    dateNum.textContent = String(day.getDate());
+    const weekday = document.createElement("span");
+    weekday.className = "pdf-routine-matrix__weekday";
+    weekday.textContent = ROUTINE_DAY_LABELS[index];
+    cell.append(dateNum, weekday);
+    matrix.appendChild(cell);
+  });
+
+  items.forEach((item) => {
+    if (isHealthDividerItem(item)) {
+      const divider = document.createElement("div");
+      divider.className = "pdf-health-matrix__divider";
+      matrix.appendChild(divider);
+      return;
+    }
+    const emoji = document.createElement("span");
+    emoji.className = "pdf-health-matrix__emoji";
+    emoji.textContent = scheduleMealSlot(item.slot)?.emoji || "";
+    const label = document.createElement("span");
+    label.className = "pdf-health-matrix__label";
+    label.textContent = item.label;
+    matrix.append(emoji, label);
+    days.forEach((day) => {
+      const checked = Boolean(checks?.[dateKey(day)]?.[item.id]);
+      matrix.appendChild(buildPdfCheckMark(checked));
+    });
+  });
+  card.appendChild(matrix);
+  return card;
+}
+
 function buildRoutinePdfWeek(monday) {
   const weekKey = dateKey(monday);
   const days = weekDateList(monday);
+  const { week: weekNumber } = weekNumberInMajorityMonth(monday);
   const week = document.createElement("section");
   week.className = "pdf-week";
 
@@ -14179,11 +14230,6 @@ function buildRoutinePdfWeek(monday) {
   title.textContent = formatRoutineWeekTitle(monday);
   week.appendChild(title);
 
-  const layout = document.createElement("div");
-  layout.className = "pdf-routine-layout";
-  const side = document.createElement("div");
-  side.className = "pdf-routine-side";
-
   const calendarCard = document.createElement("section");
   calendarCard.className = "pdf-card";
   const calendarTitle = document.createElement("h2");
@@ -14191,7 +14237,6 @@ function buildRoutinePdfWeek(monday) {
   calendarTitle.textContent = formatRoutineWeekRange(monday);
   const calendar = document.createElement("div");
   calendar.className = "pdf-week-cal";
-  const today = todayDate();
   days.forEach((day, index) => {
     const cell = document.createElement("div");
     cell.className = "pdf-week-cal__day";
@@ -14212,6 +14257,14 @@ function buildRoutinePdfWeek(monday) {
     calendar.appendChild(cell);
   });
   calendarCard.append(calendarTitle, calendar);
+  week.appendChild(calendarCard);
+
+  const layout = document.createElement("div");
+  layout.className = "pdf-routine-layout";
+  const left = document.createElement("div");
+  left.className = "pdf-routine-side";
+  const right = document.createElement("div");
+  right.className = "pdf-routine-side";
 
   const cleaningCard = document.createElement("section");
   cleaningCard.className = "pdf-card pdf-card--cleaning";
@@ -14238,62 +14291,30 @@ function buildRoutinePdfWeek(monday) {
   });
   cleaningCard.appendChild(cleaningListEl);
 
-  const routineCard = document.createElement("section");
-  routineCard.className = "pdf-card";
-  const routineTitle = document.createElement("h2");
-  routineTitle.className = "pdf-card__title";
-  routineTitle.textContent = "루틴";
-  routineCard.appendChild(routineTitle);
+  left.append(
+    cleaningCard,
+    buildRoutinePdfHealthBox(
+      monday,
+      `${weekNumber}주차 식사`,
+      healthItemsForWeek(loadHealthRoutineItems(), weekKey),
+      loadHealthRoutineChecks(),
+    ),
+    buildRoutinePdfHealthBox(
+      monday,
+      `${weekNumber}주차 영양제`,
+      healthItemsForWeek(loadHealthSupplementItems(), weekKey),
+      loadHealthSupplementChecks(),
+    ),
+    buildRoutinePdfHealthBox(
+      monday,
+      `${weekNumber}주차 습관`,
+      healthItemsForWeek(loadHealthHabitItems(), weekKey),
+      loadHealthHabitChecks(),
+    ),
+  );
 
-  const matrix = document.createElement("div");
-  matrix.className = "pdf-routine-matrix";
-  matrix.appendChild(document.createElement("span"));
-  days.forEach((day, index) => {
-    const cell = document.createElement("span");
-    cell.className = "pdf-routine-matrix__day";
-    if (index === 5) {
-      cell.style.color = "#2563eb";
-    } else if (index === 6) {
-      cell.style.color = "#c2410c";
-    }
-    const dateNum = document.createElement("span");
-    dateNum.className = "pdf-routine-matrix__date";
-    dateNum.textContent = String(day.getDate());
-    const weekday = document.createElement("span");
-    weekday.className = "pdf-routine-matrix__weekday";
-    weekday.textContent = ROUTINE_DAY_LABELS[index];
-    cell.append(dateNum, weekday);
-    matrix.appendChild(cell);
-  });
-
-  getRoutineGroups(weekKey).forEach((group, groupIndex) => {
-    if (groupIndex > 0) {
-      const divider = document.createElement("div");
-      divider.className = "pdf-routine-divider";
-      matrix.appendChild(divider);
-    }
-    group.forEach((item) => {
-      const label = document.createElement("span");
-      label.className = "pdf-routine-matrix__label";
-      label.textContent = item.label;
-      matrix.appendChild(label);
-      days.forEach((day) => {
-        const dayKey = dateKey(day);
-        const checked = isRoutineChecked(item.id, dayKey, weekKey);
-        matrix.appendChild(buildPdfCheckMark(checked));
-      });
-    });
-  });
-  routineCard.appendChild(matrix);
-
-  const achieveCard = buildRoutinePdfWorkoutAchieve(monday);
-  const gymLogCard = buildRoutinePdfGymLog(monday);
-
-  side.append(calendarCard, cleaningCard, routineCard, achieveCard);
-  if (gymLogCard) {
-    side.appendChild(gymLogCard);
-  }
-  layout.appendChild(side);
+  right.append(buildRoutinePdfWorkoutAchieve(monday), buildRoutinePdfGymLog(monday));
+  layout.append(left, right);
   week.appendChild(layout);
   return week;
 }
@@ -14305,44 +14326,15 @@ function buildRoutinePdfSheet(monday) {
 
   const root = document.createElement("div");
   root.className = "pdf-root pdf-root--routine";
-  const mondays = mondaysInMajorityMonth(monday);
-  for (let index = 0; index < mondays.length; index += 2) {
-    const page = document.createElement("section");
-    page.className = "pdf-week pdf-routine-pair";
+  mondaysInMajorityMonth(monday).forEach((weekMonday, index) => {
+    const page = buildRoutinePdfWeek(weekMonday);
     if (index > 0) {
       page.classList.add("pdf-page-break");
     }
-    const grid = document.createElement("div");
-    grid.className = "pdf-routine-pair__grid";
-    grid.appendChild(buildRoutinePdfWeek(mondays[index]));
-    if (mondays[index + 1]) {
-      grid.appendChild(buildRoutinePdfWeek(mondays[index + 1]));
-    } else {
-      const blank = document.createElement("div");
-      blank.className = "pdf-week pdf-routine-pair__blank";
-      grid.appendChild(blank);
-    }
-    page.appendChild(grid);
     root.appendChild(page);
-  }
+  });
   host.appendChild(root);
   return { host, root };
-}
-
-async function downloadRoutineWeekPdf() {
-  const selected = parseDateKey(ensureScheduleSelectedDateKey());
-  const monday = startOfWeekMonday(selected);
-  const { year, monthIndex } = majorityMonthOfWeek(monday);
-  const { host, root } = buildRoutinePdfSheet(monday);
-  document.body.appendChild(host);
-  await waitForPaint();
-  fitRoutinePdfSides(root);
-  const filename = `루틴 _ ${year}년 ${pad2(monthIndex + 1)}월.pdf`;
-  try {
-    await savePdfFromRoot(root, filename, routinePdfBtn);
-  } finally {
-    host.remove();
-  }
 }
 
 function downloadPdfBytes(bytes, filename) {
@@ -14475,15 +14467,12 @@ async function downloadCombinedPlanPdf() {
     const selected = parseDateKey(ensureScheduleSelectedDateKey());
     const monday = startOfWeekMonday(selected);
     const buffers = [];
-    const scheduleBuffer = await renderSectionPdf(
-      () => buildSchedulePdfSheet(scheduleViewYear, scheduleViewMonth),
-      layoutSchedulePdf,
+    buffers.push(
+      await renderSectionPdf(
+        () => buildSchedulePdfSheet(scheduleViewYear, scheduleViewMonth),
+        layoutSchedulePdf,
+      ),
     );
-    const mealBuffer = await renderSectionPdf(
-      () => buildScheduleMealPdfSheet(scheduleViewYear, scheduleViewMonth),
-      fitScheduleMealPdf,
-    );
-    buffers.push(await concatPdfBuffers([scheduleBuffer, mealBuffer]));
     buffers.push(
       await renderSectionPdf(
         () => buildRoutinePdfSheet(monday),
@@ -14492,11 +14481,8 @@ async function downloadCombinedPlanPdf() {
     );
     buffers.push(
       await renderSectionPdf(
-        () => buildLanguagePdfSheet(langViewYear, langViewMonth),
-        (root) => {
-          splitWrappedTable(root, ".pdf-table-wrap", "tr.pdf-record");
-          mergeLanguagePdfDates(root);
-        },
+        () => buildDevPdfSheet(devViewYear, devViewMonth),
+        (root) => splitWrappedTable(root, ".pdf-table-wrap", "tbody.pdf-record"),
       ),
     );
     buffers.push(
@@ -14507,8 +14493,11 @@ async function downloadCombinedPlanPdf() {
     );
     buffers.push(
       await renderSectionPdf(
-        () => buildDevPdfSheet(devViewYear, devViewMonth),
-        (root) => splitWrappedTable(root, ".pdf-table-wrap", "tbody.pdf-record"),
+        () => buildLanguagePdfSheet(langViewYear, langViewMonth),
+        (root) => {
+          splitWrappedTable(root, ".pdf-table-wrap", "tr.pdf-record");
+          mergeLanguagePdfDates(root);
+        },
       ),
     );
     const merged = await mergePdfBuffersOddStarts(buffers);
@@ -18660,9 +18649,6 @@ pdfBtn.addEventListener("click", () => {
 });
 langPdfBtn.addEventListener("click", () => {
   downloadLanguageMonthPdf();
-});
-routinePdfBtn?.addEventListener("click", () => {
-  downloadRoutineWeekPdf();
 });
 workoutPdfBtn?.addEventListener("click", () => {
   downloadWorkoutMonthPdf();
