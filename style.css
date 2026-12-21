@@ -3986,11 +3986,22 @@ body:has(.shared-page:not([hidden])) {
   gap: 8px;
 }
 
+.health-meal-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
 .health-meal-week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 2px;
-  margin: 8px 0 10px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #ddd4c4;
+  border-radius: 14px;
+  background: #fff;
 }
 
 .health-meal-week__day {
@@ -4059,14 +4070,21 @@ body:has(.shared-page:not([hidden])) {
 }
 
 .meal-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
   width: 28px;
   height: 28px;
+  padding: 4px;
   border: 0;
   border-radius: 8px;
   background: transparent;
   cursor: pointer;
   font-size: 16px;
   line-height: 1;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 .meal-slot.is-selected {
