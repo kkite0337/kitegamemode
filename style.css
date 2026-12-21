@@ -4370,66 +4370,34 @@ body:has(.shared-page:not([hidden])) {
     display: grid;
     grid-template-columns: 320px minmax(0, 1fr);
     column-gap: 16px;
-    row-gap: 12px;
     align-items: start;
   }
 
-  #scheduleView .home-right,
-  #scheduleView .side-panel,
-  #scheduleView #scheduleTodoPair,
-  #scheduleView #scheduleDayTop {
-    display: contents;
+  #scheduleView .home-right {
+    flex: none;
+    width: 100%;
+    max-width: none;
   }
 
   #scheduleView .side-panel {
+    flex: none;
+    width: auto;
+    min-width: 0;
     container-type: inline-size;
     container-name: schedule-side;
   }
 
-  #scheduleView #scheduleCalendar {
-    grid-column: 1;
-    grid-row: 1;
-    width: 100%;
-    max-width: none;
-  }
-
-  #scheduleView #scheduleTodoBox {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  #scheduleView #scheduleSelectedDayBox {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  #scheduleView #scheduleWeekTodoBox {
-    grid-column: 2;
-    grid-row: 2;
-  }
-
-  #scheduleView #scheduleDayTodoBox {
-    grid-column: 1;
-    grid-row: 3;
-  }
-
-  #scheduleView #scheduleDayRecordBox {
-    grid-column: 2;
-    grid-row: 3;
+  #scheduleView #scheduleDayTop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
     width: 100%;
     min-width: 0;
   }
 
-  #scheduleView #scheduleDayDetail {
-    grid-column: 1;
-    grid-row: 4;
-    width: 100%;
-    max-width: none;
-  }
-
+  #scheduleView #scheduleDayTodoBox,
+  #scheduleView #scheduleDayRecordBox,
   #scheduleView #scheduleCleaningBox {
-    grid-column: 2;
-    grid-row: 4;
     width: 100%;
     min-width: 0;
     overflow: visible;
