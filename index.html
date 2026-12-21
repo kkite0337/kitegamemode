@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260301-373" sizes="152x152">
   <script>
     (() => {
-      const BUILD = "20260301-632";
+      const BUILD = "20260301-633";
       const params = new URLSearchParams(location.search);
       const bustKey = "_v";
       fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -47,7 +47,7 @@
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="style.css?v=20260301-632">
+  <link rel="stylesheet" href="style.css?v=20260301-633">
 </head>
 <body>
   <main class="app">
@@ -448,9 +448,6 @@
         </nav>
         <div class="page-top-right" id="headerActions">
           <div class="header-actions" id="scheduleActions">
-            <div class="header-actions" id="scheduleRoutineActions">
-              <button class="btn-pdf" type="button" id="routineDefaultsBtn" aria-label="기본 항목 설정">=</button>
-            </div>
             <div class="header-actions" id="schedulePrimaryActions">
               <button class="btn-plus" type="button" id="addScheduleBtn" aria-label="일정 추가">+</button>
               <button class="btn-pdf" type="button" id="schedulePdfBtn">PDF</button>
@@ -556,9 +553,7 @@
                 </div>
               </div>
               <div class="clean-list" id="scheduleWeekTodoList"></div>
-            </div>
-            </div>
-            <div class="day-todo-move" id="scheduleWeekTodoMove" hidden>
+              <div class="day-todo-move" id="scheduleWeekTodoMove" hidden>
               <p class="day-todo-move__prompt">언제로 이동할까요?</p>
               <div class="day-todo-move__head">
                 <button class="calendar-nav day-todo-move__nav" type="button" id="scheduleWeekTodoMovePrev" aria-label="이전 달">‹</button>
@@ -573,6 +568,8 @@
                 <button class="btn-text" type="button" id="scheduleWeekTodoMoveCancel">취소</button>
                 <button class="btn-text is-strong" type="button" id="scheduleWeekTodoMoveConfirm">확인</button>
               </div>
+              </div>
+            </div>
             </div>
             <div class="schedule-day-top" id="scheduleDayTop">
             <div class="side-panel__box" id="scheduleDayTodoBox">
@@ -588,6 +585,22 @@
                 </div>
               </div>
               <div class="clean-list" id="scheduleDayTodoList"></div>
+              <div class="day-todo-move" id="scheduleDayTodoMove" hidden>
+                <p class="day-todo-move__prompt">언제로 이동할까요?</p>
+                <div class="day-todo-move__head">
+                  <button class="calendar-nav day-todo-move__nav" type="button" id="scheduleDayTodoMovePrev" aria-label="이전 달">‹</button>
+                  <strong id="scheduleDayTodoMoveLabel"></strong>
+                  <button class="calendar-nav day-todo-move__nav" type="button" id="scheduleDayTodoMoveNext" aria-label="다음 달">›</button>
+                </div>
+                <div class="day-todo-move__weekdays" aria-hidden="true">
+                  <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+                </div>
+                <div class="day-todo-move__grid" id="scheduleDayTodoMoveGrid"></div>
+                <div class="day-todo-move__actions">
+                  <button class="btn-text" type="button" id="scheduleDayTodoMoveCancel">취소</button>
+                  <button class="btn-text is-strong" type="button" id="scheduleDayTodoMoveConfirm">확인</button>
+                </div>
+              </div>
             </div>
             <div class="side-panel__box" id="scheduleDayRecordBox">
               <div class="side-box-head">
@@ -602,22 +615,6 @@
               <textarea class="schedule-day-record__input" id="scheduleDayRecordInput" hidden></textarea>
             </div>
             </div>
-            <div class="day-todo-move" id="scheduleDayTodoMove" hidden>
-              <p class="day-todo-move__prompt">언제로 이동할까요?</p>
-              <div class="day-todo-move__head">
-                <button class="calendar-nav day-todo-move__nav" type="button" id="scheduleDayTodoMovePrev" aria-label="이전 달">‹</button>
-                <strong id="scheduleDayTodoMoveLabel"></strong>
-                <button class="calendar-nav day-todo-move__nav" type="button" id="scheduleDayTodoMoveNext" aria-label="다음 달">›</button>
-              </div>
-              <div class="day-todo-move__weekdays" aria-hidden="true">
-                <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
-              </div>
-              <div class="day-todo-move__grid" id="scheduleDayTodoMoveGrid"></div>
-              <div class="day-todo-move__actions">
-                <button class="btn-text" type="button" id="scheduleDayTodoMoveCancel">취소</button>
-                <button class="btn-text is-strong" type="button" id="scheduleDayTodoMoveConfirm">확인</button>
-              </div>
-            </div>
           <div class="side-panel__box" id="scheduleCleaningBox">
             <button class="schedule-fold-toggle" type="button" id="scheduleCleaningToggle" aria-expanded="false">
               <span class="schedule-fold-toggle__mark" aria-hidden="true"></span>
@@ -626,6 +623,9 @@
             </button>
             <div class="side-box-head schedule-cleaning-head">
               <h2 class="side-box-title">청소 <span class="side-box-count" id="scheduleWeekRoutineCleaningCount">0/10</span></h2>
+              <div class="side-box-actions">
+                <button class="btn-text" type="button" id="scheduleCleaningEditBtn">수정</button>
+              </div>
             </div>
             <div class="clean-list schedule-week-routine__clean schedule-cleaning-body" id="scheduleWeekRoutineCleaning"></div>
           </div>
@@ -1513,8 +1513,8 @@
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="accounts.js?v=20260301-632"></script>
+  <script src="accounts.js?v=20260301-633"></script>
   <script src="firebase-config.js?v=20260301-372"></script>
-  <script src="script.js?v=20260301-632"></script>
+  <script src="script.js?v=20260301-633"></script>
 </body>
 </html>

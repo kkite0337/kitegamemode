@@ -591,6 +591,9 @@ let scheduleDayTodoLoadedDate = "";
 let scheduleDayRecordEditMode = false;
 let scheduleDayRecordDraft = "";
 let scheduleDayRecordLoadedDate = "";
+let scheduleCleaningEditMode = false;
+let scheduleCleaningDraft = null;
+let scheduleCleaningLoadedWeek = "";
 let scheduleDayTodoMoveItemId = "";
 let scheduleDayTodoMoveYear = 0;
 let scheduleDayTodoMoveMonth = 0;
@@ -4889,11 +4892,12 @@ function renderLanguageDayTodoList() {
   });
 }
 
-function fillCleaningList(listEl, countEl, weekKey) {
+function fillCleaningList(listEl, countEl, weekKey, options = {}) {
   if (!listEl) {
     return;
   }
-  const items = getCleaningItems(weekKey);
+  const editing = Boolean(options.editing);
+  const items = editing && Array.isArray(options.items) ? options.items : getCleaningItems(weekKey);
   listEl.replaceChildren();
   const doneCount = items.filter((item) => isCleaningChecked(item.id, weekKey)).length;
   if (countEl) {
@@ -4902,6 +4906,23 @@ function fillCleaningList(listEl, countEl, weekKey) {
 
   items.forEach((item) => {
     const done = isCleaningChecked(item.id, weekKey);
+    if (editing) {
+      const row = document.createElement("div");
+      row.className = "clean-item is-editing";
+      const box = document.createElement("span");
+      box.className = "clean-item__box";
+      box.setAttribute("aria-hidden", "true");
+      box.textContent = done ? "✓" : "";
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "clean-item__input";
+      input.value = item.label;
+      input.dataset.itemId = item.id;
+      input.setAttribute("aria-label", "청소 항목 이름");
+      row.append(box, input);
+      listEl.appendChild(row);
+      return;
+    }
     const button = document.createElement("button");
     button.type = "button";
     button.className = "clean-item";
@@ -5185,19 +5206,106 @@ function fillRoutineMatrix(matrixEl, monday) {
   matrixEl.appendChild(matrix);
 }
 
+function scheduleCleaningWeekKey() {
+  const selected = parseDateKey(ensureScheduleSelectedDateKey());
+  return dateKey(startOfWeekMonday(selected));
+}
+
+function syncScheduleCleaningDraftFromDom() {
+  if (!scheduleCleaningEditMode || !Array.isArray(scheduleCleaningDraft)) {
+    return;
+  }
+  const listEl = document.getElementById("scheduleWeekRoutineCleaning");
+  if (!listEl) {
+    return;
+  }
+  const labels = new Map();
+  listEl.querySelectorAll(".clean-item__input").forEach((input) => {
+    if (input.dataset.itemId) {
+      labels.set(input.dataset.itemId, String(input.value || ""));
+    }
+  });
+  scheduleCleaningDraft = scheduleCleaningDraft.map((item) => ({
+    id: item.id,
+    label: labels.has(item.id) ? labels.get(item.id) : item.label,
+  }));
+}
+
+function updateScheduleCleaningEditButton() {
+  const button = document.getElementById("scheduleCleaningEditBtn");
+  if (!button) {
+    return;
+  }
+  button.textContent = scheduleCleaningEditMode ? "저장" : "수정";
+  button.classList.toggle("is-strong", scheduleCleaningEditMode);
+}
+
+function enterScheduleCleaningEditMode() {
+  const weekKey = scheduleCleaningWeekKey();
+  scheduleCleaningLoadedWeek = weekKey;
+  scheduleCleaningDraft = getCleaningItems(weekKey).map((item) => ({
+    id: item.id,
+    label: item.label,
+  }));
+  scheduleCleaningEditMode = true;
+  const box = document.getElementById("scheduleCleaningBox");
+  const toggle = document.getElementById("scheduleCleaningToggle");
+  if (box && window.matchMedia("(max-width: 760px)").matches) {
+    box.classList.add("is-open");
+    toggle?.setAttribute("aria-expanded", "true");
+  }
+  updateScheduleCleaningEditButton();
+  renderScheduleWeekRoutine();
+  document.querySelector("#scheduleWeekRoutineCleaning .clean-item__input")?.focus();
+}
+
+function saveScheduleCleaningFromEditor(options = {}) {
+  if (!scheduleCleaningEditMode || !Array.isArray(scheduleCleaningDraft)) {
+    return;
+  }
+  syncScheduleCleaningDraftFromDom();
+  const weekKey = scheduleCleaningLoadedWeek || scheduleCleaningWeekKey();
+  const current = getCleaningItems(weekKey);
+  const labels = new Map();
+  scheduleCleaningDraft.forEach((item, index) => {
+    const label = String(item.label || "").trim() || current[index]?.label || "";
+    if (item.id && label) {
+      labels.set(item.id, label);
+    }
+  });
+  saveWeekSectionLabels("cleaning", labels, weekKey);
+  scheduleCleaningEditMode = false;
+  scheduleCleaningDraft = null;
+  scheduleCleaningLoadedWeek = weekKey;
+  updateScheduleCleaningEditButton();
+  renderScheduleWeekRoutine();
+  if (!options.silent) {
+    showToast("청소 항목을 저장했습니다");
+  }
+}
+
 function renderScheduleWeekRoutine() {
   const cleaningEl = document.getElementById("scheduleWeekRoutineCleaning");
   const cleaningCountEl = document.getElementById("scheduleWeekRoutineCleaningCount");
   if (!cleaningEl) {
     return;
   }
-  const selected = parseDateKey(ensureScheduleSelectedDateKey());
-  const monday = startOfWeekMonday(selected);
-  fillCleaningList(cleaningEl, cleaningCountEl, dateKey(monday));
+  const weekKey = scheduleCleaningWeekKey();
+  if (scheduleCleaningEditMode && scheduleCleaningLoadedWeek && scheduleCleaningLoadedWeek !== weekKey) {
+    saveScheduleCleaningFromEditor({ silent: true });
+  }
+  if (scheduleCleaningEditMode) {
+    syncScheduleCleaningDraftFromDom();
+  }
+  fillCleaningList(cleaningEl, cleaningCountEl, weekKey, {
+    editing: scheduleCleaningEditMode,
+    items: scheduleCleaningEditMode ? scheduleCleaningDraft : null,
+  });
   const toggleCountEl = document.getElementById("scheduleCleaningToggleCount");
   if (toggleCountEl && cleaningCountEl) {
     toggleCountEl.textContent = cleaningCountEl.textContent;
   }
+  updateScheduleCleaningEditButton();
 }
 
 function startRoutineWeekWatcher() {
@@ -14747,18 +14855,15 @@ async function downloadCombinedPlanPdf() {
     const selected = parseDateKey(ensureScheduleSelectedDateKey());
     const monday = startOfWeekMonday(selected);
     const buffers = [];
-    buffers.push(
-      await renderSectionPdf(
-        () => buildSchedulePdfSheet(scheduleViewYear, scheduleViewMonth),
-        layoutSchedulePdf,
-      ),
+    const calendarPdf = await renderSectionPdf(
+      () => buildSchedulePdfSheet(scheduleViewYear, scheduleViewMonth),
+      layoutSchedulePdf,
     );
-    buffers.push(
-      await renderSectionPdf(
-        () => buildScheduleDayRecordPdfSheet(scheduleViewYear, scheduleViewMonth),
-        layoutScheduleDayRecordPdf,
-      ),
+    const recordPdf = await renderSectionPdf(
+      () => buildScheduleDayRecordPdfSheet(scheduleViewYear, scheduleViewMonth),
+      layoutScheduleDayRecordPdf,
     );
+    buffers.push(await concatPdfBuffers([calendarPdf, recordPdf]));
     buffers.push(
       await renderSectionPdf(
         () => buildRoutinePdfSheet(monday),
@@ -18904,8 +19009,12 @@ exerciseSaveBtn?.addEventListener("click", () => {
   }
   saveExerciseItemsFromEditor();
 });
-routineDefaultsBtn?.addEventListener("click", () => {
-  openRoutineDefaultsSheet();
+document.getElementById("scheduleCleaningEditBtn")?.addEventListener("click", () => {
+  if (scheduleCleaningEditMode) {
+    saveScheduleCleaningFromEditor();
+    return;
+  }
+  enterScheduleCleaningEditMode();
 });
 routineDefaultsSheetBackdrop?.addEventListener("click", closeRoutineDefaultsSheet);
 routineDefaultsSheetClose?.addEventListener("click", closeRoutineDefaultsSheet);

@@ -4350,25 +4350,66 @@ body:has(.shared-page:not([hidden])) {
     display: grid;
     grid-template-columns: 320px minmax(0, 1fr);
     column-gap: 16px;
+    row-gap: 12px;
     align-items: start;
   }
 
-  #scheduleView .home-right {
-    flex: none;
-    width: 100%;
-    max-width: none;
+  #scheduleView .home-right,
+  #scheduleView .side-panel,
+  #scheduleView #scheduleTodoPair,
+  #scheduleView #scheduleDayTop {
+    display: contents;
   }
 
   #scheduleView .side-panel {
-    flex: none;
-    width: auto;
-    min-width: 0;
     container-type: inline-size;
     container-name: schedule-side;
   }
 
-  #scheduleView #scheduleCleaningBox,
+  #scheduleView #scheduleCalendar {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    max-width: none;
+  }
+
+  #scheduleView #scheduleTodoBox {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  #scheduleView #scheduleSelectedDayBox {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  #scheduleView #scheduleWeekTodoBox {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  #scheduleView #scheduleDayTodoBox {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
   #scheduleView #scheduleDayRecordBox {
+    grid-column: 2;
+    grid-row: 3;
+    width: 100%;
+    min-width: 0;
+  }
+
+  #scheduleView #scheduleDayDetail {
+    grid-column: 1;
+    grid-row: 4;
+    width: 100%;
+    max-width: none;
+  }
+
+  #scheduleView #scheduleCleaningBox {
+    grid-column: 2;
+    grid-row: 4;
     width: 100%;
     min-width: 0;
     overflow: visible;
@@ -5206,12 +5247,20 @@ body:has(.shared-page:not([hidden])) {
     min-height: auto;
   }
 
-  /* 일정: 달력 → 오늘 일정 → 오늘 할 일 → 오늘 기록 → 주간 할 일 → 청소 → 월별 할 일 → 월별 일정 */
+  /* 일정: 달력 → 오늘 일정 → 오늘 할 일·오늘 기록 → 주간 할 일 → 청소 → 월별 할 일 → 월별 일정 */
   #scheduleView .home-right,
   #scheduleView .side-panel,
-  #scheduleView #scheduleTodoPair,
-  #scheduleView #scheduleDayTop {
+  #scheduleView #scheduleTodoPair {
     display: contents;
+  }
+
+  #scheduleView #scheduleDayTop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    order: 3;
+    width: 100%;
+    min-width: 0;
   }
 
   #scheduleView #scheduleCalendar {
@@ -5310,24 +5359,10 @@ body:has(.shared-page:not([hidden])) {
     min-height: auto;
   }
 
-  #scheduleView #scheduleDayTodoBox {
-    order: 3;
-  }
-
-  #scheduleView #scheduleDayTodoMove {
-    order: 4;
-    width: 100%;
-  }
-
+  #scheduleView #scheduleDayTodoBox,
   #scheduleView #scheduleDayRecordBox {
-    order: 5;
     width: 100%;
-    min-height: 0;
-  }
-
-  #scheduleView #scheduleWeekTodoMove {
-    order: 7;
-    width: 100%;
+    min-width: 0;
   }
 
   #scheduleView #scheduleCleaningBox {
@@ -5337,6 +5372,15 @@ body:has(.shared-page:not([hidden])) {
   }
 
   #scheduleView #scheduleCleaningBox .schedule-cleaning-head {
+    display: none;
+  }
+
+  #scheduleView #scheduleCleaningBox.is-open .schedule-cleaning-head {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  #scheduleView #scheduleCleaningBox.is-open .schedule-cleaning-head .side-box-title {
     display: none;
   }
 
