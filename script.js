@@ -2525,9 +2525,7 @@ function setActiveSection(section) {
   }
 
   if (activeSection !== "health") {
-    saveHealthRoutineEdit({ silent: true });
-    saveHealthSupplementEdit({ silent: true });
-    saveHealthHabitEdit({ silent: true });
+    saveHealthListsEdit({ silent: true });
     flushScheduleMeals();
   }
 
@@ -15245,8 +15243,6 @@ function createHealthEmojiList(config) {
   function setButtons() {
     const addBtn = document.getElementById(config.addBtnId);
     const deleteBtn = document.getElementById(config.deleteBtnId);
-    const editBtn = document.getElementById(config.editBtnId);
-    const saveBtn = document.getElementById(config.saveBtnId);
     if (addBtn) {
       addBtn.hidden = !state.editMode;
     }
@@ -15254,12 +15250,7 @@ function createHealthEmojiList(config) {
       deleteBtn.hidden = !state.editMode;
       deleteBtn.classList.toggle("is-strong", state.deleteMode);
     }
-    if (editBtn) {
-      editBtn.hidden = state.editMode;
-    }
-    if (saveBtn) {
-      saveBtn.hidden = !state.editMode;
-    }
+    setHealthListEditButton();
   }
 
   function actionHandle(itemId) {
@@ -15549,6 +15540,7 @@ function createHealthEmojiList(config) {
     addDivider,
     toggleDelete,
     save,
+    editing: () => state.editMode,
   };
 }
 
@@ -15559,8 +15551,6 @@ const healthMealList = createHealthEmojiList({
   matrixId: "healthRoutineMatrix",
   addBtnId: "healthRoutineAddBtn",
   deleteBtnId: "healthRoutineDeleteBtn",
-  editBtnId: "healthRoutineEditBtn",
-  saveBtnId: "healthRoutineSaveBtn",
   nameAria: "식사 이름",
   emptyName: "식사",
   toast: "식사를 저장했습니다",
@@ -15574,8 +15564,6 @@ const healthHabitList = createHealthEmojiList({
   matrixId: "healthHabitMatrix",
   addBtnId: "healthHabitAddBtn",
   deleteBtnId: "healthHabitDeleteBtn",
-  editBtnId: "healthHabitEditBtn",
-  saveBtnId: "healthHabitSaveBtn",
   nameAria: "습관 이름",
   emptyName: "습관",
   toast: "습관을 저장했습니다",
@@ -15598,6 +15586,20 @@ function syncHealthHabitDraftFromDom() {
   healthHabitList.sync();
 }
 
+function healthListsEditing() {
+  return healthMealList.editing() || healthSupplementEditMode || healthHabitList.editing();
+}
+
+function setHealthListEditButton() {
+  const button = document.getElementById("healthListEditBtn");
+  if (!button) {
+    return;
+  }
+  const editing = healthListsEditing();
+  button.textContent = editing ? "저장" : "수정";
+  button.classList.toggle("is-strong", editing);
+}
+
 function enterHealthRoutineEdit() {
   healthMealList.enter();
 }
@@ -15608,6 +15610,40 @@ function saveHealthRoutineEdit(options) {
 
 function saveHealthHabitEdit(options) {
   healthHabitList.save(options);
+}
+
+function enterHealthListsEdit() {
+  healthMealList.enter();
+  enterHealthSupplementEdit();
+  healthHabitList.enter();
+  setHealthListEditButton();
+}
+
+function syncHealthListsFromDom() {
+  healthMealList.sync();
+  if (healthSupplementEditMode) {
+    syncHealthSupplementDraftFromDom();
+  }
+  healthHabitList.sync();
+}
+
+function saveHealthListsEdit({ silent = false } = {}) {
+  syncHealthListsFromDom();
+  saveHealthRoutineEdit({ silent: true });
+  saveHealthSupplementEdit({ silent: true });
+  saveHealthHabitEdit({ silent: true });
+  setHealthListEditButton();
+  if (!silent) {
+    showToast("저장했습니다");
+  }
+}
+
+function toggleHealthListsEdit() {
+  if (healthSupplementEditMode || healthListsEditing()) {
+    saveHealthListsEdit();
+    return;
+  }
+  enterHealthListsEdit();
 }
 
 function renderHealthPage() {
@@ -15726,8 +15762,6 @@ function syncHealthSupplementDraftFromDom() {
 function setHealthSupplementButtons() {
   const addBtn = document.getElementById("healthSupplementAddBtn");
   const deleteBtn = document.getElementById("healthSupplementDeleteBtn");
-  const editBtn = document.getElementById("healthSupplementEditBtn");
-  const saveBtn = document.getElementById("healthSupplementSaveBtn");
   if (addBtn) {
     addBtn.hidden = !healthSupplementEditMode;
   }
@@ -15735,12 +15769,7 @@ function setHealthSupplementButtons() {
     deleteBtn.hidden = !healthSupplementEditMode;
     deleteBtn.classList.toggle("is-strong", healthSupplementDeleteMode);
   }
-  if (editBtn) {
-    editBtn.hidden = healthSupplementEditMode;
-  }
-  if (saveBtn) {
-    saveBtn.hidden = !healthSupplementEditMode;
-  }
+  setHealthListEditButton();
 }
 
 function enterHealthSupplementEdit() {
@@ -16014,26 +16043,21 @@ pageTabs.forEach((tab) => {
 });
 document.getElementById("healthWeekPrev")?.addEventListener("click", () => shiftHealthWeek(-1));
 document.getElementById("healthWeekNext")?.addEventListener("click", () => shiftHealthWeek(1));
-document.getElementById("healthRoutineEditBtn")?.addEventListener("click", enterHealthRoutineEdit);
+document.getElementById("healthListEditBtn")?.addEventListener("click", toggleHealthListsEdit);
 bindHealthLongPressAdd(
   document.getElementById("healthRoutineAddBtn"),
   () => healthMealList.addItem(),
   () => healthMealList.addDivider(),
 );
 document.getElementById("healthRoutineDeleteBtn")?.addEventListener("click", () => healthMealList.toggleDelete());
-document.getElementById("healthRoutineSaveBtn")?.addEventListener("click", () => saveHealthRoutineEdit());
-document.getElementById("healthSupplementEditBtn")?.addEventListener("click", enterHealthSupplementEdit);
 document.getElementById("healthSupplementAddBtn")?.addEventListener("click", addHealthSupplementItem);
 document.getElementById("healthSupplementDeleteBtn")?.addEventListener("click", toggleHealthSupplementDelete);
-document.getElementById("healthSupplementSaveBtn")?.addEventListener("click", () => saveHealthSupplementEdit());
-document.getElementById("healthHabitEditBtn")?.addEventListener("click", () => healthHabitList.enter());
 bindHealthLongPressAdd(
   document.getElementById("healthHabitAddBtn"),
   () => healthHabitList.addItem(),
   () => healthHabitList.addDivider(),
 );
 document.getElementById("healthHabitDeleteBtn")?.addEventListener("click", () => healthHabitList.toggleDelete());
-document.getElementById("healthHabitSaveBtn")?.addEventListener("click", () => saveHealthHabitEdit());
 addMemoBtn.addEventListener("click", () => openMemoForm());
 langDayAddBtn?.addEventListener("click", openLangDayAdd);
 langDayEditBtn?.addEventListener("click", () => {
