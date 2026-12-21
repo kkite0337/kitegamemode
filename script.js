@@ -28,6 +28,12 @@ const COOKIE_MEAL_SLOT = { id: "cookie", emoji: "🍪", label: "쿠키" };
 const SCHEDULE_MEAL_SLOTS = [...MEAL_TIME_SLOTS, WATER_MEAL_SLOT, COOKIE_MEAL_SLOT];
 const HEALTH_MEAL_SLOTS = [...MEAL_TIME_SLOTS, COOKIE_MEAL_SLOT, WATER_MEAL_SLOT];
 const HEALTH_COOKIE_SLOTS = [...MEAL_TIME_SLOTS, COOKIE_MEAL_SLOT];
+const BINGE_FOOD_SLOTS = [
+  { id: "rice", emoji: "🍚", label: "밥" },
+  { id: "snack", emoji: "🍪", label: "과자" },
+  { id: "drink", emoji: "🥤", label: "음료" },
+];
+const HEALTH_BINGE_KEY = "kitegamemode-health-binge-items";
 const ROUTINE_WEEK_KEY = "kitegamemode-routine-week";
 const ROUTINE_ITEMS_KEY = "kitegamemode-routine-items";
 const ECONOMY_MONTH_MEMO_KEY = "kitegamemode-economy-month-memos";
@@ -589,6 +595,8 @@ let scheduleWeekTodoMoveYear = 0;
 let scheduleWeekTodoMoveMonth = 0;
 let scheduleWeekTodoMoveKey = "";
 let scheduleMealEditMode = false;
+let healthBingeEditMode = false;
+let healthBingeDraft = null;
 let scheduleMealDraft = null;
 let scheduleMealLoadedDate = "";
 let selectedDateKey = null;
@@ -879,6 +887,7 @@ const PERSONAL_SYNC_STORAGE_KEYS = new Set([
   HEALTH_SUPPLEMENT_CHECKS_KEY,
   HEALTH_HABIT_ITEMS_KEY,
   HEALTH_HABIT_CHECKS_KEY,
+  HEALTH_BINGE_KEY,
   ECONOMY_ACHIEVE_GOALS_KEY,
   LANGUAGE_MONTH_MEMO_KEY,
   LANGUAGE_DAY_TODOS_KEY,
@@ -2527,6 +2536,7 @@ function setActiveSection(section) {
   if (activeSection !== "health") {
     saveHealthListsEdit({ silent: true });
     flushScheduleMeals();
+    saveHealthBingeEdit({ silent: true });
   }
 
   if (activeSection !== "workout" && workoutFormView && !workoutFormView.hidden) {
@@ -3643,6 +3653,7 @@ function collectPersonalHomeState() {
     healthSupplementChecks: loadHealthSupplementChecks(),
     healthHabitItems: loadHealthHabitItems(),
     healthHabitChecks: loadHealthHabitChecks(),
+    healthBingeItems: loadHealthBingeItems(),
     languageEntries: loadLanguageEntries(),
     languageDrafts: readJson(LANGUAGE_DRAFTS_KEY, []),
     languageMonthMemos,
@@ -3699,6 +3710,7 @@ function applyPersonalHomeState(payload) {
     writePersonalStorageKey(HEALTH_SUPPLEMENT_CHECKS_KEY, next.healthSupplementChecks);
     writePersonalStorageKey(HEALTH_HABIT_ITEMS_KEY, next.healthHabitItems);
     writePersonalStorageKey(HEALTH_HABIT_CHECKS_KEY, next.healthHabitChecks);
+    writePersonalStorageKey(HEALTH_BINGE_KEY, next.healthBingeItems);
     writePersonalStorageKey(LANGUAGE_ENTRIES_KEY, next.languageEntries);
     writePersonalStorageKey(LANGUAGE_DRAFTS_KEY, next.languageDrafts);
     writePersonalStorageKey(LANGUAGE_MONTH_MEMO_KEY, next.languageMonthMemos);
@@ -3842,6 +3854,10 @@ function normalizePersonalHomePayload(raw) {
       source.healthHabitChecks == null
         ? loadHealthHabitChecks()
         : normalizeHealthRoutineChecks(source.healthHabitChecks),
+    healthBingeItems:
+      source.healthBingeItems == null
+        ? loadHealthBingeItems()
+        : normalizeHealthBingeItems(source.healthBingeItems),
     languageEntries: personalHomeArray(source.languageEntries).filter(
       (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
     ),
@@ -9046,6 +9062,295 @@ function saveScheduleMealsFromEditor() {
   scheduleMealLoadedDate = key;
   renderScheduleMealList();
   showToast(`${parseDateKey(key).getDate()}일 식사를 저장했습니다`);
+}
+
+function bingeFoodSlot(slotId) {
+  return BINGE_FOOD_SLOTS.find((slot) => slot.id === slotId) || null;
+}
+
+function bingeTimeSlot(slotId) {
+  return MEAL_TIME_SLOTS.find((slot) => slot.id === slotId) || null;
+}
+
+function normalizeHealthBingeItems(raw) {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return raw
+    .filter((item) => item && typeof item === "object" && typeof item.id === "string")
+    .map((item) => ({
+      id: item.id,
+      date: typeof item.date === "string" ? item.date : "",
+      food: bingeFoodSlot(item.food) ? item.food : "",
+      time: bingeTimeSlot(item.time) ? item.time : "",
+      text: typeof item.text === "string" ? item.text.replace(/\s+/g, " ").trim() : "",
+    }));
+}
+
+function loadHealthBingeItems() {
+  return normalizeHealthBingeItems(readJson(HEALTH_BINGE_KEY, []));
+}
+
+function saveHealthBingeItems(items) {
+  return writeJson(HEALTH_BINGE_KEY, normalizeHealthBingeItems(items));
+}
+
+function healthBingeWeekKeys() {
+  if (!healthViewMonday) {
+    healthViewMonday = startOfWeekMonday(todayDate());
+  }
+  return weekDateList(healthViewMonday).map((day) => dateKey(day));
+}
+
+function healthBingeItemsForView() {
+  if (healthBingeEditMode && healthBingeDraft) {
+    return healthBingeDraft;
+  }
+  const weekKeys = new Set(healthBingeWeekKeys());
+  return loadHealthBingeItems().filter((item) => weekKeys.has(item.date));
+}
+
+function defaultHealthBingeDate() {
+  const weekKeys = healthBingeWeekKeys();
+  const selected = viewedHealthMealKey();
+  if (weekKeys.includes(selected)) {
+    return selected;
+  }
+  const todayKey = dateKey(todayDate());
+  return weekKeys.includes(todayKey) ? todayKey : weekKeys[0];
+}
+
+function syncHealthBingeDraftFromDom() {
+  if (!healthBingeEditMode || !healthBingeDraft) {
+    return;
+  }
+  const list = document.getElementById("healthBingeList");
+  if (!list) {
+    return;
+  }
+  const texts = new Map();
+  list.querySelectorAll(".meal-item__input").forEach((input) => {
+    if (input.dataset.itemId) {
+      texts.set(input.dataset.itemId, String(input.value || ""));
+    }
+  });
+  healthBingeDraft = healthBingeDraft.map((item) => ({
+    ...item,
+    text: texts.has(item.id) ? texts.get(item.id) : item.text,
+  }));
+}
+
+function setHealthBingeButtons() {
+  const editBtn = document.getElementById("healthBingeEditBtn");
+  if (!editBtn) {
+    return;
+  }
+  editBtn.textContent = healthBingeEditMode ? "저장" : "수정";
+  editBtn.classList.toggle("is-strong", healthBingeEditMode);
+}
+
+function enterHealthBingeEdit() {
+  healthBingeDraft = healthBingeItemsForView().map((item) => ({ ...item }));
+  healthBingeEditMode = true;
+  setHealthBingeButtons();
+  renderHealthBingeList();
+}
+
+function addHealthBingeItem() {
+  if (!healthBingeEditMode) {
+    enterHealthBingeEdit();
+  } else {
+    syncHealthBingeDraftFromDom();
+  }
+  healthBingeDraft.push({
+    id: `health-binge-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    date: defaultHealthBingeDate(),
+    food: "",
+    time: "",
+    text: "",
+  });
+  renderHealthBingeList();
+  const inputs = document.querySelectorAll("#healthBingeList .meal-item__input");
+  inputs[inputs.length - 1]?.focus();
+}
+
+function persistHealthBingeWeekDraft() {
+  if (!healthBingeEditMode) {
+    return;
+  }
+  syncHealthBingeDraftFromDom();
+  const weekKeys = new Set(healthBingeWeekKeys());
+  const kept = loadHealthBingeItems().filter((item) => !weekKeys.has(item.date));
+  const edited = (healthBingeDraft || [])
+    .map((item) => ({
+      id: item.id,
+      date: item.date,
+      food: bingeFoodSlot(item.food) ? item.food : "",
+      time: bingeTimeSlot(item.time) ? item.time : "",
+      text: String(item.text || "").replace(/\s+/g, " ").trim(),
+    }))
+    .filter((item) => weekKeys.has(item.date) && item.food && item.time && item.text);
+  saveHealthBingeItems([...kept, ...edited]);
+}
+
+function loadHealthBingeDraftForView() {
+  healthBingeDraft = null;
+  healthBingeDraft = healthBingeItemsForView().map((item) => ({ ...item }));
+}
+
+function saveHealthBingeEdit({ silent = false } = {}) {
+  if (!healthBingeEditMode) {
+    return;
+  }
+  persistHealthBingeWeekDraft();
+  healthBingeDraft = null;
+  healthBingeEditMode = false;
+  setHealthBingeButtons();
+  if (activeSection === "health") {
+    renderHealthBingeList();
+  }
+  if (!silent) {
+    showToast("허용 폭식을 저장했습니다");
+  }
+}
+
+function toggleHealthBingeEdit() {
+  if (healthBingeEditMode) {
+    saveHealthBingeEdit();
+    return;
+  }
+  enterHealthBingeEdit();
+}
+
+function healthBingeLine(item) {
+  const date = parseDateKey(item.date);
+  const weekday = ROUTINE_DAY_LABELS[(date.getDay() + 6) % 7];
+  const time = bingeTimeSlot(item.time)?.emoji || "";
+  const food = bingeFoodSlot(item.food)?.emoji || "";
+  return `${date.getMonth() + 1}/${date.getDate()}(${weekday}) ${time} - ${food} ${item.text}`;
+}
+
+function renderHealthBingeList() {
+  const list = document.getElementById("healthBingeList");
+  if (!list) {
+    return;
+  }
+  setHealthBingeButtons();
+  const items = healthBingeItemsForView();
+  list.replaceChildren();
+  items.forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "meal-item";
+    row.dataset.itemId = item.id;
+    if (!healthBingeEditMode) {
+      if (!item.date || !item.food || !item.time || !item.text) {
+        return;
+      }
+      const line = document.createElement("p");
+      line.className = "health-binge-line";
+      line.textContent = healthBingeLine(item);
+      row.appendChild(line);
+      list.appendChild(row);
+      return;
+    }
+
+    row.classList.add("is-editing");
+    const days = document.createElement("div");
+    days.className = "health-binge-days";
+    weekDateList(healthViewMonday || startOfWeekMonday(todayDate())).forEach((day, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "health-binge-day";
+      button.textContent = `${day.getDate()}${ROUTINE_DAY_LABELS[index]}`;
+      button.setAttribute("aria-label", `${day.getMonth() + 1}월 ${day.getDate()}일`);
+      if (dateKey(day) === item.date) {
+        button.classList.add("is-selected");
+      }
+      if (sameDay(day, todayDate())) {
+        button.classList.add("is-today");
+      }
+      button.addEventListener("click", () => {
+        syncHealthBingeDraftFromDom();
+        const current = healthBingeDraft?.find((entry) => entry.id === item.id);
+        if (current) {
+          current.date = dateKey(day);
+        }
+        renderHealthBingeList();
+      });
+      days.appendChild(button);
+    });
+
+    const foods = document.createElement("div");
+    foods.className = "health-binge-slots";
+    BINGE_FOOD_SLOTS.forEach((slot) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "meal-slot";
+      button.textContent = slot.emoji;
+      button.setAttribute("aria-label", slot.label);
+      if (item.food === slot.id) {
+        button.classList.add("is-selected");
+      }
+      button.addEventListener("click", () => {
+        syncHealthBingeDraftFromDom();
+        const current = healthBingeDraft?.find((entry) => entry.id === item.id);
+        if (current) {
+          current.food = slot.id;
+        }
+        renderHealthBingeList();
+      });
+      foods.appendChild(button);
+    });
+
+    const times = document.createElement("div");
+    times.className = "health-binge-slots";
+    MEAL_TIME_SLOTS.forEach((slot) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "meal-slot";
+      button.textContent = slot.emoji;
+      button.setAttribute("aria-label", slot.label);
+      if (item.time === slot.id) {
+        button.classList.add("is-selected");
+      }
+      button.addEventListener("click", () => {
+        syncHealthBingeDraftFromDom();
+        const current = healthBingeDraft?.find((entry) => entry.id === item.id);
+        if (current) {
+          current.time = slot.id;
+        }
+        renderHealthBingeList();
+      });
+      times.appendChild(button);
+    });
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "meal-item__input";
+    input.dataset.itemId = item.id;
+    input.value = item.text;
+    input.maxLength = 40;
+    input.placeholder = "항목명";
+    input.setAttribute("aria-label", "허용 폭식 항목명");
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "clean-item__remove";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", "허용 폭식 삭제");
+    remove.addEventListener("click", () => {
+      syncHealthBingeDraftFromDom();
+      healthBingeDraft = healthBingeDraft.filter((entry) => entry.id !== item.id);
+      renderHealthBingeList();
+    });
+
+    const nameRow = document.createElement("div");
+    nameRow.className = "health-binge-name";
+    nameRow.append(input, remove);
+
+    row.append(days, foods, times, nameRow);
+    list.appendChild(row);
+  });
 }
 
 function scheduleWeekTodoKeyFromDate(dateKeyValue) {
@@ -15675,6 +15980,7 @@ function renderHealthPage() {
   renderHealthSupplementMatrix();
   healthHabitList.render();
   renderScheduleMealList();
+  renderHealthBingeList();
 }
 
 function healthMealDayButton(day, index, today) {
@@ -16025,6 +16331,9 @@ function shiftHealthWeek(delta) {
     syncHealthSupplementDraftFromDom();
   }
   syncHealthHabitDraftFromDom();
+  if (healthBingeEditMode) {
+    persistHealthBingeWeekDraft();
+  }
   const next = new Date(healthViewMonday);
   next.setDate(next.getDate() + delta * 7);
   healthViewMonday = next;
@@ -16032,6 +16341,9 @@ function shiftHealthWeek(delta) {
   if (!weekDays.includes(viewedHealthMealKey())) {
     const todayKey = dateKey(todayDate());
     healthMealDateKey = weekDays.includes(todayKey) ? todayKey : weekDays[0];
+  }
+  if (healthBingeEditMode) {
+    loadHealthBingeDraftForView();
   }
   renderHealthPage();
 }
@@ -18332,6 +18644,8 @@ scheduleMealAddBtn?.addEventListener("click", () => {
 scheduleMealSaveBtn?.addEventListener("click", () => {
   saveScheduleMealsFromEditor();
 });
+document.getElementById("healthBingeAddBtn")?.addEventListener("click", addHealthBingeItem);
+document.getElementById("healthBingeEditBtn")?.addEventListener("click", toggleHealthBingeEdit);
 scheduleDayTodoMovePrev?.addEventListener("click", () => shiftScheduleDayTodoMoveMonth(-1));
 scheduleDayTodoMoveNext?.addEventListener("click", () => shiftScheduleDayTodoMoveMonth(1));
 scheduleDayTodoMoveCancel?.addEventListener("click", () => closeScheduleDayTodoMove());

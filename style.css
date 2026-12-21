@@ -1819,7 +1819,7 @@ body:has(.shared-page:not([hidden])) {
     grid-template-columns: calc((100% - 16px) * 1.35 / 2.07) minmax(0, 1fr);
   }
 
-  #scheduleMealBox {
+  .health-side-stack {
     align-self: start;
   }
 
@@ -3887,8 +3887,77 @@ body:has(.shared-page:not([hidden])) {
 }
 
 
-#scheduleMealBox {
+.health-side-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   min-width: 0;
+}
+
+#scheduleMealBox,
+#healthBingeBox {
+  min-width: 0;
+}
+
+#healthBingeBox .side-box-head {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.health-binge-days,
+.health-binge-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.health-binge-day {
+  min-width: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 2px 4px;
+  color: #8a8174;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+.health-binge-day.is-selected {
+  background: #efe8da;
+  color: #222;
+}
+
+.health-binge-day.is-today {
+  color: #d97706;
+}
+
+.health-binge-line {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.health-binge-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.health-binge-name .meal-item__input {
+  flex: 1 1 auto;
+}
+
+#healthBingeList .meal-item.is-editing .clean-item__remove {
+  align-self: center;
+  margin-left: 0;
 }
 
 #scheduleMealBox .side-box-head {
