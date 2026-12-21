@@ -14274,7 +14274,19 @@ function buildRoutinePdfBinge(monday) {
   items.forEach((item) => {
     const line = document.createElement("p");
     line.className = "pdf-binge-log__line";
-    line.textContent = healthBingeLine(item);
+    const date = parseDateKey(item.date);
+    const weekday = ROUTINE_DAY_LABELS[(date.getDay() + 6) % 7];
+    const day = document.createElement("span");
+    day.textContent = `${weekday}(${date.getDate()})`;
+    const time = document.createElement("span");
+    time.className = "pdf-binge-log__emoji";
+    time.textContent = bingeTimeSlot(item.time)?.emoji || "";
+    const food = document.createElement("span");
+    food.className = "pdf-binge-log__emoji";
+    food.textContent = bingeFoodSlot(item.food)?.emoji || "";
+    const text = document.createElement("span");
+    text.textContent = item.text;
+    line.append(day, document.createTextNode(" "), time, document.createTextNode(" - "), food, document.createTextNode(" "), text);
     list.appendChild(line);
   });
   card.append(title, list);

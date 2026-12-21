@@ -2902,6 +2902,12 @@ body:has(.shared-page:not([hidden])) {
   color: #222;
 }
 
+.pdf-binge-log__emoji {
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
 .pdf-meal-log__line {
   display: flex;
   align-items: flex-start;
