@@ -5764,7 +5764,7 @@ body:has(.shared-page:not([hidden])) {
   #languageView #langDayTodoRoutine,
   #languageView #langDayTodoDelete {
     order: 5;
-    width: 100%;
+    max-width: 100%;
   }
 
   /* 개발: 달성률·이번 달 → 분류별 → 오늘 공부 → 오늘 할 일 → 캘린더 → 내용 */

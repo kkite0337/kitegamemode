@@ -4469,16 +4469,23 @@ function removeLanguageDayTodoDraftItem(itemId) {
   renderLanguageDayTodoList();
 }
 
-function placeFloatingPanel(panel, anchor) {
+function placeFloatingPanel(panel, anchor, boundsEl) {
   if (!panel || !anchor) {
     return;
   }
   const rect = anchor.getBoundingClientRect();
-  const width = Math.min(280, window.innerWidth - 24);
-  let left = rect.right - width;
-  left = Math.max(12, Math.min(left, window.innerWidth - width - 12));
-  let top = rect.bottom + 8;
   panel.hidden = false;
+  const bounds = boundsEl ? boundsEl.getBoundingClientRect() : null;
+  const minLeft = bounds ? bounds.left : 12;
+  const maxRight = bounds ? bounds.right : window.innerWidth - 12;
+  const available = Math.max(0, maxRight - minLeft);
+  if (boundsEl) {
+    panel.style.width = `${Math.min(280, available)}px`;
+  }
+  const width = panel.offsetWidth || Math.min(280, window.innerWidth - 24);
+  let left = rect.right - width;
+  left = Math.max(minLeft, Math.min(left, maxRight - width));
+  let top = rect.bottom + 8;
   const height = panel.offsetHeight || 340;
   if (top + height > window.innerHeight - 12) {
     top = Math.max(12, rect.top - height - 8);
@@ -4487,8 +4494,12 @@ function placeFloatingPanel(panel, anchor) {
   panel.style.top = `${top}px`;
 }
 
+function languagePopupBounds() {
+  return document.getElementById("languageView");
+}
+
 function placeLanguageDayTodoMove(anchor) {
-  placeFloatingPanel(langDayTodoMove, anchor);
+  placeFloatingPanel(langDayTodoMove, anchor, languagePopupBounds());
 }
 
 function renderLanguageDayTodoMoveCalendar() {
@@ -4665,7 +4676,7 @@ function openLanguageDayTodoRoutine(itemId, anchor) {
   langDayTodoRoutineMonth = viewed.getMonth();
   langDayTodoRoutineKey = viewedLanguageDayTodoKey();
   renderLanguageDayTodoRoutineCalendar();
-  placeFloatingPanel(langDayTodoRoutine, anchor);
+  placeFloatingPanel(langDayTodoRoutine, anchor, languagePopupBounds());
 }
 
 function shiftLanguageDayTodoRoutineMonth(delta) {
@@ -4756,7 +4767,7 @@ function openLanguageDayTodoDelete(itemId, anchor) {
   if (langDayTodoDelete) {
     langDayTodoDelete.hidden = false;
   }
-  placeFloatingPanel(langDayTodoDelete, anchor);
+  placeFloatingPanel(langDayTodoDelete, anchor, languagePopupBounds());
 }
 
 function deleteLanguageRoutineFromDate(seriesId, fromKey) {
