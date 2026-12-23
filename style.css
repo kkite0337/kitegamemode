@@ -1654,7 +1654,7 @@ body:has(.shared-page:not([hidden])) {
 #healthRoutineMatrix .routine-matrix.is-editing .routine-matrix__row,
 #healthHabitMatrix .routine-matrix.is-editing .routine-matrix__head,
 #healthHabitMatrix .routine-matrix.is-editing .routine-matrix__row {
-  grid-template-columns: 18px max-content minmax(0, 1fr) repeat(7, 30px);
+  grid-template-columns: 18px max-content minmax(0, 1fr);
 }
 
 #healthRoutineMatrix .routine-matrix__input,
@@ -1695,7 +1695,25 @@ body:has(.shared-page:not([hidden])) {
 
 #healthSupplementMatrix .routine-matrix.is-editing .routine-matrix__head,
 #healthSupplementMatrix .routine-matrix.is-editing .routine-matrix__row {
-  grid-template-columns: 18px max-content minmax(0, 1fr) repeat(7, 30px);
+  grid-template-columns: 18px max-content minmax(0, 1fr);
+}
+
+#healthRoutineMatrix .routine-matrix.is-editing .routine-matrix__day,
+#healthRoutineMatrix .routine-matrix.is-editing .routine-check,
+#healthSupplementMatrix .routine-matrix.is-editing .routine-matrix__day,
+#healthSupplementMatrix .routine-matrix.is-editing .routine-check,
+#healthHabitMatrix .routine-matrix.is-editing .routine-matrix__day,
+#healthHabitMatrix .routine-matrix.is-editing .routine-check {
+  display: none;
+}
+
+#healthRoutineMatrix .routine-matrix.is-editing .routine-matrix__input,
+#healthSupplementMatrix .routine-matrix.is-editing .routine-matrix__input,
+#healthHabitMatrix .routine-matrix.is-editing .routine-matrix__input {
+  justify-self: stretch;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
 }
 
 #healthSupplementMatrix .routine-matrix__input {
@@ -1809,7 +1827,7 @@ body:has(.shared-page:not([hidden])) {
   #healthRoutineMatrix .routine-matrix.is-editing .routine-matrix__row,
   #healthHabitMatrix .routine-matrix.is-editing .routine-matrix__head,
   #healthHabitMatrix .routine-matrix.is-editing .routine-matrix__row {
-    grid-template-columns: 18px max-content minmax(48px, 1fr) repeat(7, 22px);
+    grid-template-columns: 18px max-content minmax(0, 1fr);
   }
 
   #healthRoutineMatrix .routine-matrix__row.is-divider,
@@ -1829,7 +1847,7 @@ body:has(.shared-page:not([hidden])) {
 
   #healthSupplementMatrix .routine-matrix.is-editing .routine-matrix__head,
   #healthSupplementMatrix .routine-matrix.is-editing .routine-matrix__row {
-    grid-template-columns: 18px max-content minmax(48px, 1fr) repeat(7, 22px);
+    grid-template-columns: 18px max-content minmax(0, 1fr);
   }
 
   #healthRoutineMatrix .meal-slot,
@@ -1878,11 +1896,11 @@ body:has(.shared-page:not([hidden])) {
 
   #healthRoutineMatrix .routine-matrix.is-editing,
   #healthHabitMatrix .routine-matrix.is-editing {
-    grid-template-columns: 18px max-content minmax(0, 1fr) repeat(7, 26px);
+    grid-template-columns: 18px max-content minmax(0, 1fr);
   }
 
   #healthSupplementMatrix .routine-matrix.is-editing {
-    grid-template-columns: 18px max-content minmax(0, 1fr) repeat(7, 26px);
+    grid-template-columns: 18px max-content minmax(0, 1fr);
   }
 
   #healthRoutineMatrix .routine-check,
@@ -1938,6 +1956,13 @@ body:has(.shared-page:not([hidden])) {
   #healthHabitMatrix .routine-matrix__spacer,
   #healthHabitMatrix .routine-matrix__input {
     justify-self: start;
+  }
+
+  #healthRoutineMatrix .routine-matrix.is-editing .routine-matrix__input,
+  #healthSupplementMatrix .routine-matrix.is-editing .routine-matrix__input,
+  #healthHabitMatrix .routine-matrix.is-editing .routine-matrix__input {
+    justify-self: stretch;
+    width: 100%;
   }
 }
 
@@ -4185,7 +4210,8 @@ body:has(.shared-page:not([hidden])) {
   border: 1px solid #ddd4c4;
   border-radius: 12px;
   padding: 10px 12px;
-  resize: vertical;
+  resize: none;
+  overflow: hidden;
   background: #fff;
   color: #222;
   line-height: 1.5;

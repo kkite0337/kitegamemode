@@ -695,6 +695,8 @@ let personalApplyingRemote = false;
 let personalPushTimer = 0;
 let personalLastPushedAt = 0;
 let personalLastPushedBy = "";
+let personalPendingLocalKeys = new Set();
+const PERSONAL_HOME_SYNC_VERSION = 2;
 let memoAutosaveTimer = 0;
 let sharedTitleEditing = false;
 const sharedQuoteViewIndex = {};
@@ -921,6 +923,9 @@ function writeJson(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
     if (!personalApplyingRemote && PERSONAL_SYNC_STORAGE_KEYS.has(key)) {
+      if (!personalSyncReady) {
+        personalPendingLocalKeys.add(key);
+      }
       queuePersonalHomePush();
     }
     return true;
@@ -3809,6 +3814,15 @@ function applyPersonalHomeState(payload) {
     healthMemoEditMode = false;
     healthMemoDraft = "";
     healthMemoLoadedWeek = "";
+    healthBingeEditMode = false;
+    healthBingeDraft = null;
+    scheduleMealEditMode = false;
+    scheduleMealDraft = null;
+    healthSupplementEditMode = false;
+    healthSupplementDraft = null;
+    healthSupplementDeleteMode = false;
+    healthMealList.abandonEdit();
+    healthHabitList.abandonEdit();
     resetRoutineWeekTodoEditor();
     routineItemsConfig = null;
     loadRoutineItemsConfig();
@@ -3834,6 +3848,66 @@ function personalHomeObject(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
 
+function personalValueHasData(value) {
+  if (value == null) {
+    return false;
+  }
+  if (Array.isArray(value)) {
+    return value.length > 0;
+  }
+  if (typeof value === "object") {
+    return Object.keys(value).length > 0;
+  }
+  return true;
+}
+
+function personalLegacyMissingLocalData(remote, local) {
+  if (!remote || Number(remote.homeSyncVersion) >= PERSONAL_HOME_SYNC_VERSION) {
+    return false;
+  }
+  const storeHasItems = (store) => {
+    const weeks = store?.weeks && typeof store.weeks === "object" ? store.weeks : {};
+    return (
+      personalValueHasData(store?.baseline) ||
+      Object.values(weeks).some((items) => personalValueHasData(items))
+    );
+  };
+  return [
+    "scheduleDayTodos",
+    "scheduleWeekTodos",
+    "scheduleDayRecords",
+    "scheduleMeals",
+    "economyMonthTodos",
+    "ledgerCategories",
+    "ledgerTitles",
+    "ledgerEntries",
+    "healthRoutineChecks",
+    "healthSupplementChecks",
+    "healthHabitChecks",
+    "healthBingeItems",
+    "healthMemos",
+    "languageDayTodos",
+    "workoutGoals",
+    "workoutPlans",
+    "economyAchieveGoals",
+    "devDayTodos",
+    "devGoals",
+  ].some((key) => remote[key] == null && personalValueHasData(local[key]))
+    || ["healthRoutineItems", "healthSupplementItems", "healthHabitItems"].some(
+      (key) => remote[key] == null && storeHasItems(local[key]),
+    );
+}
+
+function personalRemoteField(source, key, localValue, normalize) {
+  if (source[key] == null) {
+    if (Number(source.homeSyncVersion) >= PERSONAL_HOME_SYNC_VERSION) {
+      return normalize(null);
+    }
+    return localValue;
+  }
+  return normalize(source[key]);
+}
+
 function normalizePersonalHomePayload(raw) {
   const source = raw && typeof raw === "object" ? raw : {};
 
@@ -3842,22 +3916,30 @@ function normalizePersonalHomePayload(raw) {
       (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
     ),
     scheduleTodos: personalHomeObject(source.scheduleTodos),
-    scheduleDayTodos:
-      source.scheduleDayTodos == null
-        ? normalizeScheduleDayTodoMap(readStoredObject(SCHEDULE_DAY_TODOS_KEY))
-        : normalizeScheduleDayTodoMap(source.scheduleDayTodos),
-    scheduleWeekTodos:
-      source.scheduleWeekTodos == null
-        ? normalizeScheduleDayTodoMap(readStoredObject(SCHEDULE_WEEK_TODOS_KEY))
-        : normalizeScheduleDayTodoMap(source.scheduleWeekTodos),
-    scheduleDayRecords:
-      source.scheduleDayRecords == null
-        ? normalizeScheduleDayRecordMap(readStoredObject(SCHEDULE_DAY_RECORDS_KEY))
-        : normalizeScheduleDayRecordMap(source.scheduleDayRecords),
-    scheduleMeals:
-      source.scheduleMeals == null
-        ? normalizeScheduleMealMap(readStoredObject(SCHEDULE_MEALS_KEY))
-        : normalizeScheduleMealMap(source.scheduleMeals),
+    scheduleDayTodos: personalRemoteField(
+      source,
+      "scheduleDayTodos",
+      normalizeScheduleDayTodoMap(readStoredObject(SCHEDULE_DAY_TODOS_KEY)),
+      normalizeScheduleDayTodoMap,
+    ),
+    scheduleWeekTodos: personalRemoteField(
+      source,
+      "scheduleWeekTodos",
+      normalizeScheduleDayTodoMap(readStoredObject(SCHEDULE_WEEK_TODOS_KEY)),
+      normalizeScheduleDayTodoMap,
+    ),
+    scheduleDayRecords: personalRemoteField(
+      source,
+      "scheduleDayRecords",
+      normalizeScheduleDayRecordMap(readStoredObject(SCHEDULE_DAY_RECORDS_KEY)),
+      normalizeScheduleDayRecordMap,
+    ),
+    scheduleMeals: personalRemoteField(
+      source,
+      "scheduleMeals",
+      normalizeScheduleMealMap(readStoredObject(SCHEDULE_MEALS_KEY)),
+      normalizeScheduleMealMap,
+    ),
     routineWeek: {
       activeWeekKey:
         typeof source.routineWeek?.activeWeekKey === "string"
@@ -3871,93 +3953,124 @@ function normalizePersonalHomePayload(raw) {
     ),
     economyDrafts: personalHomeArray(source.economyDrafts),
     economyMonthMemos: personalHomeObject(source.economyMonthMemos),
-    economyMonthTodos:
-      source.economyMonthTodos == null
-        ? normalizeEconomyMonthTodoMap(readStoredObject(ECONOMY_MONTH_TODOS_KEY))
-        : normalizeEconomyMonthTodoMap(source.economyMonthTodos),
-    ledgerCategories:
-      source.ledgerCategories == null
-        ? loadLedgerBook()
-        : normalizeLedgerBook(source.ledgerCategories),
-    ledgerTitles:
-      source.ledgerTitles == null
-        ? loadLedgerTitles()
-        : normalizeLedgerTitles(source.ledgerTitles),
-    ledgerEntries:
-      source.ledgerEntries == null
-        ? loadLedgerEntries()
-        : normalizeLedgerEntries(source.ledgerEntries),
-    healthRoutineItems:
-      source.healthRoutineItems == null
-        ? loadHealthRoutineItems()
-        : normalizeHealthRoutineItemStore(source.healthRoutineItems),
-    healthRoutineChecks:
-      source.healthRoutineChecks == null
-        ? loadHealthRoutineChecks()
-        : normalizeHealthRoutineChecks(source.healthRoutineChecks),
-    healthSupplementItems:
-      source.healthSupplementItems == null
-        ? loadHealthSupplementItems()
-        : normalizeHealthSupplementItemStore(source.healthSupplementItems),
-    healthSupplementChecks:
-      source.healthSupplementChecks == null
-        ? loadHealthSupplementChecks()
-        : normalizeHealthRoutineChecks(source.healthSupplementChecks),
-    healthHabitItems:
-      source.healthHabitItems == null
-        ? loadHealthHabitItems()
-        : normalizeHealthEmojiItemStore(source.healthHabitItems),
-    healthHabitChecks:
-      source.healthHabitChecks == null
-        ? loadHealthHabitChecks()
-        : normalizeHealthRoutineChecks(source.healthHabitChecks),
-    healthBingeItems:
-      source.healthBingeItems == null
-        ? loadHealthBingeItems()
-        : normalizeHealthBingeItems(source.healthBingeItems),
-    healthMemos:
-      source.healthMemos == null
-        ? loadHealthMemoMap()
-        : normalizeHealthMemoMap(source.healthMemos),
+    economyMonthTodos: personalRemoteField(
+      source,
+      "economyMonthTodos",
+      normalizeEconomyMonthTodoMap(readStoredObject(ECONOMY_MONTH_TODOS_KEY)),
+      normalizeEconomyMonthTodoMap,
+    ),
+    ledgerCategories: personalRemoteField(
+      source,
+      "ledgerCategories",
+      loadLedgerBook(),
+      normalizeLedgerBook,
+    ),
+    ledgerTitles: personalRemoteField(
+      source,
+      "ledgerTitles",
+      loadLedgerTitles(),
+      normalizeLedgerTitles,
+    ),
+    ledgerEntries: personalRemoteField(
+      source,
+      "ledgerEntries",
+      loadLedgerEntries(),
+      normalizeLedgerEntries,
+    ),
+    healthRoutineItems: personalRemoteField(
+      source,
+      "healthRoutineItems",
+      loadHealthRoutineItems(),
+      normalizeHealthRoutineItemStore,
+    ),
+    healthRoutineChecks: personalRemoteField(
+      source,
+      "healthRoutineChecks",
+      loadHealthRoutineChecks(),
+      normalizeHealthRoutineChecks,
+    ),
+    healthSupplementItems: personalRemoteField(
+      source,
+      "healthSupplementItems",
+      loadHealthSupplementItems(),
+      normalizeHealthSupplementItemStore,
+    ),
+    healthSupplementChecks: personalRemoteField(
+      source,
+      "healthSupplementChecks",
+      loadHealthSupplementChecks(),
+      normalizeHealthRoutineChecks,
+    ),
+    healthHabitItems: personalRemoteField(
+      source,
+      "healthHabitItems",
+      loadHealthHabitItems(),
+      normalizeHealthEmojiItemStore,
+    ),
+    healthHabitChecks: personalRemoteField(
+      source,
+      "healthHabitChecks",
+      loadHealthHabitChecks(),
+      normalizeHealthRoutineChecks,
+    ),
+    healthBingeItems: personalRemoteField(
+      source,
+      "healthBingeItems",
+      loadHealthBingeItems(),
+      normalizeHealthBingeItems,
+    ),
+    healthMemos: personalRemoteField(
+      source,
+      "healthMemos",
+      loadHealthMemoMap(),
+      normalizeHealthMemoMap,
+    ),
     languageEntries: personalHomeArray(source.languageEntries).filter(
       (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
     ),
     languageDrafts: personalHomeArray(source.languageDrafts),
     languageMonthMemos: personalHomeObject(source.languageMonthMemos),
-    languageDayTodos:
-      source.languageDayTodos == null
-        ? normalizeScheduleDayTodoMap(readStoredObject(LANGUAGE_DAY_TODOS_KEY))
-        : normalizeScheduleDayTodoMap(source.languageDayTodos),
+    languageDayTodos: personalRemoteField(
+      source,
+      "languageDayTodos",
+      normalizeScheduleDayTodoMap(readStoredObject(LANGUAGE_DAY_TODOS_KEY)),
+      normalizeScheduleDayTodoMap,
+    ),
     workoutEntries: personalHomeArray(source.workoutEntries).filter(
       (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
     ),
-    workoutGoals:
-      source.workoutGoals == null
-        ? loadWorkoutGoals()
-        : normalizeWorkoutGoals(source.workoutGoals),
-    workoutPlans:
-      source.workoutPlans == null
-        ? loadWorkoutPlans()
-        : normalizeWorkoutPlans(source.workoutPlans),
+    workoutGoals: personalRemoteField(
+      source,
+      "workoutGoals",
+      loadWorkoutGoals(),
+      normalizeWorkoutGoals,
+    ),
+    workoutPlans: personalRemoteField(
+      source,
+      "workoutPlans",
+      loadWorkoutPlans(),
+      normalizeWorkoutPlans,
+    ),
     workoutFightingMemo:
       typeof source.workoutFightingMemo === "string"
         ? memoPlainText(source.workoutFightingMemo)
         : loadWorkoutFightingMemo(),
-    economyAchieveGoals:
-      source.economyAchieveGoals == null
-        ? loadEconomyAchieveGoals()
-        : normalizeEconomyAchieveGoals(source.economyAchieveGoals),
+    economyAchieveGoals: personalRemoteField(
+      source,
+      "economyAchieveGoals",
+      loadEconomyAchieveGoals(),
+      normalizeEconomyAchieveGoals,
+    ),
     devEntries: personalHomeArray(source.devEntries).filter(
       (entry) => entry && typeof entry === "object" && typeof entry.id === "string",
     ),
-    devDayTodos:
-      source.devDayTodos == null
-        ? normalizeScheduleDayTodoMap(readStoredObject(DEV_DAY_TODOS_KEY))
-        : normalizeScheduleDayTodoMap(source.devDayTodos),
-    devGoals:
-      source.devGoals == null
-        ? loadDevGoals()
-        : normalizeDevGoals(source.devGoals),
+    devDayTodos: personalRemoteField(
+      source,
+      "devDayTodos",
+      normalizeScheduleDayTodoMap(readStoredObject(DEV_DAY_TODOS_KEY)),
+      normalizeScheduleDayTodoMap,
+    ),
+    devGoals: personalRemoteField(source, "devGoals", loadDevGoals(), normalizeDevGoals),
   };
 }
 
@@ -4010,6 +4123,36 @@ function stopPersonalHomeSync() {
   }
   personalDbRef = null;
   personalSyncReady = false;
+  personalPendingLocalKeys.clear();
+}
+
+function takePersonalPendingLocalWrites() {
+  const pending = [];
+  personalPendingLocalKeys.forEach((key) => {
+    pending.push([key, localStorage.getItem(key)]);
+  });
+  personalPendingLocalKeys.clear();
+  return pending;
+}
+
+function restorePersonalPendingLocalWrites(pending) {
+  if (!pending.length) {
+    return false;
+  }
+  personalApplyingRemote = true;
+  try {
+    pending.forEach(([key, value]) => {
+      if (value == null) {
+        localStorage.removeItem(key);
+      } else {
+        localStorage.setItem(key, value);
+      }
+    });
+  } finally {
+    personalApplyingRemote = false;
+  }
+  refreshPersonalUiFromStorage();
+  return true;
 }
 
 function initPersonalHomeDatabase() {
@@ -4060,6 +4203,7 @@ function pushPersonalHomeState({ silent = true } = {}) {
   return personalDbRef
     .set({
       ...data,
+      homeSyncVersion: PERSONAL_HOME_SYNC_VERSION,
       updatedAt,
       updatedBy,
     })
@@ -4091,6 +4235,7 @@ function startPersonalHomeSync() {
     "value",
     (snapshot) => {
       const value = snapshot.val();
+      const pendingLocal = takePersonalPendingLocalWrites();
       if (value == null) {
         personalSyncReady = true;
         pushPersonalHomeState({ silent: true });
@@ -4104,6 +4249,9 @@ function startPersonalHomeSync() {
         String(value.updatedBy || "") === String(personalLastPushedBy || "")
       ) {
         personalSyncReady = true;
+        if (pendingLocal.length) {
+          pushPersonalHomeState({ silent: true });
+        }
         return;
       }
 
@@ -4122,7 +4270,15 @@ function startPersonalHomeSync() {
       if (personalHomeDataFingerprint(remoteData) !== personalHomeDataFingerprint(localData)) {
         applyPersonalHomeState(remoteData);
       }
+      if (restorePersonalPendingLocalWrites(pendingLocal)) {
+        personalSyncReady = true;
+        pushPersonalHomeState({ silent: true });
+        return;
+      }
       personalSyncReady = true;
+      if (personalLegacyMissingLocalData(value, collectPersonalHomeState())) {
+        pushPersonalHomeState({ silent: true });
+      }
     },
     (error) => {
       console.error(error);
@@ -9199,8 +9355,7 @@ function normalizeScheduleMealItem(raw) {
 }
 
 function normalizeScheduleMealList(raw) {
-  const list = Array.isArray(raw) ? raw : [];
-  return list.map(normalizeScheduleMealItem).filter(Boolean);
+  return personalHomeArray(raw).map(normalizeScheduleMealItem).filter(Boolean);
 }
 
 function normalizeScheduleMealMap(raw) {
@@ -9472,10 +9627,7 @@ function bingeTimeSlot(slotId) {
 }
 
 function normalizeHealthBingeItems(raw) {
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-  return raw
+  return personalHomeArray(raw)
     .filter((item) => item && typeof item === "object" && typeof item.id === "string")
     .map((item) => ({
       id: item.id,
@@ -9484,6 +9636,15 @@ function normalizeHealthBingeItems(raw) {
       time: bingeTimeSlot(item.time) ? item.time : "",
       text: typeof item.text === "string" ? item.text.replace(/\s+/g, " ").trim() : "",
     }));
+}
+
+function fitHealthMemoInput() {
+  const input = document.getElementById("healthMemoInput");
+  if (!input || input.hidden) {
+    return;
+  }
+  input.style.height = "auto";
+  input.style.height = `${Math.max(input.scrollHeight + 2, 96)}px`;
 }
 
 function loadHealthBingeItems() {
@@ -9613,6 +9774,7 @@ function renderHealthMemo() {
     input.value = healthMemoDraft;
     textEl.hidden = true;
     emptyEl.hidden = true;
+    fitHealthMemoInput();
     return;
   }
   input.hidden = true;
@@ -16019,10 +16181,7 @@ document.querySelectorAll("[data-action='cheer']").forEach((button) => {
   });
 });
 function normalizeHealthEmojiItems(raw) {
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-  return raw
+  return personalHomeArray(raw)
     .filter((item) => item && typeof item === "object" && typeof item.id === "string")
     .map((item) => {
       if (item.kind === "divider") {
@@ -16082,7 +16241,7 @@ function healthItemsForWeek(store, weekKey) {
     .filter((key) => key <= weekKey)
     .sort();
   const items = keys.length ? weeks[keys[keys.length - 1]] : store?.baseline;
-  return (Array.isArray(items) ? items : []).map((item) => ({ ...item }));
+  return personalHomeArray(items).map((item) => ({ ...item }));
 }
 
 function loadHealthItemStore(key, normalizeStore) {
@@ -16567,6 +16726,12 @@ function createHealthEmojiList(config) {
     state.draft = loadItems().map((item) => ({ ...item }));
   }
 
+  function abandonEdit() {
+    state.draft = null;
+    state.editMode = false;
+    state.deleteMode = false;
+  }
+
   function save({ silent = false } = {}) {
     if (!state.editMode) {
       return;
@@ -16614,6 +16779,7 @@ function createHealthEmojiList(config) {
     save,
     persistDraft,
     reloadDraft,
+    abandonEdit,
     editing: () => state.editMode,
   };
 }
@@ -17615,7 +17781,7 @@ function toggleLedgerPicker(panel, render) {
 }
 
 function normalizeLedgerEntries(raw) {
-  return (Array.isArray(raw) ? raw : [])
+  return personalHomeArray(raw)
     .map((entry) => {
       if (!entry || typeof entry !== "object") {
         return null;
@@ -19485,6 +19651,7 @@ scheduleMealAddBtn?.addEventListener("click", () => {
 });
 document.getElementById("healthBingeAddBtn")?.addEventListener("click", addHealthBingeItem);
 document.getElementById("healthSideEditBtn")?.addEventListener("click", toggleHealthSideEdit);
+document.getElementById("healthMemoInput")?.addEventListener("input", fitHealthMemoInput);
 scheduleDayTodoMovePrev?.addEventListener("click", () => shiftScheduleDayTodoMoveMonth(-1));
 scheduleDayTodoMoveNext?.addEventListener("click", () => shiftScheduleDayTodoMoveMonth(1));
 scheduleDayTodoMoveCancel?.addEventListener("click", () => closeScheduleDayTodoMove());
